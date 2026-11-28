@@ -36,7 +36,14 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 sedH800: "", sedH200: "", sedH2000: "",
                 dragCh0: null, sedSizeH: null, sedStyleH: "",
                 redFirstFill: null, redBg: false, redFg: false,
-                redRect: false };
+                redRect: false,
+                optVals: [], optLabels: [],
+                togetherQuerying: false, togetherStatus: "",
+                togetherArcs: 0, togetherLegend: [], togetherSections: [],
+                togetherSimbad: 0, togetherChartShown: false,
+                siriusStored: null,
+                sepChartHidden: false, sepSections: [], sepArcs: 0,
+                allCsv: "", allCsvName: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -73,6 +80,8 @@ async function __main() {
     __fr0(a, b, c, d);
   };
 
+  __fetchLog.length = 0;
+  sedRecordCache = {};
   state.objects.length = 0;
   state.options.sed = true;
   state.options.sedTarget = "0";
@@ -175,6 +184,94 @@ async function __main() {
   __probe.redBg = (firstFill === THEMES.red.bg);
   __probe.redFg = sawFg;
   __probe.redRect = sawRect;
+
+  // ---- All targets (together / separate) ----
+  var __arcLog = [];
+  __ctx.arc = function () { __arcLog.push(1); };
+  var __ftLog = [];
+  __ctx.fillText = function (s) { __ftLog.push(s); };
+
+  refreshSedTargets();
+  var __sel = $("sed-target");
+  for (var oi = 0; oi < __sel.children.length; oi++) {
+    __probe.optVals.push(__sel.children[oi].value);
+    __probe.optLabels.push(__sel.children[oi].textContent);
+  }
+
+  state.objects.push({
+    name: "Sirius", ra: "07 45 03.6", dec: "-16 42 58",
+    color: "#4dd2ff"
+  });
+
+  function __sedSections() {
+    var wrap = $("sed-table-wrap");
+    var out = [];
+    for (var i = 0; i < wrap.children.length; i++) {
+      var sec = { name: "", status: "", canvas: false,
+                 canvasH: "", rows: -1 };
+      for (var j = 0; j < wrap.children[i].children.length; j++) {
+        var c = wrap.children[i].children[j];
+        if (c.tagName === "H3") sec.name = c.textContent;
+        if (c.className === "sed-target-status")
+          sec.status = c.textContent;
+        if (c.tagName === "CANVAS") {
+          sec.canvas = true;
+          sec.canvasH = c.style.height;
+        }
+        if (c.tagName === "TABLE") sec.rows = c.children.length;
+      }
+      out.push(sec);
+    }
+    return out;
+  }
+
+  // together: all four targets on one canvas with a legend; the
+  // photometry-less Sirius is looked up (one new fetch) and stored.
+  state.options.sedTarget = "together";
+  __arcLog.length = 0;
+  __ftLog.length = 0;
+  updateSedPanel();
+  __probe.togetherQuerying =
+      $("sed-status").textContent.indexOf("Querying") !== -1;
+  for (var t1 = 0; t1 < 200 &&
+       $("sed-status").textContent.indexOf("Querying") !== -1; t1++)
+    await Promise.resolve();
+  __probe.togetherStatus = $("sed-status").textContent;
+  __probe.togetherArcs = __arcLog.length;
+  __probe.togetherLegend = __ftLog.filter(function (s) {
+    return s === "Vega" || s === "Other" || s === "Sirius";
+  });
+  __probe.togetherSections = __sedSections();
+  __probe.togetherSimbad = __simbadCount();
+  __probe.togetherChartShown = $("sed-chart").style.display !== "none";
+  __probe.siriusStored = state.objects[3].fluxes;
+
+  // separate: one canvas and table per target; the main chart is
+  // hidden. With no manual height, each per-target canvas is the
+  // proportional height (300 px for the stub's 600 px width).
+  state.options.sedTarget = "separate";
+  sedSizeH = null;
+  __arcLog.length = 0;
+  updateSedPanel();
+  for (var t2 = 0; t2 < 20 && __arcLog.length === 0; t2++)
+    await Promise.resolve();
+  __probe.sepChartHidden = $("sed-chart").style.display === "none";
+  __probe.sepSections = __sedSections();
+  __probe.sepArcs = __arcLog.length;
+
+  // CSV in the sentinel mode: one block per target with photometry.
+  state.options.sedTarget = "together";
+  __blobs.length = 0;
+  var __lastAnchor = null;
+  var __bAppend = document.body.appendChild.bind(document.body);
+  document.body.appendChild = function (el) {
+    if (el.tagName === "A") __lastAnchor = el;
+    return __bAppend(el);
+  };
+  $("sed-csv-btn").click();
+  __probe.allCsv = __blobs.length ? __blobs[0].text : "";
+  __probe.allCsvName = __lastAnchor ? String(__lastAnchor.download) : null;
+  document.body.appendChild = __bAppend;
 }
 
 __main().then(function () { __driverDone = true; },
@@ -316,3 +413,76 @@ class TestSedLive(unittest.TestCase):
             "SED canvas not refilled with the red theme background")
         self.assertTrue(info["redFg"])
         self.assertTrue(info["redRect"])
+
+    def test_sed_target_dropdown_options(self):
+        """The SED dropdown offers each target, then All targets
+        (separate) and (together)."""
+        info = self._driver_result()
+        self.assertEqual(info["optVals"],
+                         ["0", "1", "2", "separate", "together"])
+        self.assertEqual(info["optLabels"],
+                         ["Vega", "Other", "Vega",
+                          "All targets (separate)",
+                          "All targets (together)"])
+
+    def test_sed_all_targets_together(self):
+        """The together choice plots every target on one canvas with a legend.
+
+        The four targets carry 25 plotted bands (8 + 1 + 8 + 8); the
+        legend names each target in order; the table area holds a
+        section per target (9 + 3 + 9 + 9 table rows); and the
+        photometry-less target (Sirius) is looked up exactly once and
+        stored on the target.
+        """
+        info = self._driver_result()
+        self.assertTrue(info["togetherQuerying"],
+                        "no querying status while Sirius' lookup is in flight")
+        self.assertEqual(info["togetherStatus"], "")
+        self.assertTrue(info["togetherChartShown"])
+        self.assertEqual(info["togetherArcs"], 25)
+        self.assertEqual(info["togetherLegend"],
+                         ["Vega", "Other", "Vega", "Sirius"])
+        secs = info["togetherSections"]
+        self.assertEqual([s["name"] for s in secs],
+                         ["Vega", "Other", "Vega", "Sirius"])
+        self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
+        self.assertTrue(all(s["status"] == "" for s in secs))
+        self.assertFalse(any(s["canvas"] for s in secs))
+        self.assertEqual(info["togetherSimbad"], 2)
+        self.assertEqual(info["siriusStored"], info["stored"])
+
+    def test_sed_all_targets_separate(self):
+        """The separate choice gives each target its own canvas and table.
+
+        The main chart is hidden; each of the four targets gets a
+        section with a canvas (the proportional 300 px height with no
+        manual height set) and a table (9 + 3 + 9 + 9 rows), and the
+        total plotted bands across the sections is 25.
+        """
+        info = self._driver_result()
+        self.assertTrue(info["sepChartHidden"])
+        secs = info["sepSections"]
+        self.assertEqual([s["name"] for s in secs],
+                         ["Vega", "Other", "Vega", "Sirius"])
+        self.assertTrue(all(s["canvas"] for s in secs))
+        self.assertTrue(all(s["canvasH"] == "300px" for s in secs))
+        self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
+        self.assertTrue(all(s["status"] == "" for s in secs))
+        self.assertEqual(info["sepArcs"], 25)
+
+    def test_sed_all_targets_csv(self):
+        """The CSV export in the sentinel choice concatenates one block
+        per target with photometry into sed-all.csv."""
+        info = self._driver_result()
+        self.assertEqual(info["allCsvName"], "sed-all.csv")
+        for token in (
+            "# Target: Vega",
+            "# Target: Other",
+            "# Target: Sirius",
+            "U,0.365,0.03,",
+            "XX,,1.5,",
+            "J,1.235,-0.177,0.206",
+        ):
+            self.assertIn(token, info["allCsv"])
+        self.assertEqual(info["allCsv"].count("# Target: Vega"), 2)
+        self.assertIn("\n\n# Target: Other", info["allCsv"])

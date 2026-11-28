@@ -81,10 +81,14 @@ Target dropdown adds an All targets option, which shows one finding
 chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
 Simbad record (fetched once per name, then stored with the target) as
 magnitude points at each band's effective wavelength, with a table
-below the plot and a CSV download; the plot resizes with its window
-like the airmass chart (a manual height from a bottom-edge or corner
-drag, otherwise half the width, both clamped) and follows the page
-theme. The panel order is per-page only and is
+below the plot and a CSV download; its Target dropdown picks one
+target or an All targets choice, together (every target on the one
+chart in its own color with a legend and a table section per target)
+or separate (each target with its own chart and table), and the CSV
+in those choices concatenates one block per target with photometry;
+the plot resizes with its window like the airmass chart (a manual
+height from a bottom-edge or corner drag, otherwise half the width,
+both clamped) and follows the page theme. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).

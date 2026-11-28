@@ -1124,7 +1124,13 @@ class PanelTargetSelectTests(unittest.TestCase):
 
     def test_options_default_and_clamp(self):
         """normalizeState defaults the panel target selections to the
-        first target, keeps a valid choice, and clamps a stale index."""
+        first target, keeps a valid choice, and clamps a stale index.
+
+        The SED panel's All targets choices ("separate" and
+        "together") are kept only for sedTarget: the windows and
+        calendar selections clamp them to the first target, and the
+        SED selection clamps a plain "all".
+        """
         self._two_targets({})
         got = json.loads(self.interp.evaljs(
             "JSON.stringify({ w: state.options.windowsTarget,"
@@ -1141,6 +1147,20 @@ class PanelTargetSelectTests(unittest.TestCase):
         self._two_targets({"windowsTarget": "1"})
         self.assertEqual(self.interp.evaljs("state.options.windowsTarget"),
                          "1")
+        self._two_targets({"sedTarget": "separate"})
+        self.assertEqual(self.interp.evaljs("state.options.sedTarget"),
+                         "separate")
+        self._two_targets({"sedTarget": "together"})
+        self.assertEqual(self.interp.evaljs("state.options.sedTarget"),
+                         "together")
+        self._two_targets({"windowsTarget": "separate",
+                           "calendarTarget": "together",
+                           "sedTarget": "all"})
+        got = json.loads(self.interp.evaljs(
+            "JSON.stringify({ w: state.options.windowsTarget,"
+            " c: state.options.calendarTarget,"
+            " s: state.options.sedTarget })"))
+        self.assertEqual(got, {"w": "0", "c": "0", "s": "0"})
 
     def test_windows_panel_filters_targets(self):
         """renderSummary lists only the selected target by default."""

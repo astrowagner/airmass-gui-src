@@ -415,6 +415,8 @@ function __makeEl(tag, id) {
   el.style.getPropertyValue = function (k) {
     return (k in this) ? this[k] : "";
   };
+  if (String(tag).toLowerCase() === "canvas")
+    el.getContext = function () { return __ctx; };
   el.setAttribute = function (k, v) { this[k] = v; };
   el.getAttribute = function (k) { return (k in this) ? this[k] : null; };
   el.hasAttribute = function (k) { return k in this; };

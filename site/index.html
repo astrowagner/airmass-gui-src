@@ -121,6 +121,10 @@ input[type="checkbox"] { flex: none; }
                                padding: 0.15rem 0.5rem; text-align: right; }
 .sed-table th { color: var(--fg-dim); font-weight: normal; }
 .sed-table th:first-child, .sed-table td:first-child { text-align: left; }
+.sed-target-section { margin-top: 0.75rem; }
+.sed-target-section h3 { margin: 0 0 0.25rem 0; font-size: 0.95rem; }
+.sed-target-status { min-height: 1em; font-size: 0.8rem; color: var(--fg-dim); }
+.sed-target-chart { width: 100%; height: 200px; display: block; }
 .finding-nearest { margin-top: 0.6rem; font-size: 0.72rem; line-height: 1.4;
                    overflow-wrap: break-word; }
 .finding-details { flex: 1 1 auto; min-height: 8.8rem; overflow-y: auto;
@@ -422,7 +426,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties); the Target dropdown picks the target, a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file. The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner sets a manual height, and without one its height is half its width (both clamped); it follows the page theme.</li>
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties); the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner sets a manual height, and without one its height is half its width (both clamped); it follows the page theme.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -435,7 +439,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
 <li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local, the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T16:25:04; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T16:50:46; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages; Export JSON keeps the desktop-app file shape).</li>
@@ -447,7 +451,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, otherwise half its width, both clamped) and follows the page theme.</li>
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, otherwise half its width, both clamped) and follows the page theme.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -2651,19 +2655,25 @@ function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
 /**
  * Clamp a panel's target selection to the workspace's targets.
  *
- * "all" is always valid. A numeric index is kept only when it is a
- * whole number in 0 through nobj - 1; anything else (missing, stale,
- * or out of range after a target was removed) falls back to the first
- * target, "0".
+ * One of the sentinel values is always kept as is ("all" for the
+ * observing-windows, annual-calendar, and finding-chart panels;
+ * "separate" and "together" for the SED panel, when passed). A
+ * numeric index is kept only when it is a whole number in 0 through
+ * nobj - 1; anything else (missing, stale, or out of range after a
+ * target was removed) falls back to the first target, "0".
  *
  * @param {*} v - Saved value of state.options.windowsTarget,
  *     state.options.calendarTarget, or state.options.sedTarget.
  * @param {number} nobj - Number of targets in state.objects (0 when
  *     the state has none).
- * @returns {string} "all", a valid index as a string, or "0".
+ * @param {Array} [sentinels] - Non-numeric values kept as is;
+ *     defaults to ["all"].
+ * @returns {string} A sentinel from sentinels, a valid index as a
+ *     string, or "0".
  */
-function clampPanelTarget(v, nobj) {
-  if (v === "all") return "all";
+function clampPanelTarget(v, nobj, sentinels) {
+  sentinels = sentinels || ["all"];
+  if (sentinels.indexOf(v) !== -1) return v;
   var i = parseInt(v, 10);
   if (isFinite(i) && i >= 0 && i < nobj) return String(i);
   return "0";
@@ -2689,7 +2699,9 @@ function clampPanelTarget(v, nobj) {
  *     in place with defaults for every display option. The curve option
  *     is validated against the three modes and falls back to
  *     "airmass". The windowsTarget, calendarTarget, and sedTarget
- *     options are clamped to the target list (clampPanelTarget).
+ *     options are clamped to the target list (clampPanelTarget);
+ *     sedTarget additionally keeps its "separate" and "together"
+ *     All targets choices.
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
@@ -2742,7 +2754,8 @@ function normalizeState(s) {
   var nobj = Array.isArray(s.objects) ? s.objects.length : 0;
   opts.windowsTarget = clampPanelTarget(opts.windowsTarget, nobj);
   opts.calendarTarget = clampPanelTarget(opts.calendarTarget, nobj);
-  opts.sedTarget = clampPanelTarget(opts.sedTarget, nobj);
+  opts.sedTarget = clampPanelTarget(opts.sedTarget, nobj,
+                                    ["separate", "together"]);
   s.options = opts;
   return s;
 }
@@ -4422,26 +4435,132 @@ function sizeSedCanvas(canvas) {
 }
 
 /**
+ * The canvas whose client height is the baseline for a manual SED
+ * resize.
+ *
+ * The All targets (separate) choice hides the main canvas, so the
+ * baseline is the first per-target canvas instead.
+ *
+ * @returns {CanvasElement} The main canvas, or the first
+ *     separate-view canvas when that choice is active.
+ */
+function sedResizeBase() {
+  if (state.options.sedTarget === "separate" && sedSeparateSections.length)
+    return sedSeparateSections[0].canvas;
+  return $("sed-chart");
+}
+
+/**
+ * Fit the SED axis ranges to the plotted bands.
+ *
+ * @param {Array} plot - Bands with a known effective wavelength,
+ *     rows from sedBands.
+ * @returns {{umin: number, umax: number, gmin: number,
+ *            gmax: number}} Wavelength bounds in um and magnitude
+ *     bounds, each padded so a narrow range still has room: a
+ *     wavelength span under 1.5x is stretched 40% on each side, and
+ *     a magnitude span under 0.5 is widened by 0.5 on each side.
+ */
+function sedPlotRange(plot) {
+  var umin = Infinity, umax = -Infinity, gmin = Infinity, gmax = -Infinity;
+  plot.forEach(function (b) {
+    umin = Math.min(umin, b.um); umax = Math.max(umax, b.um);
+    gmin = Math.min(gmin, b.mag); gmax = Math.max(gmax, b.mag);
+  });
+  if (umax / umin < 1.5) { umin /= 1.4; umax *= 1.4; }
+  if (gmax - gmin < 0.5) { gmin -= 0.5; gmax += 0.5; }
+  return { umin: umin, umax: umax, gmin: gmin, gmax: gmax };
+}
+
+/**
+ * Draw the SED plot's frame, grid, and tick labels.
+ *
+ * The frame is the plot rectangle; the magnitude grid uses steps of
+ * 0.1, 0.2, 0.5, 1, 2, or 5 (the largest that keeps six or fewer
+ * lines); the wavelength ticks are the 0.3-20 um series that fall
+ * inside the range (the range itself when fewer than two of the
+ * series fall in); the bottom title is "Wavelength (um)" and the
+ * rotated left title is yLabel.
+ *
+ * @param {CanvasRenderingContext2D} ctx - The 2D context to draw on.
+ * @param {number} w - Canvas width, CSS px.
+ * @param {number} h - Canvas height, CSS px.
+ * @param {Object} m - Margins {l, r, t, b}, CSS px.
+ * @param {{umin: number, umax: number, gmin: number,
+ *          gmax: number}} r - Bounds from sedPlotRange.
+ * @param {string} yLabel - Rotated title of the left axis.
+ * @returns {{X: function, Y: function}} Coordinate maps from um to
+ *     px and from magnitude to px inside the plot rectangle.
+ */
+function sedAxes(ctx, w, h, m, r, yLabel) {
+  var pw = w - m.l - m.r, ph = h - m.t - m.b;
+  var lmin = Math.log(r.umin), lmax = Math.log(r.umax);
+  var X = function (um) {
+    return m.l + (Math.log(um) - lmin) / (lmax - lmin) * pw;
+  };
+  var Y = function (g) {
+    return m.t + (r.gmax - g) / (r.gmax - r.gmin) * ph;
+  };
+  ctx.strokeStyle = THEME.border;
+  ctx.strokeRect(m.l, m.t, pw, ph);
+  var span = r.gmax - r.gmin;
+  var step = [0.1, 0.2, 0.5, 1, 2, 5]
+      .filter(function (s) { return span / s <= 6; })[0];
+  if (step === undefined) step = 5;
+  ctx.fillStyle = THEME.fg_dim;
+  ctx.textAlign = "right";
+  for (var g = Math.ceil(r.gmin / step) * step;
+       g <= r.gmax + 1e-9; g += step) {
+    var gy = Y(g);
+    ctx.beginPath();
+    ctx.moveTo(m.l, gy);
+    ctx.lineTo(m.l + pw, gy);
+    ctx.stroke();
+    ctx.fillText(g.toFixed(step < 1 ? 1 : 0), m.l - 4, gy + 4);
+  }
+  var ticks = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 2, 3, 5, 10, 20]
+      .filter(function (t) { return t >= r.umin && t <= r.umax; });
+  if (ticks.length < 2) ticks = [r.umin, r.umax];
+  ctx.textAlign = "center";
+  ticks.forEach(function (t) {
+    var tx = X(t);
+    ctx.beginPath();
+    ctx.moveTo(tx, m.t + ph);
+    ctx.lineTo(tx, m.t + ph - 4);
+    ctx.stroke();
+    ctx.fillText(t < 1 ? t.toFixed(1) : String(t), tx, m.t + ph + 14);
+  });
+  ctx.fillStyle = THEME.fg;
+  ctx.fillText("Wavelength (\u00b5m)", m.l + pw / 2, h - 6);
+  ctx.save();
+  ctx.translate(12, m.t + ph / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+  return { X: X, Y: Y };
+}
+
+/**
  * Draw the SED plot of the given bands on the SED canvas.
  *
  * Each band with a known effective wavelength is a filled circle in
  * the target's color at its wavelength (logarithmic axis) and
  * magnitude (inverted, brighter up), with its uncertainty as a
- * vertical error bar when the record has one. The magnitude grid
- * uses steps of 0.1, 0.2, 0.5, 1, 2, or 5 (the largest that keeps
- * six or fewer lines), and the wavelength ticks are the 0.3-20 um
- * series that fall inside the range.
+ * vertical error bar when the record has one and the band name to
+ * the right of the point.
  *
  * @param {Array} bands - Rows from sedBands.
  * @param {string} color - CSS color of the selected target.
+ * @param {CanvasElement} [canvas] - The canvas to draw on; defaults
+ *     to #sed-chart.
  * @returns {number} The number of points drawn; 0 when no band has
  *     a known effective wavelength (the canvas then shows a note
  *     when the bands exist but none plots, nothing when they are
  *     empty).
  */
-function drawSedCanvas(bands, color) {
-  var canvas = $("sed-chart");
-  var ctx = sizeSedCanvas();
+function drawSedCanvas(bands, color, canvas) {
+  canvas = canvas || $("sed-chart");
+  var ctx = sizeSedCanvas(canvas);
   var w = canvas.clientWidth || 600, h = canvas.clientHeight || 200;
   var plot = bands.filter(function (b) { return b.um != null; });
   var m = { l: 46, r: 14, t: 12, b: 34 };
@@ -4457,59 +4576,13 @@ function drawSedCanvas(bands, color) {
     }
     return 0;
   }
-  var umin = Infinity, umax = -Infinity, gmin = Infinity, gmax = -Infinity;
+  var a = sedAxes(ctx, w, h, m, sedPlotRange(plot), "Magnitude");
   plot.forEach(function (b) {
-    umin = Math.min(umin, b.um); umax = Math.max(umax, b.um);
-    gmin = Math.min(gmin, b.mag); gmax = Math.max(gmax, b.mag);
-  });
-  if (umax / umin < 1.5) { umin /= 1.4; umax *= 1.4; }
-  if (gmax - gmin < 0.5) { gmin -= 0.5; gmax += 0.5; }
-  var lmin = Math.log(umin), lmax = Math.log(umax);
-  var X = function (um) {
-    return m.l + (Math.log(um) - lmin) / (lmax - lmin) * pw;
-  };
-  var Y = function (g) { return m.t + (gmax - g) / (gmax - gmin) * ph; };
-  ctx.strokeStyle = THEME.border;
-  ctx.strokeRect(m.l, m.t, pw, ph);
-  var span = gmax - gmin;
-  var step = [0.1, 0.2, 0.5, 1, 2, 5]
-      .filter(function (s) { return span / s <= 6; })[0];
-  if (step === undefined) step = 5;
-  ctx.fillStyle = THEME.fg_dim;
-  ctx.textAlign = "right";
-  for (var g = Math.ceil(gmin / step) * step; g <= gmax + 1e-9; g += step) {
-    var gy = Y(g);
-    ctx.beginPath();
-    ctx.moveTo(m.l, gy);
-    ctx.lineTo(m.l + pw, gy);
-    ctx.stroke();
-    ctx.fillText(g.toFixed(step < 1 ? 1 : 0), m.l - 4, gy + 4);
-  }
-  var ticks = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 2, 3, 5, 10, 20]
-      .filter(function (t) { return t >= umin && t <= umax; });
-  if (ticks.length < 2) ticks = [umin, umax];
-  ctx.textAlign = "center";
-  ticks.forEach(function (t) {
-    var tx = X(t);
-    ctx.beginPath();
-    ctx.moveTo(tx, m.t + ph);
-    ctx.lineTo(tx, m.t + ph - 4);
-    ctx.stroke();
-    ctx.fillText(t < 1 ? t.toFixed(1) : String(t), tx, m.t + ph + 14);
-  });
-  ctx.fillStyle = THEME.fg;
-  ctx.fillText("Wavelength (\u00b5m)", m.l + pw / 2, h - 6);
-  ctx.save();
-  ctx.translate(12, m.t + ph / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText("Magnitude", 0, 0);
-  ctx.restore();
-  plot.forEach(function (b) {
-    var px = X(b.um), py = Y(b.mag);
+    var px = a.X(b.um), py = a.Y(b.mag);
     if (b.err != null) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
-      var y1 = Y(b.mag - b.err), y2 = Y(b.mag + b.err);
+      var y1 = a.Y(b.mag - b.err), y2 = a.Y(b.mag + b.err);
       ctx.beginPath();
       ctx.moveTo(px, y1);
       ctx.lineTo(px, y2);
@@ -4531,18 +4604,96 @@ function drawSedCanvas(bands, color) {
 }
 
 /**
- * Fill the SED table with one row per band.
+ * Draw several targets' SED plots on the SED canvas.
  *
- * The table is rebuilt from scratch under #sed-table-wrap each call;
- * an empty band list removes it. Cells show a dash where the record
- * lacks a wavelength or an uncertainty.
+ * Every plotted band of every series is a filled circle in that
+ * series' color at its wavelength and magnitude (no per-point band
+ * labels), and the axis ranges fit all series together. A legend
+ * lists each series' label with a color swatch at the top right of
+ * the plot.
+ *
+ * @param {Array} series - One {bands, color, label} per target;
+ *     bands are rows from sedBands.
+ * @returns {number} The number of points drawn; 0 when no band has
+ *     a known effective wavelength (the canvas then shows a note).
+ */
+function drawSedMulti(series) {
+  var canvas = $("sed-chart");
+  var ctx = sizeSedCanvas(canvas);
+  var w = canvas.clientWidth || 600, h = canvas.clientHeight || 200;
+  var m = { l: 46, r: 14, t: 12, b: 34 };
+  var pw = w - m.l - m.r, ph = h - m.t - m.b;
+  ctx.font = "11px sans-serif";
+  var plot = [];
+  series.forEach(function (sr) {
+    sr.bands.forEach(function (b) {
+      if (b.um != null) plot.push({ b: b, color: sr.color });
+    });
+  });
+  if (plot.length === 0) {
+    ctx.fillStyle = THEME.fg_dim;
+    ctx.textAlign = "center";
+    ctx.fillText("No bands with a known effective wavelength",
+                 m.l + pw / 2, m.t + ph / 2);
+    ctx.textAlign = "left";
+    return 0;
+  }
+  var a = sedAxes(ctx, w, h, m, sedPlotRange(
+      plot.map(function (p) { return p.b; })), "Magnitude");
+  plot.forEach(function (p) {
+    var b = p.b, px = a.X(b.um), py = a.Y(b.mag);
+    if (b.err != null) {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1;
+      var y1 = a.Y(b.mag - b.err), y2 = a.Y(b.mag + b.err);
+      ctx.beginPath();
+      ctx.moveTo(px, y1);
+      ctx.lineTo(px, y2);
+      ctx.moveTo(px - 3, y1);
+      ctx.lineTo(px + 3, y1);
+      ctx.moveTo(px - 3, y2);
+      ctx.lineTo(px + 3, y2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(px, py, 3.5, 0, 2 * Math.PI);
+    ctx.fill();
+  });
+  if (series.length > 1) {
+    var lh = 14, sw = 10;
+    var maxw = 0;
+    series.forEach(function (sr) {
+      maxw = Math.max(maxw, ctx.measureText(sr.label).width);
+    });
+    var boxW = maxw + sw + 11, boxH = series.length * lh + 6;
+    var bx = w - m.r - boxW - 4, by = m.t + 4;
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = THEME.bg;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.globalAlpha = 1;
+    series.forEach(function (sr, i) {
+      var ly = by + 3 + i * lh;
+      ctx.fillStyle = sr.color;
+      ctx.fillRect(bx + 3, ly + 2, sw, 8);
+      ctx.fillStyle = THEME.fg;
+      ctx.textAlign = "left";
+      ctx.fillText(sr.label, bx + sw + 11, ly + 2 + 8);
+    });
+  }
+  return plot.length;
+}
+
+/**
+ * Build the SED table with one row per band.
+ *
+ * Cells show a dash where the record lacks a wavelength or an
+ * uncertainty.
  *
  * @param {Array} bands - Rows from sedBands.
+ * @returns {HTMLElement} The <table> element, ready to be inserted.
  */
-function renderSedTable(bands) {
-  var wrap = $("sed-table-wrap");
-  while (wrap.children.length) wrap.removeChild(wrap.children[0]);
-  if (!bands.length) return;
+function sedTableEl(bands) {
   var table = document.createElement("table");
   table.className = "sed-table";
   var head = document.createElement("tr");
@@ -4563,7 +4714,22 @@ function renderSedTable(bands) {
     });
     table.appendChild(tr);
   });
-  wrap.appendChild(table);
+  return table;
+}
+
+/**
+ * Fill the SED table area with one row per band.
+ *
+ * The table is rebuilt from scratch under #sed-table-wrap each call;
+ * an empty band list removes it.
+ *
+ * @param {Array} bands - Rows from sedBands.
+ */
+function renderSedTable(bands) {
+  var wrap = $("sed-table-wrap");
+  while (wrap.children.length) wrap.removeChild(wrap.children[0]);
+  if (!bands.length) return;
+  wrap.appendChild(sedTableEl(bands));
 }
 
 /**
@@ -4610,14 +4776,17 @@ function sedCsv(obj, idx) {
 var sedRecordCache = {};
 var sedSeq = 0;  // invalidates in-flight lookups on target changes
 var sedTimer = null;  // scheduleSed's debounce handle
+var sedSeparateSections = [];  // per-target sections in the All targets (separate) view
 
 /**
- * Fill the SED target dropdown with one option per target.
+ * Fill the SED target dropdown with one option per target and the
+ * two All targets choices.
  *
- * Unlike the observing-windows, annual-calendar, and finding-chart
- * panels this has no All targets choice: the SED plot is per-target.
- * The current selection is kept when it still points at a target,
- * otherwise the dropdown shows the first target.
+ * Each target is an option, then "separate" (All targets, each with
+ * its own chart and table) and "together" (all on one chart). The
+ * current selection is kept when it still points at a target or is
+ * one of the All targets choices, otherwise the dropdown shows the
+ * first target.
  */
 function refreshSedTargets() {
   var sel = $("sed-target");
@@ -4628,33 +4797,109 @@ function refreshSedTargets() {
     opt.textContent = obj.name || "Target " + (i + 1);
     sel.appendChild(opt);
   });
-  var keep = parseInt(state.options.sedTarget, 10);
-  sel.value = (isFinite(keep) && keep >= 0 && keep < state.objects.length)
-              ? String(keep) : "0";
+  ["separate", "together"].forEach(function (value) {
+    var opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = value === "separate"
+      ? "All targets (separate)" : "All targets (together)";
+    sel.appendChild(opt);
+  });
+  var cur = state.options.sedTarget;
+  var keep = parseInt(cur, 10);
+  sel.value = (cur === "separate" || cur === "together" ||
+               (isFinite(keep) && keep >= 0 &&
+                keep < state.objects.length)) ? cur : "0";
 }
 
 /**
- * Show the SED panel for the selected target.
+ * Look up a target's photometry from CDS Simbad, once per name.
  *
- * A no-op while the SED checkbox is off. A target with stored
- * photometry is drawn from it; a named target without is looked up
- * in CDS Simbad once per name (sedRecordCache) and its fluxes stored
- * on the target (saveState); a nameless target, a record with no
- * photometry, or a failed lookup leaves an explanatory status line
- * and clears the plot and table.
+ * Serves a stored record from sedRecordCache when one exists (a
+ * success, or a remembered failure); otherwise looks the name up
+ * with simbadLookup and caches the outcome. A record with no
+ * photometry resolves to null.
+ *
+ * @param {string} name - The Simbad name to look up.
+ * @returns {Promise} The record's fluxes object, or null when it has
+ *     none; rejects when the lookup fails.
+ */
+function sedFetchFluxes(name) {
+  var cached = sedRecordCache[name];
+  var promise;
+  if (cached && cached.ok) {
+    promise = Promise.resolve(cached.record);
+  } else if (cached) {
+    promise = Promise.reject(cached.error);
+  } else {
+    promise = simbadLookup(name).then(function (record) {
+      sedRecordCache[name] = { ok: true, record: record };
+      return record;
+    }, function (error) {
+      sedRecordCache[name] = { ok: false, error: error };
+      throw error;
+    });
+  }
+  return promise.then(function (record) {
+    var fluxes = record.fluxes;
+    return (fluxes && Object.keys(fluxes).length) ? fluxes : null;
+  });
+}
+
+/**
+ * Build one target's section for the All targets SED views.
+ *
+ * A div with the target's name as a heading and a status line under
+ * it; the caller appends the target's canvas (separate view) and/or
+ * table.
+ *
+ * @param {string} label - The target's name (or its row name).
+ * @returns {{el: HTMLElement, status: HTMLElement}} The section div
+ *     and its status element.
+ */
+function sedTargetSection(label) {
+  var el = document.createElement("div");
+  el.className = "sed-target-section";
+  var h3 = document.createElement("h3");
+  h3.textContent = label;
+  var status = document.createElement("div");
+  status.className = "sed-target-status";
+  el.appendChild(h3);
+  el.appendChild(status);
+  return { el: el, status: status };
+}
+
+/**
+ * Show the SED panel for the current target selection.
+ *
+ * A no-op while the SED checkbox is off. A single numeric target is
+ * drawn from its stored photometry; a named target without is looked
+ * up in CDS Simbad once per name (sedFetchFluxes) and its fluxes
+ * stored on the target (saveState); a nameless target, a record with
+ * no photometry, or a failed lookup leaves an explanatory status
+ * line and clears the plot and table. The All targets choices route
+ * to updateSedTogether (every target on the one main canvas with a
+ * legend) or updateSedSeparate (a canvas and table per target, the
+ * main canvas hidden).
  */
 function updateSedPanel() {
   if (!state.options.sed) return;
   var nobj = state.objects.length;
   if (!nobj) {
+    sedSeparateSections = [];
     renderSedTable([]);
+    $("sed-chart").style.display = "";
     $("sed-status").textContent = "Add a target to plot its SED.";
     return;
   }
-  var idx = parseInt(clampPanelTarget(state.options.sedTarget, nobj), 10);
+  var sel = clampPanelTarget(state.options.sedTarget, nobj,
+                             ["separate", "together"]);
+  if (sel === "separate") { updateSedSeparate(); return; }
+  if (sel === "together") { updateSedTogether(); return; }
+  var idx = parseInt(sel, 10);
   var obj = state.objects[idx];
   var label = obj.name || "Target " + (idx + 1);
   var color = obj.color || PALETTE[idx % PALETTE.length];
+  $("sed-chart").style.display = "";
   var draw = function () {
     var bands = sedBands(obj.fluxes);
     renderSedTable(bands);
@@ -4678,25 +4923,9 @@ function updateSedPanel() {
   $("sed-status").textContent =
     "Querying Simbad for photometry of \u201c" + label + "\u201d\u2026";
   var seq = ++sedSeq;
-  var cached = sedRecordCache[obj.name];
-  var promise;
-  if (cached && cached.ok) {
-    promise = Promise.resolve(cached.record);
-  } else if (cached) {
-    promise = Promise.reject(cached.error);
-  } else {
-    promise = simbadLookup(obj.name).then(function (record) {
-      sedRecordCache[obj.name] = { ok: true, record: record };
-      return record;
-    }, function (error) {
-      sedRecordCache[obj.name] = { ok: false, error: error };
-      throw error;
-    });
-  }
-  promise.then(function (record) {
+  sedFetchFluxes(obj.name).then(function (fluxes) {
     if (seq !== sedSeq) return;
-    var fluxes = record.fluxes;
-    if (fluxes && Object.keys(fluxes).length) {
+    if (fluxes) {
       obj.fluxes = fluxes;
       saveState();
       draw();
@@ -4713,22 +4942,179 @@ function updateSedPanel() {
 }
 
 /**
- * Redraw the SED canvas from the selected target's stored photometry.
+ * Show every target on the one SED canvas.
  *
- * The SED window's manual resize re-lays the canvas live on every
- * pointer move, and this is that live redraw: the canvas height is
- * already applied by sizeSedCanvas, so only the plot is redrawn from
- * the stored fluxes (an empty plot when there are none), never
- * issuing a Simbad lookup. A no-op while the SED checkbox is off.
+ * Each target's stored photometry is drawn in its own color with a
+ * legend naming the targets (drawSedMulti); the table area holds a
+ * section per target with its band table. A named target without
+ * stored photometry is looked up once per name and stored on the
+ * target (saveState); a nameless target, a record with no
+ * photometry, or a failed lookup leaves a note in that target's
+ * section instead. The main status line shows a querying message
+ * while any lookup is in flight.
+ */
+function updateSedTogether() {
+  var seq = ++sedSeq;
+  var wrap = $("sed-table-wrap");
+  while (wrap.children.length) wrap.removeChild(wrap.children[0]);
+  sedSeparateSections = [];
+  $("sed-chart").style.display = "";
+  var series = [], ps = [], querying = 0;
+  state.objects.forEach(function (obj, i) {
+    var label = obj.name || "Target " + (i + 1);
+    var color = obj.color || PALETTE[i % PALETTE.length];
+    var sec = sedTargetSection(label);
+    var ready;
+    if (obj.fluxes && Object.keys(obj.fluxes).length) {
+      ready = Promise.resolve({ fluxes: obj.fluxes, note: "" });
+    } else if (!obj.name) {
+      ready = Promise.resolve({
+        fluxes: null,
+        note: "Give the target " + label +
+              " a name to look up its photometry."
+      });
+    } else {
+      querying++;
+      ready = sedFetchFluxes(obj.name).then(function (fluxes) {
+        if (fluxes) {
+          obj.fluxes = fluxes;
+          saveState();
+          return { fluxes: fluxes, note: "" };
+        }
+        return { fluxes: null,
+          note: "No photometry in the Simbad record for \u201c" +
+                label + "\u201d." };
+      }, function (error) {
+        return { fluxes: null, note: label + ": " + error.message };
+      });
+    }
+    ready.then(function (res) {
+      if (seq !== sedSeq) return;
+      sec.status.textContent = res.note;
+      if (res.fluxes) {
+        var bands = sedBands(res.fluxes);
+        series.push({ bands: bands, color: color, label: label });
+        sec.el.appendChild(sedTableEl(bands));
+      }
+      wrap.appendChild(sec.el);
+    });
+    ps.push(ready);
+  });
+  $("sed-status").textContent = querying
+    ? "Querying Simbad for photometry\u2026" : "";
+  Promise.all(ps).then(function () {
+    if (seq !== sedSeq) return;
+    drawSedMulti(series);
+    $("sed-status").textContent = "";
+  });
+}
+
+/**
+ * Show each target with its own SED canvas and table.
  *
- * Outputs: the #sed-chart canvas.
+ * The main canvas is hidden; the table area holds a section per
+ * target with its name, a status line, its own canvas (drawn with
+ * drawSedCanvas on that canvas), and its band table. A named target
+ * without stored photometry is looked up once per name and stored
+ * on the target (saveState); a nameless target, a record with no
+ * photometry, or a failed lookup leaves a note in its section
+ * instead.
+ *
+ * Outputs: sedSeparateSections, the per-target sections the live
+ *     resize redraws (redrawSedCanvas).
+ */
+function updateSedSeparate() {
+  var seq = ++sedSeq;
+  var wrap = $("sed-table-wrap");
+  while (wrap.children.length) wrap.removeChild(wrap.children[0]);
+  $("sed-chart").style.display = "none";
+  $("sed-status").textContent = "";
+  var secs = [];
+  state.objects.forEach(function (obj, i) {
+    var label = obj.name || "Target " + (i + 1);
+    var color = obj.color || PALETTE[i % PALETTE.length];
+    var sec = sedTargetSection(label);
+    var canvas = document.createElement("canvas");
+    canvas.className = "sed-target-chart";
+    sec.el.appendChild(canvas);
+    var s = { el: sec.el, status: sec.status, canvas: canvas,
+              color: color, bands: [] };
+    var ready;
+    if (obj.fluxes && Object.keys(obj.fluxes).length) {
+      ready = Promise.resolve({ fluxes: obj.fluxes, note: "" });
+    } else if (!obj.name) {
+      ready = Promise.resolve({
+        fluxes: null,
+        note: "Give the target " + label +
+              " a name to look up its photometry."
+      });
+    } else {
+      sec.status.textContent =
+        "Querying Simbad for photometry of \u201c" + label + "\u201d\u2026";
+      ready = sedFetchFluxes(obj.name).then(function (fluxes) {
+        if (fluxes) {
+          obj.fluxes = fluxes;
+          saveState();
+          return { fluxes: fluxes, note: "" };
+        }
+        return { fluxes: null,
+          note: "No photometry in the Simbad record for \u201c" +
+                label + "\u201d." };
+      }, function (error) {
+        return { fluxes: null, note: label + ": " + error.message };
+      });
+    }
+    ready.then(function (res) {
+      if (seq !== sedSeq) return;
+      s.bands = res.fluxes ? sedBands(res.fluxes) : [];
+      s.status.textContent = res.note;
+      if (s.bands.length) sec.el.appendChild(sedTableEl(s.bands));
+      drawSedCanvas(s.bands, s.color, canvas);
+      wrap.appendChild(sec.el);
+    });
+    secs.push(s);
+  });
+  sedSeparateSections = secs;
+}
+
+/**
+ * Redraw the SED plot from the stored photometry of the selection.
+ *
+ * The SED window's manual resize re-lays the canvases live on every
+ * pointer move, and this is that live redraw: a single-target
+ * selection redraws the main canvas from that target's stored
+ * fluxes; the All targets (separate) choice resizes and redraws each
+ * per-target canvas from its stored bands; the All targets
+ * (together) choice redraws the main canvas with every target that
+ * has stored fluxes. No Simbad lookup is ever issued (an empty plot
+ * when nothing is stored). A no-op while the SED checkbox is off.
+ *
+ * Outputs: the #sed-chart canvas, and the per-target canvases in
+ *     sedSeparateSections (separate choice).
  */
 function redrawSedCanvas() {
   if (!state.options.sed) return;
   var nobj = state.objects.length;
-  var idx = nobj
-    ? parseInt(clampPanelTarget(state.options.sedTarget, nobj), 10) : 0;
-  var obj = nobj ? state.objects[idx] : null;
+  var sel = clampPanelTarget(state.options.sedTarget, nobj,
+                             ["separate", "together"]);
+  if (sel === "separate") {
+    sedSeparateSections.forEach(function (s) {
+      drawSedCanvas(s.bands, s.color, s.canvas);
+    });
+    return;
+  }
+  if (sel === "together") {
+    drawSedMulti(state.objects.map(function (obj, i) {
+      return {
+        bands: obj.fluxes ? sedBands(obj.fluxes) : [],
+        color: obj.color || PALETTE[i % PALETTE.length],
+        label: obj.name || "Target " + (i + 1)
+      };
+    }));
+    return;
+  }
+  var idx = parseInt(sel, 10);
+  var obj = state.objects[idx] || null;
   var color = obj ? (obj.color || PALETTE[idx % PALETTE.length]) : PALETTE[0];
   var bands = obj && obj.fluxes ? sedBands(obj.fluxes) : [];
   drawSedCanvas(bands, color);
@@ -5691,7 +6077,7 @@ var RESIZABLE_PANELS = ["panel-observatory", "panel-time", "panel-display",
  * @param {number} y - Current pointer clientY, px.
  *
  * Outputs: el.style.height and/or el.style.width, clamped to the
- *     panel's parent element width; for #sed-panel, the canvas's
+ *     panel's parent element width; for #sed-panel, the canvases'
  *     manual height (from the vertical drag delta, clamped to the
  *     proportional bounds) and the plot redrawn live.
  */
@@ -5708,7 +6094,7 @@ function applyPanelResize(el, st, x, y) {
       sedSizeH = Math.max(SED_CHART_MIN_H,
                           Math.min(SED_CHART_MAX_H, st.ch0 + y - st.y0));
     if (state.options.sed) {
-      sizeSedCanvas();
+      if (state.options.sedTarget !== "separate") sizeSedCanvas();
       redrawSedCanvas();
     }
   }
@@ -5788,7 +6174,7 @@ function makePanelResizable(id) {
                   x0: e.clientX, y0: e.clientY,
                   w0: el.clientWidth, h0: el.clientHeight };
     if (el.id === "sed-panel")
-      dragState.ch0 = $("sed-chart").clientHeight;
+      dragState.ch0 = sedResizeBase().clientHeight;
     el.style.cursor = mode === "corner" ? "nwse-resize" :
                       (mode === "right" ? "ew-resize" : "ns-resize");
     e.preventDefault();
@@ -5808,7 +6194,7 @@ function makePanelResizable(id) {
                    x0: e.touches[0].clientX, y0: e.touches[0].clientY,
                    w0: el.clientWidth, h0: el.clientHeight };
     if (el.id === "sed-panel")
-      touchState.ch0 = $("sed-chart").clientHeight;
+      touchState.ch0 = sedResizeBase().clientHeight;
     e.preventDefault();
   }, { passive: false });
   el.addEventListener("touchmove", function (e) {
@@ -7969,22 +8355,36 @@ $("sed-target").addEventListener("change", function () {
 });
 $("sed-csv-btn").addEventListener("click", function () {
   var nobj = state.objects.length;
-  var idx = nobj
-    ? parseInt(clampPanelTarget(state.options.sedTarget, nobj), 10)
-    : null;
-  var csv = idx == null ? null : sedCsv(state.objects[idx], idx);
-  if (csv === null) {
-    setStatus("No photometry to export for this target.");
+  if (!nobj) {
+    setStatus("No photometry to export.");
     return;
   }
-  var name = state.objects[idx].name || "target";
-  var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "");
-  var blob = new Blob([csv], { type: "text/csv" });
+  var sel = clampPanelTarget(state.options.sedTarget, nobj,
+                             ["separate", "together"]);
+  var idxs = (sel === "separate" || sel === "together")
+    ? state.objects.map(function (obj, i) { return i; })
+    : [parseInt(sel, 10)];
+  var csvs = [];
+  idxs.forEach(function (idx) {
+    var csv = sedCsv(state.objects[idx], idx);
+    if (csv !== null) csvs.push(csv);
+  });
+  if (!csvs.length) {
+    setStatus("No photometry to export.");
+    return;
+  }
+  var slug;
+  if (csvs.length > 1) {
+    slug = "all";
+  } else {
+    slug = (state.objects[idxs[0]].name || "target").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "target";
+  }
+  var blob = new Blob([csvs.join("\n")], { type: "text/csv" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "sed-" + (slug || "target") + ".csv";
+  a.download = "sed-" + slug + ".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
