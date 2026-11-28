@@ -7334,9 +7334,9 @@ function buildFindingRows() {
     chartPane.appendChild(nearest);
     var imgCaption = mk("div", "finding-caption");
     imgCaption.textContent = "Sky image (DSS2 color, CDS)";
-    var img = mk("img");
+    var img = mk("img", "finding-img");
     img.alt = "DSS2 color sky image";
-    var overlay = mk("canvas");
+    var overlay = mk("canvas", "finding-img-overlay");
     var imgWrap = mk("div", "finding-img-wrap");
     imgWrap.appendChild(img);
     imgWrap.appendChild(overlay);

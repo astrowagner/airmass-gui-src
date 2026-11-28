@@ -1236,6 +1236,12 @@ class PanelTargetSelectTests(unittest.TestCase):
                 "findingRowSlots[%d].panes.children.length" % i), 2)
             self.assertEqual(self.interp.evaljs(
                 "findingRowSlots[%d].chart.width" % i), 2 * size)
+            cls = json.loads(self.interp.evaljs(
+                "JSON.stringify({ img: findingRowSlots[%d].img.className,"
+                " overlay: findingRowSlots[%d].overlay.className })"
+                % (i, i)))
+            self.assertIn("finding-img", cls["img"])
+            self.assertIn("finding-img-overlay", cls["overlay"])
         # Back to a single target: the rows are dropped and the fixed
         # row is restored, with findingHover mirroring the fixed
         # slot's hover.
