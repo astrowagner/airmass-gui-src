@@ -32,7 +32,11 @@ var __driverError = null;
 var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 rows: [], simbad: 0, stored: null, plotted: 0, csv: "",
                 blob: null, rows2: [], simbad2: 0, plotted2: 0, csv2: "",
-                simbadRepeat: 0, plottedRepeat: 0 };
+                simbadRepeat: 0, plottedRepeat: 0,
+                sedH800: "", sedH200: "", sedH2000: "",
+                dragCh0: null, sedSizeH: null, sedStyleH: "",
+                redFirstFill: null, redBg: false, redFg: false,
+                redRect: false };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -57,6 +61,17 @@ async function __main() {
   var __sc = $("sed-chart");
   if (!__sc.getContext)
     __sc.getContext = function () { return __ctx; };
+  var __g2dLog = [];
+  var __fs;
+  Object.defineProperty(__ctx, "fillStyle", {
+    get: function () { return __fs; },
+    set: function (v) { __fs = v; __g2dLog.push(["fillStyle", v]); }
+  });
+  var __fr0 = __ctx.fillRect;
+  __ctx.fillRect = function (a, b, c, d) {
+    __g2dLog.push(["fillRect", a, b, c, d]);
+    __fr0(a, b, c, d);
+  };
 
   state.objects.length = 0;
   state.options.sed = true;
@@ -112,6 +127,54 @@ async function __main() {
   __probe.simbadRepeat = __simbadCount();
   __probe.plottedRepeat = drawSedCanvas(
       sedBands(state.objects[2].fluxes), state.objects[2].color);
+
+  // ---- resizable, themed SED canvas ----
+  state.options.sedTarget = "0";
+  __sc.clientWidth = 800;
+  __sc.clientHeight = 0;
+  sedSizeH = null;
+  sizeSedCanvas();
+  __probe.sedH800 = __sc.style.height;
+  __sc.clientWidth = 200;
+  sizeSedCanvas();
+  __probe.sedH200 = __sc.style.height;
+  __sc.clientWidth = 2000;
+  sizeSedCanvas();
+  __probe.sedH2000 = __sc.style.height;
+  __sc.clientWidth = 800;
+  sizeSedCanvas();
+  __sc.clientHeight = parseInt(__sc.style.height, 10);
+  var __panel = $("sed-panel");
+  __panel.clientWidth = 800;
+  __panel.clientHeight = 700;
+  __panel.getBoundingClientRect = function () {
+    return { left: 0, top: 0, width: 800, height: 700 };
+  };
+  __panel.__handlers.mousedown.call(__panel, {
+    button: 0, clientX: 795, clientY: 695,
+    preventDefault: function () {}
+  });
+  __probe.dragCh0 = dragState ? dragState.ch0 : null;
+  (__winAll["mousemove"] || []).forEach(function (fn) {
+    fn({ clientX: 795, clientY: 775 });
+  });
+  __probe.sedSizeH = sedSizeH;
+  __probe.sedStyleH = __sc.style.height;
+  (__winAll["mouseup"] || []).forEach(function (fn) { fn({}); });
+  __g2dLog.length = 0;
+  applyTheme("red");
+  updateSedPanel();
+  var firstFill = null, sawFg = false, sawRect = false;
+  __g2dLog.forEach(function (e) {
+    if (e[0] === "fillStyle") {
+      if (firstFill === null) firstFill = e[1];
+      if (e[1] === THEMES.red.fg) sawFg = true;
+    } else if (e[0] === "fillRect") sawRect = true;
+  });
+  __probe.redFirstFill = firstFill;
+  __probe.redBg = (firstFill === THEMES.red.bg);
+  __probe.redFg = sawFg;
+  __probe.redRect = sawRect;
 }
 
 __main().then(function () { __driverDone = true; },
@@ -222,3 +285,34 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["simbadRepeat"], 1,
                          "repeat lookup of the same name issued a new fetch")
         self.assertEqual(info["plottedRepeat"], 8)
+
+    def test_sed_canvas_resizable(self):
+        """The canvas height tracks the width; a panel drag sets a manual one.
+
+        The proportional height is half the canvas width, clamped to
+        160-560 px, like the airmass plot's width-proportional
+        height. The panel's bottom/corner drag adds its vertical
+        delta to the canvas height (the manual height, mirroring
+        the airmass plot's chartSizeH).
+        """
+        info = self._driver_result()
+        self.assertEqual(info["sedH800"], "400px")
+        self.assertEqual(info["sedH200"], "160px")
+        self.assertEqual(info["sedH2000"], "560px")
+        self.assertEqual(info["dragCh0"], 400)
+        self.assertEqual(info["sedSizeH"], 480)
+        self.assertEqual(info["sedStyleH"], "480px")
+
+    def test_sed_canvas_themed(self):
+        """A theme switch refills the SED canvas with the theme colors.
+
+        The first fill uses the new theme's background and the axis
+        text uses its foreground, so the plot follows the page theme
+        like the airmass plot.
+        """
+        info = self._driver_result()
+        self.assertTrue(
+            info["redBg"],
+            "SED canvas not refilled with the red theme background")
+        self.assertTrue(info["redFg"])
+        self.assertTrue(info["redRect"])

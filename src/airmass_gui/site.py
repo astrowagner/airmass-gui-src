@@ -10,7 +10,10 @@ HiPS2FITS DSS2-color cutout, shown inline in the finding chart with a
 scale bar; the cutout's field of view tracks the chart's diameter.
 The SED panel plots a target's photometry from its Simbad record
 (fetched once per name on first use, then stored with the target)
-and can download it as CSV.
+and can download it as CSV; its plot resizes like the airmass plot
+(a drag on the window's bottom edge or corner sets a manual height,
+otherwise the height is half the width, both clamped) and follows
+the page theme.
 Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and clicking the
 encircled crosshair on a hovered finding-chart object (marked on the
@@ -566,7 +569,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties); the Target dropdown picks the target, a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file. The record is fetched once per target name (needs internet) and stored with the target afterwards.</li>
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties); the Target dropdown picks the target, a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file. The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner sets a manual height, and without one its height is half its width (both clamped); it follows the page theme.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -591,7 +594,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries.</li>
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, otherwise half its width, both clamped) and follows the page theme.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -4526,21 +4529,36 @@ function sedBands(fluxes) {
   return out;
 }
 
+// Manual height of the SED canvas in px; null means the
+// proportional height (half the canvas width, clamped), mirroring
+// the airmass plot's chartSizeH and proportional height.
+var sedSizeH = null;
+var SED_CHART_MIN_H = 160, SED_CHART_MAX_H = 560;  // bounds, px
+
 /**
  * Prepare the SED canvas for drawing at the device pixel ratio.
  *
- * Mirrors sizeCanvas for the SED pane: the backing store is set to
- * the pane's width and height times the device pixel ratio (600 by
- * 200 when the pane is hidden), cleared to the background, and the
- * 2D context scaled so one CSS pixel is one unit.
+ * Mirrors sizeCanvas for the airmass plot: the canvas height is the
+ * manual height when set (a drag on the SED window's bottom edge or
+ * corner sets it), else half the canvas width clamped to the
+ * proportional bounds; the canvas's height style is written to
+ * match, the backing store is set to the width and height times the
+ * device pixel ratio (600 by 300 when the pane is hidden), the
+ * canvas cleared to the background, and the 2D context scaled so one
+ * CSS pixel is one unit.
  *
+ * @param {CanvasElement} [canvas] - The canvas to size; defaults to
+ *     #sed-chart.
  * @returns {CanvasRenderingContext2D} The cleared, scaled context.
  */
-function sizeSedCanvas() {
-  var canvas = $("sed-chart");
+function sizeSedCanvas(canvas) {
+  canvas = canvas || $("sed-chart");
   var dpr = window.devicePixelRatio || 1;
   var w = canvas.clientWidth || 600;
-  var h = canvas.clientHeight || 200;
+  var h = (sedSizeH != null) ? sedSizeH
+    : Math.round(Math.min(SED_CHART_MAX_H,
+                          Math.max(SED_CHART_MIN_H, w * 0.5)));
+  canvas.style.height = h + "px";
   canvas.width = Math.max(1, Math.round(w * dpr));
   canvas.height = Math.max(1, Math.round(h * dpr));
   var ctx = canvas.getContext("2d");
@@ -4839,6 +4857,28 @@ function updateSedPanel() {
     clear();
     $("sed-status").textContent = error.message;
   });
+}
+
+/**
+ * Redraw the SED canvas from the selected target's stored photometry.
+ *
+ * The SED window's manual resize re-lays the canvas live on every
+ * pointer move, and this is that live redraw: the canvas height is
+ * already applied by sizeSedCanvas, so only the plot is redrawn from
+ * the stored fluxes (an empty plot when there are none), never
+ * issuing a Simbad lookup. A no-op while the SED checkbox is off.
+ *
+ * Outputs: the #sed-chart canvas.
+ */
+function redrawSedCanvas() {
+  if (!state.options.sed) return;
+  var nobj = state.objects.length;
+  var idx = nobj
+    ? parseInt(clampPanelTarget(state.options.sedTarget, nobj), 10) : 0;
+  var obj = nobj ? state.objects[idx] : null;
+  var color = obj ? (obj.color || PALETTE[idx % PALETTE.length]) : PALETTE[0];
+  var bands = obj && obj.fluxes ? sedBands(obj.fluxes) : [];
+  drawSedCanvas(bands, color);
 }
 
 /**
@@ -5798,7 +5838,9 @@ var RESIZABLE_PANELS = ["panel-observatory", "panel-time", "panel-display",
  * @param {number} y - Current pointer clientY, px.
  *
  * Outputs: el.style.height and/or el.style.width, clamped to the
- *     panel's parent element width.
+ *     panel's parent element width; for #sed-panel, the canvas's
+ *     manual height (from the vertical drag delta, clamped to the
+ *     proportional bounds) and the plot redrawn live.
  */
 function applyPanelResize(el, st, x, y) {
   if (st.mode === "bottom" || st.mode === "corner")
@@ -5807,6 +5849,16 @@ function applyPanelResize(el, st, x, y) {
     el.style.width = Math.round(Math.max(PANEL_MIN_W,
        Math.min(el.parentElement ? el.parentElement.clientWidth : 99999,
                 st.w0 + x - st.x0))) + "px";
+  if (el.id === "sed-panel") {
+    if ((st.mode === "bottom" || st.mode === "corner") &&
+        st.ch0 != null)
+      sedSizeH = Math.max(SED_CHART_MIN_H,
+                          Math.min(SED_CHART_MAX_H, st.ch0 + y - st.y0));
+    if (state.options.sed) {
+      sizeSedCanvas();
+      redrawSedCanvas();
+    }
+  }
 }
 
 /**
@@ -5821,11 +5873,13 @@ function applyPanelResize(el, st, x, y) {
  *
  * Outputs: el's resize cursor cleared; for #finding-panel,
  *     updateFindingChart re-runs, re-sizing the star chart, the sky
- *     image and both panes to the new shared square.
+ *     image and both panes to the new shared square; for #sed-panel
+ *     with the SED on, the canvas redrawn at its final size.
  */
 function finishPanelResize(el) {
   el.style.cursor = "";
   if (el.id === "finding-panel") updateFindingChart();
+  if (el.id === "sed-panel" && state.options.sed) redrawSedCanvas();
 }
 
 /**
@@ -5868,7 +5922,8 @@ function panelResizeMode(el, pos) {
  * @param {string} id - Element id of the panel.
  *
  * Outputs: mousedown, mousemove, touchstart, touchmove and touchend
- *     listeners on the panel.
+ *     listeners on the panel; for #sed-panel the drag state also
+ *     records the canvas height at drag start (ch0).
  */
 function makePanelResizable(id) {
   var el = $(id);
@@ -5879,6 +5934,8 @@ function makePanelResizable(id) {
     dragState = { kind: "panel", el: el, mode: mode,
                   x0: e.clientX, y0: e.clientY,
                   w0: el.clientWidth, h0: el.clientHeight };
+    if (el.id === "sed-panel")
+      dragState.ch0 = $("sed-chart").clientHeight;
     el.style.cursor = mode === "corner" ? "nwse-resize" :
                       (mode === "right" ? "ew-resize" : "ns-resize");
     e.preventDefault();
@@ -5897,6 +5954,8 @@ function makePanelResizable(id) {
     touchState = { kind: "panel", el: el, mode: mode,
                    x0: e.touches[0].clientX, y0: e.touches[0].clientY,
                    w0: el.clientWidth, h0: el.clientHeight };
+    if (el.id === "sed-panel")
+      touchState.ch0 = $("sed-chart").clientHeight;
     e.preventDefault();
   }, { passive: false });
   el.addEventListener("touchmove", function (e) {
