@@ -474,6 +474,27 @@ class SitePageTests(unittest.TestCase):
         self.assertIn('$("curve-sel").addEventListener("change"', self.page)
         self.assertIn('state.options.curve = this.value', self.page)
 
+    def test_sed_panel_ui(self):
+        """The Display panel offers a target SED: checkbox, target
+        dropdown, CSV button, status line, plot canvas, and table wrap,
+        in a resizable panel, with its defaults in normalizeState."""
+        self.assertIn('<input id="sed-chk" type="checkbox"', self.page)
+        self.assertIn(
+            '<div class="panel" id="sed-panel" style="display:none">',
+            self.page)
+        self.assertIn('<select id="sed-target">', self.page)
+        self.assertIn('id="sed-status"', self.page)
+        self.assertIn('id="sed-csv-btn"', self.page)
+        self.assertIn('<canvas id="sed-chart"></canvas>', self.page)
+        self.assertIn('id="sed-table-wrap"', self.page)
+        self.assertIn('"sed-panel"', self.page)
+        self.assertIn("sed: false", self.page)
+        self.assertIn('sedTarget: "0"', self.page)
+        self.assertIn("function updateSedPanel(", self.page)
+        self.assertIn("function sedCsv(", self.page)
+        self.assertIn("function drawSedCanvas(", self.page)
+        self.assertIn("var SED_BAND_WAVELENGTHS", self.page)
+
     def test_finding_chart_ui(self):
         """The Display panel offers a finding chart: checkbox, target,
         zoom slider, a star-chart canvas (its caption linking the
@@ -1107,13 +1128,16 @@ class PanelTargetSelectTests(unittest.TestCase):
         self._two_targets({})
         got = json.loads(self.interp.evaljs(
             "JSON.stringify({ w: state.options.windowsTarget,"
-            " c: state.options.calendarTarget })"))
-        self.assertEqual(got, {"w": "0", "c": "0"})
-        self._two_targets({"windowsTarget": "5", "calendarTarget": "all"})
+            " c: state.options.calendarTarget,"
+            " s: state.options.sedTarget })"))
+        self.assertEqual(got, {"w": "0", "c": "0", "s": "0"})
+        self._two_targets({"windowsTarget": "5", "calendarTarget": "all",
+                           "sedTarget": "9"})
         got = json.loads(self.interp.evaljs(
             "JSON.stringify({ w: state.options.windowsTarget,"
-            " c: state.options.calendarTarget })"))
-        self.assertEqual(got, {"w": "0", "c": "all"})
+            " c: state.options.calendarTarget,"
+            " s: state.options.sedTarget })"))
+        self.assertEqual(got, {"w": "0", "c": "all", "s": "0"})
         self._two_targets({"windowsTarget": "1"})
         self.assertEqual(self.interp.evaljs("state.options.windowsTarget"),
                          "1")

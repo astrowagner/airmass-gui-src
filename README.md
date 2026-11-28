@@ -61,8 +61,8 @@ All astronomy and rendering run locally in the browser; the page touches
 the network only for the optional live services: open-meteo weather (the
 hourly overlay when the Weather checkbox is on, and the daily Weather
 report panel when the Weather report checkbox is on), CDS Simbad name
-lookups and finding-chart
-object queries, the CDS HiPS2FITS DSS2-color cutout shown inline in the
+lookups, finding-chart object queries, and the photometry
+behind the SED panel, the CDS HiPS2FITS DSS2-color cutout shown inline in the
 finding chart (with a scale bar), and the weather services behind the
 Weather report. Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and the encircled
@@ -78,7 +78,10 @@ pick which target the observing-windows and annual-calendar panels list
 dropdown), and reorder the panel windows with the up/down arrows in
 their headers, with the chart re-rendering live. The finding chart's
 Target dropdown adds an All targets option, which shows one finding
-chart and sky image per workspace target, stacked in rows. The panel order is per-page only and is
+chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
+Simbad record (fetched once per name, then stored with the target) as
+magnitude points at each band's effective wavelength, with a table
+below the plot and a CSV download. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).
