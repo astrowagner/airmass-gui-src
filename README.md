@@ -85,7 +85,10 @@ desktop app can open (`File -> Open...`).
 
 **Copy link** shares the exact setup through the URL's `#w=` fragment; the
 Workspace panel also keeps named workspaces in the browser (**Import JSON**
-loads one back) and **PNG** downloads the current chart. The **Windows**
+loads one back) and **PNG** downloads the current chart. **PDF** prints the
+whole page through the browser's print dialog (choose **Save as PDF** to
+save it; it prints in the light theme, which is restored when the dialog
+closes). The **Windows**
 option adds an airmass threshold line, transit ticks on the time axis,
 and a per-night summary panel; **Usable bands** toggles the shaded
 per-target usable-window bands; **Moon**

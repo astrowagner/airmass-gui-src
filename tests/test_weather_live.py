@@ -379,6 +379,7 @@ var __els = {}, __winHandlers = {}, __winAll = {};
 var __clips = [], __confirms = [], __prompts = [], __execCmds = [];
 var __blobs = [], __dataUrls = [], __lastReplaceUrl = null;
 var __opened = [];
+var __printed = [];
 
 function __parseFlatHtml(html) {
   var els = [];
@@ -530,12 +531,19 @@ window = {
     __winHandlers[type] = fn;
     (__winAll[type] = __winAll[type] || []).push(fn);
   },
+  removeEventListener: function (type, fn) {
+    var all = __winAll[type] || [];
+    var i = all.indexOf(fn);
+    if (i >= 0) all.splice(i, 1);
+    if (__winHandlers[type] === fn) delete __winHandlers[type];
+  },
   confirm: function (msg) { __confirms.push(msg); return true; },
   prompt: function (msg) { __prompts.push(msg); return "Smoke WS"; },
   open: function (url, target, features) {
     __opened.push([String(url), target || "", features || ""]);
     return {};
-  }
+  },
+  print: function () { __printed.push(true); }
 };
 
 localStorage = {

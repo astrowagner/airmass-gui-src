@@ -230,9 +230,11 @@ class SitePageTests(unittest.TestCase):
         self.assertIn("passive: false", self.page)
 
     def test_workspace_controls(self):
-        """Workspace select, file import, and PNG/share buttons are present."""
+        """Workspace select, file import, and PNG/PDF/share buttons are present."""
         for token in ('id="ws-select"', 'id="import-file"', 'id="png-btn"',
-                      'id="copylink-btn"', 'accept=".json,application/json"'):
+                      'id="pdf-btn"', 'id="copylink-btn"',
+                      'accept=".json,application/json"',
+                      "@media print", "window.print()"):
             self.assertIn(token, self.page)
         self.assertIn("function htmlEscape(", self.core)
 

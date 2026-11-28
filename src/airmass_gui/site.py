@@ -14,7 +14,10 @@ star chart and the sky image) each open the object's CDS Simbad
 name-search page in a new tab. The workspace passed in
 becomes the initial state; user edits persist in the browser via localStorage,
 and the page can export the workspace back to a JSON file the desktop app can
-open.
+open, download the chart as a PNG image, and print the whole page as a PDF
+through the browser's print dialog (the PDF button switches to the light
+theme for printing and restores the previous theme when the dialog
+closes).
 
 The JS astronomy helpers live between the JS-CORE markers and are pure
 (no DOM / no Intl) so tests can evaluate them in a JS engine and compare
@@ -347,6 +350,25 @@ footer .credit { margin-top: 1rem; }
 footer a { color: var(--accent); text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 footer li { margin-bottom: 0.2rem; }
+@media print {
+  :root { --bg: #ffffff !important; --bg-alt: #ffffff !important;
+          --fg: #111318 !important; --fg-dim: #44484f !important;
+          --accent: #1e66f5 !important; --border: #999da8 !important;
+          --error: #d20f39 !important; --button: #f2f3f5 !important;
+          --button-hover: #e4e6ea !important; }
+  html[data-theme="red"] body { filter: none !important; }
+  body { background: #ffffff; }
+  .wrap { width: 100%; padding: 0.5rem 0; }
+  .layout { grid-template-columns: 1fr !important; }
+  #sidebar, .chart-col { min-width: 0; }
+  .panel { overflow: visible; }
+  .chart-box, .finding-slot, .finding-panes, tr, .target-row, canvas,
+  footer .credit { page-break-inside: avoid; break-inside: avoid; }
+  #sidebar-strip, .theme-field, .chart-nav, #today-btn, .add-row,
+  .target-row .rm, #simbad-btn, #add-btn, #copylink-btn, #import-btn,
+  #png-btn, #pdf-btn, #export-btn, #reset-btn, #csv-btn,
+  .panel h2 .pu, .panel h2 .pd, footer details { display: none !important; }
+}
 </style>
 </head>
 <body>
@@ -425,6 +447,7 @@ footer li { margin-bottom: 0.2rem; }
       <button id="copylink-btn" title="Copy a link that opens this exact setup">Copy link</button>
       <button id="import-btn" title="Load a workspace from an exported JSON file">Import JSON</button>
       <button id="png-btn" title="Download the chart as a PNG image">PNG</button>
+      <button id="pdf-btn" title="Export this page as a PDF (opens the print dialog; choose &ldquo;Save as PDF&rdquo;)">PDF</button>
       <button id="export-btn">Export JSON</button>
       <button id="reset-btn">Reset</button>
     </div>
@@ -522,7 +545,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, and reset to the initial state.</li>
+<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
 </details>
@@ -537,7 +560,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Initial workspace (site/default_workspace.json) generated by airmass-gui on __GENERATED__; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
-<li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, or download the chart as a PNG image (Export JSON keeps the desktop-app file shape).</li>
+<li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages; Export JSON keeps the desktop-app file shape).</li>
 <li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li>Annual calendar: for the target chosen in its Target dropdown (the first by default, any target, or All targets for every one), twelve months of coverage &mdash; usable hours, usable nights (distinct days with at least one usable hour), usable hours per night, the span of usable days, and the local time and airmass of the month&rsquo;s lowest-airmass sample above the horizon. An hour is usable while the target is below the threshold and the sky is dark (sun at or below &minus;12&deg;); sampling is one hour, so windows shorter than about an hour may be missed.</li>
@@ -7809,6 +7832,46 @@ $("png-btn").addEventListener("click", function () {
   document.body.appendChild(a);
   a.click();
   a.remove();
+});
+// PDF export: print the whole page through the browser's print dialog;
+// choosing "Save as PDF" there saves the file.
+/**
+ * Open the browser's print dialog for the whole page (PDF export).
+ *
+ * Switch the page to the light theme so the chart canvas and the
+ * surrounding text print black on white, open the print dialog, and
+ * restore the previous theme when the browser fires afterprint, which
+ * current Chrome and Firefox do when the dialog closes, including for
+ * "Save as PDF" and for a canceled dialog. If the browser fires no
+ * afterprint the page stays in the light theme until the theme is
+ * changed again. The @media print rules stack the two columns, force
+ * the light palette over any active theme, hide the screen-only
+ * controls (the theme picker, the buttons, the resize edges, and the
+ * footer's Instructions and Extra details), and keep rows, panels, and
+ * canvases from splitting across pages.
+ *
+ * @returns {undefined} The effect is the open print dialog and the
+ *     temporary switch to the light theme.
+ */
+$("pdf-btn").addEventListener("click", function () {
+  var prev = $("theme-sel").value;
+  var restore = function () {
+    window.removeEventListener("afterprint", restore);
+    if (prev !== "light") {
+      $("theme-sel").value = prev;
+      applyTheme(prev);
+      draw();
+      if (state.options.finding) updateFindingChart();
+    }
+  };
+  window.addEventListener("afterprint", restore);
+  if (prev !== "light") {
+    $("theme-sel").value = "light";
+    applyTheme("light");
+    draw();
+    if (state.options.finding) updateFindingChart();
+  }
+  window.print();
 });
 // Windows CSV: download the per-target observing windows as a CSV file.
 $("csv-btn").addEventListener("click", function () {
