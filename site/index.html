@@ -99,42 +99,43 @@ input[type="checkbox"] { flex: none; }
 .finding-row { display: flex; gap: 0.5rem; align-items: center;
                  margin-bottom: 0.4rem; flex-wrap: wrap; }
 .finding-row label.field { flex: 1 1 180px; margin: 0; }
-#finding-panes { display: flex; gap: 0.6rem; justify-content: flex-start;
+.finding-panes { display: flex; gap: 0.6rem; justify-content: flex-start;
                  align-items: stretch; }
 .finding-pane { position: relative; display: flex;
                 flex-direction: column; min-width: 0; flex: 0 0 auto; }
 .finding-pane canvas { display: block; }
-#finding-img-wrap { position: relative; }
-#finding-img { display: block; }
-#finding-img-overlay { position: absolute; left: 0; top: 0;
+.finding-img-wrap { position: relative; }
+.finding-img { display: block; }
+.finding-img-overlay { position: absolute; left: 0; top: 0;
                        pointer-events: none; }
 .finding-scale { margin: 0.3rem 0 0 8%; }
 .finding-scale-label { font-size: 0.7rem; color: var(--fg-dim); }
 .finding-scale-bar { height: 3px; background: var(--fg); margin-top: 2px; }
 .finding-caption { font-size: 0.75rem; color: var(--fg-dim); text-align: center;
                    margin-top: 0.25rem; }
-#finding-status { min-height: 1.15em; font-size: 0.8rem; color: var(--fg-dim);
+.finding-status { min-height: 1.15em; font-size: 0.8rem; color: var(--fg-dim);
                   margin-top: 0.3rem; }
-#finding-nearest { margin-top: 0.6rem; font-size: 0.72rem; line-height: 1.4;
+.finding-nearest { margin-top: 0.6rem; font-size: 0.72rem; line-height: 1.4;
                    overflow-wrap: break-word; }
-#finding-details { flex: 1 1 auto; min-height: 8.8rem; overflow-y: auto;
+.finding-details { flex: 1 1 auto; min-height: 8.8rem; overflow-y: auto;
                    margin-top: 0.6rem; font-size: 0.72rem; line-height: 1.4;
                    overflow-wrap: break-word; }
-#finding-details table { border-collapse: collapse; width: 100%;
+.finding-details table { border-collapse: collapse; width: 100%;
                          margin: 0.3rem 0 0; }
-#finding-details th, #finding-details td { text-align: left; border: none;
+.finding-details th, .finding-details td { text-align: left; border: none;
                                            padding: 0; }
-#finding-details th { color: var(--fg-dim); font-weight: normal;
+.finding-details th { color: var(--fg-dim); font-weight: normal;
                       white-space: nowrap; padding-right: 0.5rem; }
-#finding-details td { overflow-wrap: break-word; }
-#finding-nearest table { border-collapse: collapse; width: 100%;
+.finding-details td { overflow-wrap: break-word; }
+.finding-nearest table { border-collapse: collapse; width: 100%;
                          margin: 0.3rem 0 0; }
-#finding-nearest th, #finding-nearest td { text-align: left; border: none;
+.finding-nearest th, .finding-nearest td { text-align: left; border: none;
                                            padding: 0; }
-#finding-nearest th { color: var(--fg-dim); font-weight: normal;
+.finding-nearest th { color: var(--fg-dim); font-weight: normal;
                       white-space: nowrap; padding-right: 0.5rem; }
-#finding-nearest td { overflow-wrap: break-word; }
+.finding-nearest td { overflow-wrap: break-word; }
 .finding-dim { color: var(--fg-dim); }
+.finding-slot + .finding-slot { margin-top: 0.8rem; }
 #finding-zoom { accent-color: var(--accent); padding: 0; height: 22px; }
 #finding-zoom-label { flex: none; min-width: 3.2em; text-align: right;
                      color: var(--fg); }
@@ -326,27 +327,28 @@ footer li { margin-bottom: 0.2rem; }
                value="1000">
         <span id="finding-zoom-label">7.5&prime;</span></label>
     </div>
-    <div id="finding-panes">
+    <div id="finding-panes" class="finding-panes">
       <div class="finding-pane" id="finding-chart-pane">
         <div class="finding-caption">Star chart <a id="finding-simlink" target="_blank" rel="noopener"></a></div>
         <canvas id="finding-chart"></canvas>
-        <div id="finding-nearest"><span class="finding-dim">Hover the star chart or the sky image for object info</span></div>
+        <div id="finding-nearest" class="finding-nearest"><span class="finding-dim">Hover the star chart or the sky image for object info</span></div>
       </div>
       <div class="finding-pane" id="finding-img-pane">
         <div class="finding-caption">Sky image (DSS2 color, CDS)</div>
-        <div id="finding-img-wrap">
-          <img id="finding-img" alt="DSS2 color sky image">
-          <canvas id="finding-img-overlay"></canvas>
+        <div id="finding-img-wrap" class="finding-img-wrap">
+          <img id="finding-img" class="finding-img" alt="DSS2 color sky image">
+          <canvas id="finding-img-overlay" class="finding-img-overlay"></canvas>
         </div>
         <div id="finding-scale" class="finding-scale">
           <span id="finding-scale-label">5&prime;</span>
           <div id="finding-scale-bar" class="finding-scale-bar"></div>
         </div>
         <div id="finding-img-status" class="finding-caption"></div>
-        <div id="finding-details"></div>
+        <div id="finding-details" class="finding-details"></div>
       </div>
     </div>
-    <div id="finding-status"></div>
+    <div id="finding-rows" style="display:none"></div>
+    <div id="finding-status" class="finding-status"></div>
   </div>
   <div class="panel" id="summary-panel">
     <h2>Observing windows</h2>
@@ -395,7 +397,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
 <li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local, the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T13:29:18; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T13:57:12; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, or download the chart as a PNG image (Export JSON keeps the desktop-app file shape).</li>
@@ -406,7 +408,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight \u2014 with links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and cached for one hour; the links open in new tabs).</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
-<li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target and an All targets choice, which expands the field to the targets&rsquo; angular centroid so that every workspace target is inside it, each marked with a cross in its own color (no single center cross) &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position (the targets&rsquo; centroid for All targets), so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (for All targets the field always covers every target, so the slider widens it but never shrinks it below that).</li>
+<li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -6479,15 +6481,35 @@ var FINDING_DRAW_CAP = 400;   // max stars with a known V magnitude drawn
 var FINDING_NOV_CAP = 100;    // max stars without a V magnitude drawn
 var findingCache = {};       // (center, radius) key -> parsed sim-coo table
 var findingSeq = 0;          // token that invalidates stale in-flight queries
-var findingHover = null;  // {center, rows, radiusArcmin, label, centerIdx}
+var FINDING_SLOT = {         // the fixed single-target row, built from ids
+  panes: $("finding-panes"),
+  chartPane: $("finding-chart-pane"),
+  imgPane: $("finding-img-pane"),
+  chart: $("finding-chart"),
+  img: $("finding-img"),
+  overlay: $("finding-img-overlay"),
+  scale: $("finding-scale"),
+  scaleLabel: $("finding-scale-label"),
+  scaleBar: $("finding-scale-bar"),
+  imgStatus: $("finding-img-status"),
+  nearest: $("finding-nearest"),
+  details: $("finding-details"),
+  status: $("finding-status"),
+  simlink: $("finding-simlink"),
+  hover: null,               // {center, rows, radiusArcmin, label, centerIdx}
+  chartHighlightPt: null,    // canvas px of this row's encircled crosshair
+  imgHighlightPt: null,      // css px of this row's image crosshair
+  seq: 0                     // this row's in-flight query token
+};
+var findingRowSlots = [];    // one such row per target, All targets choice
+var findingHover = null;  // mirror of FINDING_SLOT.hover, single-target only
 var findingTimer = null;     // pending debounced refresh
 var findingDetailsCache = {}; // object name -> {ok, record} or {ok:false, failUntil}
 var findingDetailsPending = {}; // object name -> true while its sim-id query is in flight
-var findingLastHover = null;  // {px, py, name} of the last chart hover
+var findingLastHover = null;  // {pos, name, pane, slot} of the last chart hover
 var findingChartHighlight = null;  // row shown in the encircled crosshair
 var findingChartHighlightKey = null; // "name|raDeg|dec" of that row
-var findingChartHighlightPt = null; // canvas px of that crosshair
-var findingImgHighlightPt = null;   // css px of the image-overlay crosshair
+var findingChartHighlightSlot = null; // row whose encircled crosshair is drawn
 var lastDetailQueryAt = 0;    // Date.now() of the last detail-query start
 var DETAIL_THROTTLE_MS = 1500;      // min gap between detail queries, ms
 var DETAIL_FAIL_TTL_MS = 10 * 60000; // retry a failed lookup after this, ms
@@ -6548,50 +6570,57 @@ async function simbadCooLookup(raDeg, decDeg, radiusArcmin) {
 /**
  * Size the finding chart and sky image for the current layout.
  *
- * Both squares sit side by side in the finding row, one 0.6rem gap
- * between the panes, so each is the row's width minus the gap,
- * halved, clamped to [220, 480] px. The size is fixed while the
+ * Both squares sit side by side in one row, one 0.6rem gap between
+ * the panes, so each is the row's width minus the gap, halved,
+ * clamped to [220, 480] px. Normally that row is the fixed
+ * #finding-panes; with the All targets choice it is hidden, so the
+ * first built row's panes measure instead. A 900 px window is
+ * assumed when the measurement is 0. The size is fixed while the
  * info tables below the squares grow: the tables push the pane's
- * height, never the squares (layoutFindingPanes pins the widths).
+ * height, never the squares (layoutSlotPanes pins the widths).
  *
  * @returns {number} Shared chart/image square side, px.
  */
 function findingCanvasSize() {
   var panes = $("finding-panes");
   var cw = panes ? panes.clientWidth : 0;
+  if (!cw && findingRowSlots.length > 0)
+    cw = findingRowSlots[0].panes.clientWidth;
   return Math.min(480, Math.max(220, Math.floor(((cw || 900) - 10) / 2)));
 }
 
 /**
- * Give both finding panes the shared square's width.
+ * Give a row's two finding panes the shared square's width.
  *
  * The pane width follows the canvas size, not the info tables, so a
  * growing table pushes the window down (the pane's height is
  * content-driven) instead of resizing the chart or image.
  *
+ * @param {Object} slot - Row to size (FINDING_SLOT or one of
+ *     findingRowSlots); needs chartPane and imgPane.
  * @param {number} size - Shared square side, px (findingCanvasSize).
- * @returns {void} Sets both panes' style width.
+ * @returns {void} Sets both of the row's panes' style width.
  */
-function layoutFindingPanes(size) {
-  $("finding-chart-pane").style.width = size + "px";
-  $("finding-img-pane").style.width = size + "px";
+function layoutSlotPanes(slot, size) {
+  slot.chartPane.style.width = size + "px";
+  slot.imgPane.style.width = size + "px";
 }
 
 /**
-/**
- * Size the star chart canvas to the shared finding square.
+ * Size a row's star chart canvas to the shared finding square.
  *
  * The canvas, the sky image and the two panes must stay the same
- * size in every state (findingCanvasSize), so updateFindingChart
+ * size in every state (findingCanvasSize), so updateFindingSlot
  * calls this before it knows whether the star query is cached: the
  * cache key includes the canvas size, a resize colds the cache, and
  * the canvas must not wait for the re-query to be re-sized.
  * drawFindingChart calls it again right before drawing.
  *
+ * @param {Object} [slot] - Row to size (FINDING_SLOT when omitted).
  * @returns {number} The shared square side, px.
  */
-function sizeFindingCanvas() {
-  var canvas = $("finding-chart");
+function sizeFindingCanvas(slot) {
+  var canvas = (slot || FINDING_SLOT).chart;
   var size = findingCanvasSize();
   canvas.width = size * 2;
   canvas.height = size * 2;
@@ -6625,20 +6654,23 @@ function sizeFindingCanvas() {
  *     distance from the center.
  * @param {string} label - Name of the center target.
  * @param {number} centerIdx - Index of the center target in
- *     state.objects, or -1 for the All targets choice (every target in
- *     the field gets a cross in its own color, no center cross).
+ *     state.objects; the other workspace targets inside the field
+ *     get dim crosses.
  * @param {Object} [highlight] - sim-coo row to mark with an encircled
  *     crosshair in THEME.highlight (the object whose details the hover
  *     panel shows); null or omitted for no mark.
+ * @param {Object} [slot] - Row to draw on (FINDING_SLOT when omitted).
  *
- * @returns {void} Draws #finding-chart and sets findingChartHighlightPt
- *     to the crosshair's canvas position (null when the mark is off or
- *     out of field) for the canvas click handler.
+ * @returns {void} Draws the row's star chart canvas and sets
+ *     slot.chartHighlightPt to the crosshair's canvas position (null
+ *     when the mark is off or out of field) for the canvas click
+ *     handler.
  */
 function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
-                          highlight) {
-  var canvas = $("finding-chart");
-  var size = sizeFindingCanvas();
+                          highlight, slot) {
+  var s = slot || FINDING_SLOT;
+  var canvas = s.chart;
+  var size = sizeFindingCanvas(s);
   var ctx = canvas.getContext("2d");
   var cx = size / 2, cy = size / 2, R = size / 2 - 8;
   var scale = R / d2r(radiusArcmin / 60);
@@ -6674,8 +6706,7 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
     st.__drawn = true;
   }
   ctx.globalAlpha = 1;
-  // Crosses and names: the center and other workspace targets, or
-  // every target in its own color when centerIdx is -1 (All targets).
+  // Crosses and names: the center and other workspace targets.
   var cross = function (pt, color) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
@@ -6686,33 +6717,19 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
   };
   ctx.font = "11px " + FONT;
   ctx.textAlign = "right";
-  if (centerIdx === -1) {
-    state.objects.forEach(function (obj, idx) {
-      var c2;
-      try { c2 = objCoords(obj, Date.now()); } catch (e) { return; }
-      var pt = proj(c2.raDeg, c2.dec);
-      if (!pt || !inside(pt)) return;
-      var col = /^#[0-9a-fA-F]{6}$/.test(obj.color || "")
-                ? obj.color : PALETTE[idx % PALETTE.length];
-      cross(pt, col);
-      ctx.fillStyle = col;
-      ctx.fillText(obj.name || "Target " + (idx + 1), pt.x - 9, pt.y - 9);
-    });
-  } else {
-    cross({ x: cx, y: cy }, THEME.fg);
-    ctx.fillStyle = THEME.fg;
-    ctx.fillText(label, cx - 9, cy - 9);
-    state.objects.forEach(function (obj, idx) {
-      if (idx === centerIdx) return;
-      var c2;
-      try { c2 = objCoords(obj, Date.now()); } catch (e) { return; }
-      var pt = proj(c2.raDeg, c2.dec);
-      if (!pt || !inside(pt)) return;
-      cross(pt, THEME.fg_dim);
-      ctx.fillStyle = THEME.fg_dim;
-      ctx.fillText(obj.name || "Target " + (idx + 1), pt.x - 9, pt.y - 9);
-    });
-  }
+  cross({ x: cx, y: cy }, THEME.fg);
+  ctx.fillStyle = THEME.fg;
+  ctx.fillText(label, cx - 9, cy - 9);
+  state.objects.forEach(function (obj, idx) {
+    if (idx === centerIdx) return;
+    var c2;
+    try { c2 = objCoords(obj, Date.now()); } catch (e) { return; }
+    var pt = proj(c2.raDeg, c2.dec);
+    if (!pt || !inside(pt)) return;
+    cross(pt, THEME.fg_dim);
+    ctx.fillStyle = THEME.fg_dim;
+    ctx.fillText(obj.name || "Target " + (idx + 1), pt.x - 9, pt.y - 9);
+  });
   ctx.textAlign = "left";
   // N / E arrows (north up, east left).
   var arrow = function (x1, y1, x2, y2, text, tx, ty) {
@@ -6734,11 +6751,11 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
   arrow(cx, cy - R + 22, cx, cy - R + 6, "N", cx + 8, cy - R + 10);
   arrow(cx - R + 22, cy, cx - R + 6, cy, "E", cx - R + 4, cy + 14);
   // Encircled crosshair on the hovered object (in the field only).
-  findingChartHighlightPt = null;
+  s.chartHighlightPt = null;
   if (highlight) {
     var hp = proj(highlight.raDeg, highlight.dec);
     if (hp && inside(hp)) {
-      findingChartHighlightPt = hp;
+      s.chartHighlightPt = hp;
       ctx.strokeStyle = THEME.highlight;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
@@ -6753,11 +6770,12 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
 }
 
 /**
- * Draw the hover crosshair on the sky image overlay.
+ * Draw the hover crosshair on a row's sky image overlay.
  *
- * The transparent canvas over #finding-img marks the object whose
- * details the hover panel shows (findingChartHighlight), so the mark
- * appears on the star chart and the sky image at once. The cutout
+ * The transparent canvas over the row's image marks the object whose
+ * details the hover panel shows (findingChartHighlight, while it
+ * belongs to this row), so the mark appears on the row's star chart
+ * and sky image at once. The cutout
  * maps its square field of twice the display radius linearly around
  * the target's J2000 position (north up, east left,
  * hips2fitsImageUrl; the image's own mousemove uses the same
@@ -6768,12 +6786,15 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
  * image is shown and the object is inside the square field; the
  * overlay is cleared otherwise.
  *
- * @returns {void} Draws or clears #finding-img-overlay and sets
- *     findingImgHighlightPt to the crosshair's position in CSS px
+ * @param {Object} [slot] - Row to mark (FINDING_SLOT when omitted,
+ *     which also reads the global findingHover).
+ * @returns {void} Draws or clears the row's overlay canvas and sets
+ *     slot.imgHighlightPt to the crosshair's position in CSS px
  *     (null when cleared) for the image's click handler.
  */
-function drawFindingImageOverlay() {
-  var canvas = $("finding-img-overlay");
+function drawFindingImageOverlay(slot) {
+  var s = slot || FINDING_SLOT;
+  var canvas = s.overlay;
   var size = findingCanvasSize();
   canvas.width = size * 2;
   canvas.height = size * 2;
@@ -6781,11 +6802,12 @@ function drawFindingImageOverlay() {
   canvas.style.height = size + "px";
   var ctx = canvas.getContext("2d");
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  var hover = findingHover;
-  var highlight = findingChartHighlight;
+  var hover = slot ? s.hover : findingHover;
+  var highlight = (s === findingChartHighlightSlot)
+                 ? findingChartHighlight : null;
   if (!hover || !highlight ||
-      $("finding-img").style.display === "none") {
-    findingImgHighlightPt = null;
+      s.img.style.display === "none") {
+    s.imgHighlightPt = null;
     ctx.clearRect(0, 0, size, size);
     return;
   }
@@ -6796,11 +6818,11 @@ function drawFindingImageOverlay() {
   var x = size / 2 - dRa / fovDeg * size;
   var y = size / 2 - dDec / fovDeg * size;
   if (x < 0 || x > size || y < 0 || y > size) {
-    findingImgHighlightPt = null;
+    s.imgHighlightPt = null;
     ctx.clearRect(0, 0, size, size);
     return;
   }
-  findingImgHighlightPt = { x: x, y: y };
+  s.imgHighlightPt = { x: x, y: y };
   ctx.strokeStyle = THEME.highlight;
   ctx.lineWidth = 1.25;
   ctx.beginPath();
@@ -6907,11 +6929,12 @@ function maybeFetchFindingDetail(name) {
  * newer hover.
  *
  * @returns {void} Re-runs updateFindingInfoAt at the last hover
- *     position and pane.
+ *     position, pane and row; no-op when no row shows an object.
  */
 function refreshFindingDetail() {
-  if (findingHover && findingLastHover && findingLastHover.name)
-    updateFindingInfoAt(findingLastHover.pos, findingLastHover.pane);
+  if (findingLastHover && findingLastHover.name)
+    updateFindingInfoAt(findingLastHover.pos, findingLastHover.pane,
+                        findingLastHover.slot);
 }
 
 /**
@@ -6944,14 +6967,18 @@ function refreshFindingDetail() {
  * @param {string} [pane] - Pane the cursor is in, "chart" or
  *     "image"; the nearest row is then restricted to rows drawn
  *     there (see above).
- * @returns {void} Updates #finding-nearest and #finding-details and,
- *     when the nearest row changed, re-draws the star chart with the
- *     encircled crosshair on that row (drawFindingChart); the sky
- *     image overlay is re-drawn (drawFindingImageOverlay) on every
- *     call.
+ * @param {Object} [slot] - Row being hovered (FINDING_SLOT when
+ *     omitted, which reads and writes the global findingHover).
+ * @returns {void} Updates the row's nearest-object and record
+ *     elements and, when the nearest row changed, re-draws the row's
+ *     star chart with the encircled crosshair on that row
+ *     (drawFindingChart), clearing it on the row that lost it; the
+ *     row's sky image overlay is re-drawn
+ *     (drawFindingImageOverlay) on every call.
  */
-function updateFindingInfoAt(pos, pane) {
-  var hover = findingHover;
+function updateFindingInfoAt(pos, pane, slot) {
+  var s = slot || FINDING_SLOT;
+  var hover = slot ? (s.hover || findingHover) : findingHover;
   if (!hover) return;
   var left = "Cursor: " + formatRaDecHms(pos.raDeg, pos.dec);
   var size = findingCanvasSize();
@@ -6999,20 +7026,30 @@ function updateFindingInfoAt(pos, pane) {
     left += findingBasicTable(best, extra);
     right = findingDetailTable(extra, pending);
   }
-  $("finding-nearest").innerHTML = left;
-  $("finding-details").innerHTML = right;
+  s.nearest.innerHTML = left;
+  s.details.innerHTML = right;
   findingLastHover = { pos: pos, name: best ? best.name : null,
-                       pane: pane || null };
+                       pane: pane || null, slot: s };
   // Keep the encircled crosshair on the object whose details are shown.
   var markKey = best ? (best.name + "|" + best.raDeg + "|" + best.dec)
                      : null;
   if (markKey !== findingChartHighlightKey) {
+    var prev = findingChartHighlightSlot;
     findingChartHighlight = best;
     findingChartHighlightKey = markKey;
-    drawFindingChart(hover.center, hover.radiusArcmin, hover.rows,
-                     hover.label, hover.centerIdx, findingChartHighlight);
+    findingChartHighlightSlot = best ? s : null;
+    if (prev && prev !== s) {
+      if (prev.hover)
+        drawFindingChart(prev.hover.center, prev.hover.radiusArcmin,
+                         prev.hover.rows, prev.hover.label,
+                         prev.hover.centerIdx, null, prev);
+      drawFindingImageOverlay(prev);
+    }
+    if (best || prev === s)
+      drawFindingChart(hover.center, hover.radiusArcmin, hover.rows,
+                       hover.label, hover.centerIdx, best, s);
   }
-  drawFindingImageOverlay();
+  drawFindingImageOverlay(slot);
 }
 
 /**
@@ -7025,11 +7062,13 @@ function updateFindingInfoAt(pos, pane) {
  *
  * @param {number} px - Cursor x within the canvas, CSS px.
  * @param {number} py - Cursor y within the canvas, CSS px.
- * @returns {void} Updates #finding-nearest and #finding-details via
- *     updateFindingInfoAt.
+ * @param {Object} [slot] - Row being hovered (FINDING_SLOT when
+ *     omitted, which reads the global findingHover).
+ * @returns {void} Updates the row's nearest-object and record
+ *     elements via updateFindingInfoAt.
  */
-function updateFindingInfo(px, py) {
-  var hover = findingHover;
+function updateFindingInfo(px, py, slot) {
+  var hover = slot ? slot.hover : findingHover;
   if (!hover) return;
   var size = findingCanvasSize();
   var cx = size / 2, cy = size / 2, R = size / 2 - 8;
@@ -7038,7 +7077,7 @@ function updateFindingInfo(px, py) {
                                         (cy - py) / scale,
                                         hover.center.raDeg,
                                         hover.center.dec),
-                     "chart");
+                     "chart", slot);
 }
 
 /**
@@ -7046,230 +7085,376 @@ function updateFindingInfo(px, py) {
  *
  * @param {string} name - Trimmed target name; empty string clears the
  *     link (the href attribute is removed, so a click does nothing).
- * @returns {void} Sets #finding-simlink's text, href, target and rel.
+ * @param {Object} [link] - The caption link element (#finding-simlink
+ *     when omitted; each All targets row has its own).
+ * @returns {void} Sets the link's text, href, target and rel.
  */
-function setFindingSimLink(name) {
-  var link = $("finding-simlink");
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.textContent = name || "";
-  if (name) link.href = simbadNameUrl(name);
-  else link.removeAttribute("href");
+function setFindingSimLink(name, link) {
+  var l = link || $("finding-simlink");
+  l.target = "_blank";
+  l.rel = "noopener";
+  l.textContent = name || "";
+  if (name) l.href = simbadNameUrl(name);
+  else l.removeAttribute("href");
 }
 
 /**
- * Reset the finding-chart hover info to its placeholder text.
+ * Reset a finding row's hover info to its placeholder text.
  *
- * Also removes the encircled crosshair: when a mark is shown, the
- * chart is re-drawn without it, and the overlay is always cleared.
+ * Also removes the encircled crosshair when one is shown on this
+ * row: the row's chart is re-drawn without it, and the overlay is
+ * always cleared.
  *
- * @returns {void} Restores the #finding-nearest placeholder, empties
- *     #finding-details, re-draws #finding-chart without the crosshair
- *     when one is shown, and clears #finding-img-overlay.
+ * @param {Object} [slot] - Row to reset (FINDING_SLOT when omitted,
+ *     which reads the global findingHover).
+ * @returns {void} Restores the row's nearest-object placeholder,
+ *     empties its record table, re-draws its star chart without the
+ *     crosshair when one is shown on this row, and clears its image
+ *     overlay.
  */
-function clearFindingInfo() {
-  if (findingChartHighlightKey !== null) {
+function clearFindingInfo(slot) {
+  var s = slot || FINDING_SLOT;
+  if (findingChartHighlightSlot === s) {
     findingChartHighlight = null;
     findingChartHighlightKey = null;
-    var hover = findingHover;
+    findingChartHighlightSlot = null;
+    var hover = slot ? s.hover : findingHover;
     if (hover)
       drawFindingChart(hover.center, hover.radiusArcmin, hover.rows,
-                       hover.label, hover.centerIdx);
+                       hover.label, hover.centerIdx, null, s);
   }
-  $("finding-nearest").innerHTML =
+  s.nearest.innerHTML =
     '<span class="finding-dim">Hover the star chart or the sky image for object info</span>';
-  $("finding-details").innerHTML = "";
-  drawFindingImageOverlay();
+  s.details.innerHTML = "";
+  drawFindingImageOverlay(slot);
 }
 
 /**
- * The field that covers every workspace target, for the All targets
- * finding-chart choice.
+ * Drop the per-target finding rows.
  *
- * The center is the angular centroid of the targets' J2000
- * positions: the normalized sum of their unit vectors (two targets
- * give the midpoint of their great circle; the RA is wrapped to
- * 0-360 degrees, and if the vectors cancel the first target's
- * position is used). The radius is the farthest target's distance
- * from the centroid times 1.25, so the field holds every target
- * with a margin; it is rounded up to a tenth of an arcmin below 10
- * arcmin (to a whole arcmin at and above) and is never smaller than
- * the zoom slider's radius. Targets whose coordinates objCoords
- * cannot read are skipped.
+ * Removes every row from #finding-rows, clears findingRowSlots, and
+ * forgets any hover or crosshair mark that lived on a row.
  *
- * @param {Array} objects - The workspace targets (state.objects).
- * @param {number} minRadiusArcmin - The zoom slider's radius, arcmin
- *     (findingRadiusFromZoom).
- * @returns {?{raDeg: number, dec: number, radiusArcmin: number,
- *     n: number}} The covering field: raDeg and dec the centroid in
- *     degrees, radiusArcmin the display radius, n the number of
- *     targets with usable coordinates; null when no target has
- *     usable coordinates.
+ * @returns {void} Clears #finding-rows and findingRowSlots; no-op
+ *     when no rows are shown.
  */
-function allTargetsField(objects, minRadiusArcmin) {
-  var i, c, dr, drr, x = 0, y = 0, z = 0, pts = [];
-  for (i = 0; i < objects.length; i++) {
-    try { c = objCoords(objects[i], Date.now()); }
-    catch (err) { continue; }
-    dr = d2r(c.dec);
-    drr = d2r(c.raDeg);
-    x += Math.cos(dr) * Math.cos(drr);
-    y += Math.cos(dr) * Math.sin(drr);
-    z += Math.sin(dr);
-    pts.push(c);
+function dropFindingRows() {
+  if (findingRowSlots.length === 0) return;
+  var container = $("finding-rows");
+  for (var i = 0; i < findingRowSlots.length; i++) {
+    var s = findingRowSlots[i];
+    if (findingChartHighlightSlot === s) {
+      findingChartHighlight = null;
+      findingChartHighlightKey = null;
+      findingChartHighlightSlot = null;
+    }
+    if (findingLastHover && findingLastHover.slot === s)
+      findingLastHover = null;
   }
-  if (pts.length === 0) return null;
-  var norm = Math.sqrt(x * x + y * y + z * z);
-  if (norm === 0)
-    return { raDeg: pts[0].raDeg, dec: pts[0].dec,
-             radiusArcmin: minRadiusArcmin, n: 1 };
-  var raDeg = r2d(Math.atan2(y, x));
-  if (raDeg < 0) raDeg += 360.0;
-  var dec = r2d(Math.asin(z / norm));
-  var maxSep = 0, sep;
-  for (i = 0; i < pts.length; i++) {
-    sep = angularSep(raDeg / 15.0, dec, pts[i].raDeg / 15.0,
-                     pts[i].dec) * 60.0;
-    if (sep > maxSep) maxSep = sep;
-  }
-  var radiusArcmin = Math.max(minRadiusArcmin, maxSep * 1.25);
-  radiusArcmin = radiusArcmin < 10
-    ? Math.ceil(radiusArcmin * 10) / 10 : Math.ceil(radiusArcmin);
-  return { raDeg: raDeg, dec: dec, radiusArcmin: radiusArcmin,
-           n: pts.length };
+  while (container.children.length > 0)
+    container.removeChild(container.children[0]);
+  findingRowSlots = [];
 }
 
 /**
- * Refresh the finding chart for the current target and radius.
+ * Build one finding-chart row per workspace target.
+ *
+ * Each row is a full slot of the same shape and classes as the fixed
+ * row (#finding-panes), created with document.createElement and
+ * wired to the same hover, crosshair-click and image-error handlers
+ * as the fixed row: the star chart pane (caption with its own Simbad
+ * link, canvas, nearest-object line) and the sky image pane
+ * (caption, image with its overlay canvas, scale bar, status line,
+ * record table) are assembled in the same order, so a row is sized
+ * and drawn exactly like the fixed row.
+ *
+ * @returns {void} Fills #finding-rows with one row per workspace
+ *     target and sets findingRowSlots to the matching slots
+ *     (dropFindingRows first).
+ */
+function buildFindingRows() {
+  dropFindingRows();
+  var container = $("finding-rows");
+  var mk = function (tag, cls) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    return el;
+  };
+  state.objects.forEach(function (obj, idx) {
+    var caption = mk("div", "finding-caption");
+    caption.textContent = "Star chart ";
+    var simlink = mk("a");
+    simlink.target = "_blank";
+    simlink.rel = "noopener";
+    caption.appendChild(simlink);
+    var chart = mk("canvas");
+    var nearest = mk("div", "finding-nearest");
+    nearest.innerHTML =
+      '<span class="finding-dim">Hover the star chart or the sky image for object info</span>';
+    var chartPane = mk("div", "finding-pane");
+    chartPane.appendChild(caption);
+    chartPane.appendChild(chart);
+    chartPane.appendChild(nearest);
+    var imgCaption = mk("div", "finding-caption");
+    imgCaption.textContent = "Sky image (DSS2 color, CDS)";
+    var img = mk("img");
+    img.alt = "DSS2 color sky image";
+    var overlay = mk("canvas");
+    var imgWrap = mk("div", "finding-img-wrap");
+    imgWrap.appendChild(img);
+    imgWrap.appendChild(overlay);
+    var scaleLabel = mk("span", "finding-scale-label");
+    var scaleBar = mk("div", "finding-scale-bar");
+    var scale = mk("div", "finding-scale");
+    scale.appendChild(scaleLabel);
+    scale.appendChild(scaleBar);
+    var imgStatus = mk("div", "finding-caption");
+    var details = mk("div", "finding-details");
+    var imgPane = mk("div", "finding-pane");
+    imgPane.appendChild(imgCaption);
+    imgPane.appendChild(imgWrap);
+    imgPane.appendChild(scale);
+    imgPane.appendChild(imgStatus);
+    imgPane.appendChild(details);
+    var panes = mk("div", "finding-panes");
+    panes.appendChild(chartPane);
+    panes.appendChild(imgPane);
+    var status = mk("div", "finding-status");
+    var rowEl = mk("div", "finding-slot");
+    rowEl.appendChild(panes);
+    rowEl.appendChild(status);
+    var slot = {
+      panes: panes,
+      chartPane: chartPane,
+      imgPane: imgPane,
+      chart: chart,
+      img: img,
+      overlay: overlay,
+      scale: scale,
+      scaleLabel: scaleLabel,
+      scaleBar: scaleBar,
+      imgStatus: imgStatus,
+      nearest: nearest,
+      details: details,
+      status: status,
+      simlink: simlink,
+      hover: null,
+      chartHighlightPt: null,
+      imgHighlightPt: null,
+      seq: 0
+    };
+    var slotRef = slot;
+    chart.addEventListener("mousemove", function (e) {
+      var r = this.getBoundingClientRect();
+      updateFindingInfo(e.clientX - r.left, e.clientY - r.top, slotRef);
+    });
+    chart.addEventListener("mouseleave", function () {
+      clearFindingInfo(slotRef);
+    });
+    chart.addEventListener("click", function (e) {
+      var pt = slotRef.chartHighlightPt;
+      var row = slotRef === findingChartHighlightSlot
+               ? findingChartHighlight : null;
+      if (!pt || !row || !row.name) return;
+      var r = this.getBoundingClientRect();
+      var dx = e.clientX - r.left - pt.x, dy = e.clientY - r.top - pt.y;
+      if (dx * dx + dy * dy <= 225)
+        window.open(simbadNameUrl(String(row.name).trim()),
+                    "_blank", "noopener");
+    });
+    img.addEventListener("mousemove", function (e) {
+      var hover = slotRef.hover;
+      if (!hover) return;
+      var r = this.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var fovDeg = hover.radiusArcmin / 30;
+      updateFindingInfoAt({
+        raDeg: wrap360(hover.center.raDeg +
+          (r.width / 2 - (e.clientX - r.left)) / r.width * fovDeg),
+        dec: hover.center.dec -
+          (e.clientY - r.top - r.height / 2) / r.height * fovDeg
+      }, "image", slotRef);
+    });
+    img.addEventListener("mouseleave", function () {
+      clearFindingInfo(slotRef);
+    });
+    img.addEventListener("click", function (e) {
+      var pt = slotRef.imgHighlightPt;
+      var row = slotRef === findingChartHighlightSlot
+               ? findingChartHighlight : null;
+      if (!pt || !row || !row.name) return;
+      var r = this.getBoundingClientRect();
+      var dx = e.clientX - r.left - pt.x, dy = e.clientY - r.top - pt.y;
+      if (dx * dx + dy * dy <= 225)
+        window.open(simbadNameUrl(String(row.name).trim()),
+                    "_blank", "noopener");
+    });
+    img.addEventListener("error", function () {
+      this.style.display = "none";
+      slotRef.scale.style.display = "none";
+      slotRef.imgStatus.textContent =
+        "Sky image unavailable \u2014 the CDS service did not reply with one";
+      drawFindingImageOverlay(slotRef);
+    });
+    container.appendChild(rowEl);
+    findingRowSlots.push(slot);
+  });
+}
+
+/**
+ * Refresh one finding row for a single target.
  *
  * Uses a cached Simbad query per (center, query radius); the query
  * radius is findingQueryRadius, the display radius padded to the
  * square canvas's half-diagonal so the stars fill the whole canvas,
  * while the status line keeps the display radius. On a cache miss it
- * queries in the background, with findingSeq guarding against stale
- * responses. No-op while the option is off.
+ * queries in the background; each row owns a seq token (served by the
+ * shared findingSeq counter) so a stale response is dropped when the
+ * row is re-filled.
  *
- * With the All targets choice, the field is the one from
- * allTargetsField: centered on the targets' angular centroid with a
- * radius covering the farthest target, so the star chart, the star
- * query, and the sky image all span every workspace target;
- * findingHover then carries centerIdx -1, which drawFindingChart
- * reads as a cross in every target's own color (no center cross).
+ * @param {Object} slot - The row to fill: FINDING_SLOT (the fixed
+ *     row, whose hover is mirrored in the global findingHover) or a
+ *     findingRowSlots row.
+ * @param {number} idx - The target's index in state.objects.
+ * @returns {void} Draws the row's star chart (J2000), points its
+ *     inline sky image (hips2fitsImageUrl at twice the radius) and
+ *     caption link (simbadNameUrl) at the target's J2000 position and
+ *     name, fixes the row's panes, canvas and image to the shared
+ *     square (findingCanvasSize, layoutSlotPanes,
+ *     sizeFindingCanvas), sizes its scale bar to the cutout's field,
+ *     updates its status line, re-draws its sky image overlay
+ *     (drawFindingImageOverlay), and sets its hover source
+ *     (slot.hover; the global findingHover mirrors FINDING_SLOT).
+ */
+function updateFindingSlot(slot, idx) {
+  var s = slot;
+  var status = s.status;
+  var obj = state.objects[idx];
+  var label = obj.name || "Target " + (idx + 1);
+  var zoom = parseInt($("finding-zoom").value, 10);
+  var c;
+  try { c = objCoords(obj, Date.now()); }
+  catch (err) {
+    status.textContent = "Target has no usable coordinates";
+    s.hover = null;
+    if (s === FINDING_SLOT) findingHover = null;
+    setFindingSimLink("", s.simlink);
+    s.scale.style.display = "none";
+    drawFindingImageOverlay(s);
+    return;
+  }
+  var radiusArcmin = findingRadiusFromZoom(zoom);
+  var size = findingCanvasSize();
+  var queryRadius = findingQueryRadius(radiusArcmin, size);
+  layoutSlotPanes(s, size);
+  sizeFindingCanvas(s);
+  s.img.style.width = size + "px";
+  s.img.style.height = size + "px";
+  var imgUrl = hips2fitsImageUrl(c.raDeg, c.dec, radiusArcmin / 30.0);
+  if (s.img.src !== imgUrl) {
+    s.img.style.display = "";
+    s.imgStatus.textContent = "";
+    s.img.src = imgUrl;
+  }
+  var fovArcmin = radiusArcmin * 2.0;
+  var scaleArcmin = findingScaleArcmin(fovArcmin);
+  s.scaleLabel.textContent = scaleArcmin + "\u2032";
+  s.scaleBar.style.width =
+    (scaleArcmin / fovArcmin * 100.0).toFixed(2) + "%";
+  s.scale.style.display = "";
+  var rText = findingRadiusText(radiusArcmin);
+  setFindingSimLink(obj.name ? String(obj.name).trim() : "", s.simlink);
+  var key = c.raDeg.toFixed(4) + "," + c.dec.toFixed(4) + "," + queryRadius.toFixed(1);
+  var seq = ++findingSeq;
+  s.seq = seq;
+  if (findingCache[key]) {
+    var tab = findingCache[key];
+    s.hover = {center: c, rows: tab.rows, radiusArcmin: radiusArcmin,
+               label: label, centerIdx: idx};
+    if (s === FINDING_SLOT) findingHover = s.hover;
+    drawFindingChart(c, radiusArcmin, tab.rows, label, idx,
+                     (s === findingChartHighlightSlot) ? findingChartHighlight : null,
+                     s);
+    drawFindingImageOverlay(s);
+    status.textContent = (tab.count != null ? tab.count : tab.rows.length) +
+      " objects within " + rText + " of " + label;
+    return;
+  }
+  s.hover = {center: c, rows: [], radiusArcmin: radiusArcmin,
+             label: label, centerIdx: idx};
+  if (s === FINDING_SLOT) findingHover = s.hover;
+  drawFindingImageOverlay(s);
+  status.textContent = "Querying Simbad for stars within " + rText +
+    " of " + label + "\u2026";
+  simbadCooLookup(c.raDeg, c.dec, queryRadius)
+    .then(function (tab) {
+      if (s.seq !== seq) return;
+      findingCache[key] = tab;
+      s.hover = {center: c, rows: tab.rows, radiusArcmin: radiusArcmin,
+                 label: label, centerIdx: idx};
+      if (s === FINDING_SLOT) findingHover = s.hover;
+      drawFindingChart(c, radiusArcmin, tab.rows, label, idx,
+                       (s === findingChartHighlightSlot) ? findingChartHighlight : null,
+                       s);
+      drawFindingImageOverlay(s);
+      status.textContent = (tab.count != null ? tab.count : tab.rows.length) +
+        " objects within " + rText + " of " + label;
+    })
+    .catch(function (error) {
+      if (s.seq !== seq) return;
+      status.textContent = error.message;
+    });
+}
+
+/**
+ * Refresh the finding chart for the current target choice and radius.
  *
- * @returns {void} Draws #finding-chart (J2000), points the inline sky
- *     image (#finding-img, hips2fitsImageUrl at twice the radius) and the
- *     caption link (#finding-simlink, simbadNameUrl) at the target's
- *     J2000 position and name, fixes both panes, the canvas and the
- *     image to the shared square (findingCanvasSize, layoutFindingPanes,
- *     sizeFindingCanvas) so the chart and image keep the same size even
- *     while a star query is in flight, sizes the scale bar
- *     (#finding-scale) to
- *     the cutout's field,
- *     updates #finding-status, re-draws the sky image overlay
- *     (drawFindingImageOverlay), and sets the hover source for the two
- *     info elements (findingHover).
+ * No-op while the option is off. With one target chosen, the fixed
+ * row (#finding-panes) is filled through updateFindingSlot; with the
+ * All targets choice the fixed row is hidden and one row per
+ * workspace target is built into #finding-rows (buildFindingRows) and
+ * filled, each centered on its own target at the zoom slider's
+ * radius.
+ *
+ * @returns {void} See updateFindingSlot for what a filled row
+ *     carries; also toggles the display of #finding-panes and
+ *     #finding-rows, and clears the global findingHover while the
+ *     rows are shown (row hovers live on the slots).
  */
 function updateFindingChart() {
   var status = $("finding-status");
   if (!state.options.finding) return;
   if (state.objects.length === 0) {
+    dropFindingRows();
+    $("finding-rows").style.display = "none";
+    $("finding-panes").style.display = "";
     status.textContent = "Add a target to draw a finding chart";
+    FINDING_SLOT.hover = null;
     findingHover = null;
     setFindingSimLink("");
-    $("finding-scale").style.display = "none";
+    FINDING_SLOT.scale.style.display = "none";
     drawFindingImageOverlay();
     return;
   }
   var sel = $("finding-target");
-  var all = sel.value === "all";
-  var i = Math.min(parseInt(sel.value, 10) || 0, state.objects.length - 1);
-  var obj = state.objects[i];
-  var label = all ? "All targets" : (obj.name || "Target " + (i + 1));
-  var centerIdx = all ? -1 : i;
-  setFindingSimLink(all ? "" : (obj.name ? String(obj.name).trim() : ""));
-  var zoom = parseInt($("finding-zoom").value, 10);
-  var c, radiusArcmin;
-  if (all) {
-    var field = allTargetsField(state.objects,
-                                findingRadiusFromZoom(zoom));
-    if (!field) {
-      status.textContent = "No target has usable coordinates";
-      findingHover = null;
-      $("finding-scale").style.display = "none";
-      drawFindingImageOverlay();
-      return;
-    }
-    c = { raDeg: field.raDeg, dec: field.dec };
-    radiusArcmin = field.radiusArcmin;
-  } else {
-    try { c = objCoords(obj, Date.now()); }
-    catch (err) {
-      status.textContent = "Target has no usable coordinates";
-      findingHover = null;
-      setFindingSimLink("");
-      $("finding-scale").style.display = "none";
-      drawFindingImageOverlay();
-      return;
-    }
-    radiusArcmin = findingRadiusFromZoom(zoom);
-  }
-  var size = findingCanvasSize();
-  var queryRadius = findingQueryRadius(radiusArcmin, size);
-  layoutFindingPanes(size);
-  sizeFindingCanvas();
-  var img = $("finding-img");
-  img.style.width = size + "px";
-  img.style.height = size + "px";
-  var imgUrl = hips2fitsImageUrl(c.raDeg, c.dec, radiusArcmin / 30.0);
-  // The image is centered on the J2000 position, the same frame the
-  // chart is drawn in, at twice the chart radius across; only
-  // re-fetch when the center or the field moved.
-  if (img.src !== imgUrl) {
-    img.style.display = "";
-    $("finding-img-status").textContent = "";
-    img.src = imgUrl;
-  }
-  var fovArcmin = radiusArcmin * 2.0;
-  var scaleArcmin = findingScaleArcmin(fovArcmin);
-  $("finding-scale-label").textContent = scaleArcmin + "\u2032";
-  $("finding-scale-bar").style.width =
-    (scaleArcmin / fovArcmin * 100.0).toFixed(2) + "%";
-  $("finding-scale").style.display = "";
-  var rText = findingRadiusText(radiusArcmin);
-  var key = c.raDeg.toFixed(4) + "," + c.dec.toFixed(4) + "," + queryRadius.toFixed(1);
-  if (findingCache[key]) {
-    var tab = findingCache[key];
-    drawFindingChart(c, radiusArcmin, tab.rows, label, centerIdx,
-                     findingChartHighlight);
-    findingHover = {center: c, rows: tab.rows, radiusArcmin: radiusArcmin,
-                    label: label, centerIdx: centerIdx};
-    drawFindingImageOverlay();
-    status.textContent = (tab.count != null ? tab.count : tab.rows.length) +
-      " objects within " + rText + " of " + label;
+  if (sel.value === "all") {
+    $("finding-panes").style.display = "none";
+    status.textContent = "";
+    setFindingSimLink("");
+    $("finding-rows").style.display = "";
+    if (findingRowSlots.length !== state.objects.length)
+      buildFindingRows();
+    findingHover = null;
+    for (var i = 0; i < findingRowSlots.length; i++)
+      updateFindingSlot(findingRowSlots[i], i);
     return;
   }
-  findingHover = {center: c, rows: [], radiusArcmin: radiusArcmin,
-                  label: label, centerIdx: centerIdx};
-  drawFindingImageOverlay();
-  var seq = ++findingSeq;
-  status.textContent = "Querying Simbad for stars within " + rText +
-    " of " + label + "\u2026";
-  simbadCooLookup(c.raDeg, c.dec, queryRadius)
-    .then(function (tab) {
-      if (seq !== findingSeq) return;
-      findingCache[key] = tab;
-      drawFindingChart(c, radiusArcmin, tab.rows, label, centerIdx,
-                       findingChartHighlight);
-      findingHover = {center: c, rows: tab.rows, radiusArcmin: radiusArcmin,
-                      label: label, centerIdx: centerIdx};
-      drawFindingImageOverlay();
-      status.textContent = (tab.count != null ? tab.count : tab.rows.length) +
-        " objects within " + rText + " of " + label;
-    })
-    .catch(function (error) {
-      if (seq !== findingSeq) return;
-      status.textContent = error.message;
-    });
+  var idx = Math.min(parseInt(sel.value, 10) || 0,
+                     state.objects.length - 1);
+  dropFindingRows();
+  $("finding-rows").style.display = "none";
+  $("finding-panes").style.display = "";
+  updateFindingSlot(FINDING_SLOT, idx);
 }
 
 /**
@@ -7307,22 +7492,30 @@ function updateFindingZoomLabel() {
 }
 
 /**
- * Redraw the finding chart at the slider's radius without querying.
+ * Redraw every shown finding row at the slider's radius without
+ * querying.
  *
- * Re-scales the chart immediately with the Simbad rows from the last
- * query while the zoom slider moves; the debounced full refresh
- * (scheduleFinding) then fetches rows for the new radius. No-op
- * before the first query completes.
+ * Re-scales each row's chart immediately with the Simbad rows from
+ * its last query while the zoom slider moves; the debounced full
+ * refresh (scheduleFinding) then fetches rows for the new radius.
+ * No-op for a row with no hover state yet.
  *
- * @returns {void} Redraws #finding-chart.
+ * @returns {void} Redraws each shown row's star chart and sky image
+ *     overlay.
  */
 function liveFindingZoom() {
-  var hover = findingHover;
-  if (!hover) return;
+  var slots = findingRowSlots.length > 0 ? findingRowSlots : [FINDING_SLOT];
   var zoom = parseInt($("finding-zoom").value, 10);
-  drawFindingChart(hover.center, findingRadiusFromZoom(zoom), hover.rows,
-                   hover.label, hover.centerIdx, findingChartHighlight);
-  drawFindingImageOverlay();
+  for (var i = 0; i < slots.length; i++) {
+    var s = slots[i];
+    var hover = s.hover;
+    if (!hover) continue;
+    drawFindingChart(hover.center, findingRadiusFromZoom(zoom),
+                     hover.rows, hover.label, hover.centerIdx,
+                     (s === findingChartHighlightSlot)
+                     ? findingChartHighlight : null, s);
+    drawFindingImageOverlay(s);
+  }
 }
 
 $("finding-target").addEventListener("change", updateFindingChart);
@@ -7345,8 +7538,9 @@ $("finding-chart").addEventListener("mousemove", function (e) {
 $("finding-chart").addEventListener("mouseleave", clearFindingInfo);
 // A click on the encircled crosshair (15 px reach, its outer tick)
 // opens that object's CDS Simbad name-search page in a new tab.
+""
 $("finding-chart").addEventListener("click", function (e) {
-  var pt = findingChartHighlightPt;
+  var pt = FINDING_SLOT.chartHighlightPt;
   var row = findingChartHighlight;
   if (!pt || !row || !row.name) return;
   var r = this.getBoundingClientRect();
@@ -7379,8 +7573,9 @@ $("finding-img").addEventListener("mouseleave", clearFindingInfo);
 // opens that object's CDS Simbad name-search page in a new tab, as
 // on the star chart; the overlay is transparent to the mouse, so the
 // click lands on the image itself.
+""
 $("finding-img").addEventListener("click", function (e) {
-  var pt = findingImgHighlightPt;
+  var pt = FINDING_SLOT.imgHighlightPt;
   var row = findingChartHighlight;
   if (!pt || !row || !row.name) return;
   var r = this.getBoundingClientRect();

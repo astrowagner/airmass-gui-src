@@ -489,7 +489,7 @@ class SitePageTests(unittest.TestCase):
             self.page)
         self.assertIn('id="finding-zoom-label"', self.page)
         self.assertIn('<canvas id="finding-chart"></canvas>', self.page)
-        self.assertIn('<img id="finding-img" alt="DSS2 color sky image">',
+        self.assertIn('<img id="finding-img" class="finding-img" alt="DSS2 color sky image">',
                       self.page)
         self.assertIn('id="finding-img-status"', self.page)
         self.assertIn(
@@ -532,7 +532,7 @@ class SitePageTests(unittest.TestCase):
         self.assertNotIn('id="finding-info"', self.page)
         self.assertNotIn('fi-wrap', self.page)
         self.assertIn(
-            'id="finding-nearest"><span class="finding-dim">Hover the'
+            'id="finding-nearest" class="finding-nearest"><span class="finding-dim">Hover the'
             ' star chart or the sky image for object info</span></div>',
             self.page)
         self.assertIn('function updateFindingInfo(', self.page)
@@ -558,15 +558,15 @@ class SitePageTests(unittest.TestCase):
                       self.page)
         self.assertIn('<div class="finding-pane" id="finding-img-pane">',
                       self.page)
-        self.assertIn('#finding-img { display: block; }', self.page)
-        self.assertIn('#finding-details { flex: 1 1 auto; min-height: 8.8rem;'
+        self.assertIn('.finding-img { display: block; }', self.page)
+        self.assertIn('.finding-details { flex: 1 1 auto; min-height: 8.8rem;'
                       ' overflow-y: auto;', self.page)
-        self.assertIn('#finding-details td { overflow-wrap: break-word; }',
+        self.assertIn('.finding-details td { overflow-wrap: break-word; }',
                       self.page)
         self.assertNotIn('INFO_RESERVE_PX', self.page)
-        self.assertIn('#finding-details table { border-collapse: collapse;',
+        self.assertIn('.finding-details table { border-collapse: collapse;',
                       self.page)
-        self.assertIn('#finding-nearest table { border-collapse: collapse;',
+        self.assertIn('.finding-nearest table { border-collapse: collapse;',
                       self.page)
         # The collapsed line (cursor position, nearest name and offset)
         # sits in the left pane below the star chart; only the detail
@@ -1164,15 +1164,16 @@ class PanelTargetSelectTests(unittest.TestCase):
                            self.page.index('<div id="summary">'))
 
     def test_finding_all_option(self):
-        """All targets in the finding chart expands the field so that
-        every workspace target is inside it.
+        """All targets in the finding chart shows one finding chart
+        and sky image per target, stacked in rows.
 
         The Target select carries an All targets option (value all);
-        chosen, the field centers on the targets' angular centroid
-        (allTargetsField) with a radius at least as large as the
-        farthest target's distance from the centroid, and
-        findingHover carries centerIdx -1, which drawFindingChart
-        reads as every-target crosses.
+        chosen, the fixed single-target row is hidden and one row is
+        built per workspace target in #finding-rows, each row
+        centered on its own target at the zoom slider's radius, with
+        its own status line and Simbad caption link. Choosing a
+        single target again drops the rows and restores the fixed
+        row, with the global findingHover mirroring it.
         """
         self._two_targets({"finding": True})
         self.interp.evaljs("refreshFindingTargets();")
@@ -1184,46 +1185,76 @@ class PanelTargetSelectTests(unittest.TestCase):
         self.interp.evaljs(
             "$('finding-target').value = 'all';"
             "$('finding-zoom').value = '1000';"
-            "var fc = $('finding-chart');"
-            "fc.getContext = function () { return __ctx; };"
+            "var oc = document.createElement;"
+            "document.createElement = function (tag) {"
+            " var el = oc(tag);"
+            " if (String(tag).toLowerCase() === 'canvas')"
+            "   el.getContext = function () { return __ctx; };"
+            " return el; };"
+            "var size = findingCanvasSize();"
+            "var q = findingQueryRadius(7.5, size);"
+            "__tg_centers = [];"
+            "for (var t = 0; t < state.objects.length; t++) {"
+            " var c = objCoords(state.objects[t], Date.now());"
+            " __tg_centers.push(c);"
+            " findingCache[c.raDeg.toFixed(4) + ',' + c.dec.toFixed(4)"
+            "   + ',' + q.toFixed(1)] = {"
+            "   rows: [{ name: 'TGS' + t, raDeg: c.raDeg, dec: c.dec,"
+            "           v: 0.5 }], count: 1 }; }"
             "updateFindingChart();"
         )
+        self.assertEqual(self.interp.evaljs("findingRowSlots.length"), 2)
         self.assertEqual(json.loads(self.interp.evaljs(
-            "JSON.stringify(findingHover.centerIdx)")), -1)
+            "JSON.stringify($('finding-panes').style.display)")), "none")
         self.assertEqual(json.loads(self.interp.evaljs(
-            "JSON.stringify(findingHover.label)")), "All targets")
-        # The center is the angular centroid of the targets (mean of
-        # their unit vectors), as the page computes it.
-        want = json.loads(self.interp.evaljs(
-            "JSON.stringify((function () {"
-            " var a = objCoords(state.objects[0], Date.now()),"
-            " b = objCoords(state.objects[1], Date.now());"
-            " var x = Math.cos(d2r(a.dec)) * Math.cos(d2r(a.raDeg))"
-            "        + Math.cos(d2r(b.dec)) * Math.cos(d2r(b.raDeg));"
-            " var y = Math.cos(d2r(a.dec)) * Math.sin(d2r(a.raDeg))"
-            "        + Math.cos(d2r(b.dec)) * Math.sin(d2r(b.raDeg));"
-            " var z = Math.sin(d2r(a.dec)) + Math.sin(d2r(b.dec));"
-            " var ra = r2d(Math.atan2(y, x));"
-            " if (ra < 0) ra += 360;"
-            " return { ra: ra,"
-            " dec: r2d(Math.asin(z / Math.sqrt(x * x + y * y + z * z))) };"
-            " })())"))
+            "JSON.stringify($('finding-rows').style.display)")), "")
+        size = self.interp.evaljs("findingCanvasSize()")
+        for i, name in enumerate(("TGAlpha", "TGBravo")):
+            got = json.loads(self.interp.evaljs(
+                "JSON.stringify({ ra: findingRowSlots[%d]"
+                ".hover.center.raDeg,"
+                " dec: findingRowSlots[%d].hover.center.dec,"
+                " radius: findingRowSlots[%d].hover.radiusArcmin,"
+                " label: findingRowSlots[%d].hover.label })"
+                % (i, i, i, i)))
+            want = json.loads(self.interp.evaljs(
+                "JSON.stringify(__tg_centers[%d])" % i))
+            self.assertAlmostEqual(got["ra"], want["raDeg"], places=4)
+            self.assertAlmostEqual(got["dec"], want["dec"], places=4)
+            self.assertEqual(got["radius"], 7.5)
+            self.assertEqual(got["label"], name)
+            status = json.loads(self.interp.evaljs(
+                "JSON.stringify(findingRowSlots[%d].status.textContent)"
+                % i))
+            self.assertIn(name, status)
+            self.assertNotIn("Querying", status)
+            sim = json.loads(self.interp.evaljs(
+                "JSON.stringify(findingRowSlots[%d].simlink.textContent)"
+                % i))
+            self.assertEqual(sim, name)
+            self.assertEqual(self.interp.evaljs(
+                "findingRowSlots[%d].panes.children.length" % i), 2)
+            self.assertEqual(self.interp.evaljs(
+                "findingRowSlots[%d].chart.width" % i), 2 * size)
+        # Back to a single target: the rows are dropped and the fixed
+        # row is restored, with findingHover mirroring the fixed
+        # slot's hover.
+        self.interp.evaljs(
+            "$('finding-target').value = '0';"
+            "updateFindingChart();"
+        )
+        self.assertEqual(self.interp.evaljs("findingRowSlots.length"), 0)
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify($('finding-rows').style.display)")), "none")
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify($('finding-panes').style.display)")), "")
         got = json.loads(self.interp.evaljs(
             "JSON.stringify({ ra: findingHover.center.raDeg,"
             " dec: findingHover.center.dec })"))
-        self.assertAlmostEqual(got["ra"], want["ra"], places=4)
+        want = json.loads(self.interp.evaljs(
+            "JSON.stringify(objCoords(state.objects[0], Date.now()))"))
+        self.assertAlmostEqual(got["ra"], want["raDeg"], places=4)
         self.assertAlmostEqual(got["dec"], want["dec"], places=4)
-        # Every target lies inside the field.
-        self.assertTrue(json.loads(self.interp.evaljs(
-            "JSON.stringify((function () {"
-            " var i, c, ok = true;"
-            " for (i = 0; i < state.objects.length; i++) {"
-            "   c = objCoords(state.objects[i], Date.now());"
-            "   if (angularSep(findingHover.center.raDeg / 15,"
-            "     findingHover.center.dec, c.raDeg / 15, c.dec) * 60"
-            "       > findingHover.radiusArcmin) ok = false; }"
-            " return ok;"
-            " })())")))
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
@@ -2664,8 +2695,8 @@ class FindingHoverLayoutTests(unittest.TestCase):
         out = interp.evaljs(
             "JSON.stringify({ name: findingChartHighlight &&"
             " findingChartHighlight.name,"
-            " imgPt: findingImgHighlightPt,"
-            " chartPt: findingChartHighlightPt,"
+            " imgPt: FINDING_SLOT.imgHighlightPt,"
+            " chartPt: FINDING_SLOT.chartHighlightPt,"
             " left: $('finding-nearest').innerHTML })")
         info = json.loads(out)
         self.assertEqual(info["name"], "in-star")
@@ -2704,7 +2735,7 @@ class FindingHoverLayoutTests(unittest.TestCase):
             " size / 2 - p.y * scale);"
             "JSON.stringify({ name: findingChartHighlight &&"
             " findingChartHighlight.name,"
-            " chartPt: findingChartHighlightPt,"
+            " chartPt: FINDING_SLOT.chartHighlightPt,"
             " left: $('finding-nearest').innerHTML })")
         info = json.loads(out)
         self.assertEqual(info["name"], "edge-row")
@@ -2741,8 +2772,8 @@ class FindingHoverLayoutTests(unittest.TestCase):
         out = interp.evaljs(
             "JSON.stringify({ name: findingChartHighlight &&"
             " findingChartHighlight.name,"
-            " imgPt: findingImgHighlightPt,"
-            " chartPt: findingChartHighlightPt,"
+            " imgPt: FINDING_SLOT.imgHighlightPt,"
+            " chartPt: FINDING_SLOT.chartHighlightPt,"
             " left: $('finding-nearest').innerHTML })")
         info = json.loads(out)
         self.assertEqual(info["name"], "west-star")
@@ -2775,8 +2806,8 @@ class FindingHoverLayoutTests(unittest.TestCase):
         out = interp.evaljs(
             "JSON.stringify({ name: findingChartHighlight &&"
             " findingChartHighlight.name,"
-            " imgPt: findingImgHighlightPt,"
-            " chartPt: findingChartHighlightPt })")
+            " imgPt: FINDING_SLOT.imgHighlightPt,"
+            " chartPt: FINDING_SLOT.chartHighlightPt })")
         info = json.loads(out)
         self.assertEqual(info["name"], "west-star")
         self.assertIsNotNone(info["imgPt"])

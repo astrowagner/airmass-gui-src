@@ -77,9 +77,8 @@ pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
 their headers, with the chart re-rendering live. The finding chart's
-Target dropdown adds an All targets option, which expands the field to
-the targets' angular centroid so that every workspace target is inside
-it, each marked with a cross in its own color. The panel order is per-page only and is
+Target dropdown adds an All targets option, which shows one finding
+chart and sky image per workspace target, stacked in rows. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).
