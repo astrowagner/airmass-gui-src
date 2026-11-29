@@ -88,10 +88,12 @@ def _vega_model_mags():
     flux. This is an independent check of the page's fitted-model
     synthetic photometry.
 
-    :returns: (mags, n, chi2, meta): mags maps each of U, B, V, R,
-        I, J, H, K to the model magnitude formatted to three
+    :returns: (mags, n, chi2, meta, flux): mags maps each of U, B,
+        V, R, I, J, H, K to the model magnitude formatted to three
         decimals; n the scaling; chi2 the fit's chi^2; meta the
-        winning model's key, family, teff_k, and logg.
+        winning model's key, family, teff_k, and logg; flux the
+        winning model's per-band flux, W m^-2 um^-1 per unit
+        stellar surface area, in U-K order.
     """
     import airmass_gui
     grid = json.loads(
@@ -135,7 +137,132 @@ def _vega_model_mags():
         n * flux[order.index(b)] / FL[b])) for b in order}
     return mags, n, chi2, {"key": best_key, "family": model["family"],
                            "teff_k": model["teff_k"],
-                           "logg": model["logg"]}
+                           "logg": model["logg"]}, flux
+
+
+SEDMAG_BANDS = "UBVRIJHK"
+
+# The record's effective wavelengths in um, the U-K bands at their
+# zero-point pivots (SED_BAND_WAVELENGTHS and SED_VEGA_ZEROPOINTS
+# agree on these).
+SEDMAG_UM = {"U": 0.3597, "B": 0.4377, "V": 0.5488, "R": 0.6515,
+             "I": 0.7981, "J": 1.235, "H": 1.662, "K": 2.159}
+
+SED_HEADER = ("Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|"
+              "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)|"
+              "Model F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)|"
+              "\u03bbF\u03bb (W m\u207b\u00b2)|Model \u03bbF\u03bb "
+              "(W m\u207b\u00b2)|Uncertainty|Reference")
+
+CSV_HEADER = ("band,wavelength_um,magnitude,magnitude_err,"
+              "model_magnitude,flux_wm2_um,model_flux_wm2_um,"
+              "fluxlam_wm2,model_fluxlam_wm2")
+
+
+def _sed_flux_cells(band, mag, n, flux, table):
+    """The four flux cells of one SED table or CSV row.
+
+    The observed F_lambda is the band's Vega zero point (FL)
+    scaled by 10^(-0.4 * mag), lambda F_lambda the same times the
+    record's effective wavelength (SEDMAG_UM); the model's are the
+    fit scaling N times the model's per-band flux, lambda F_lambda
+    at the zero-point pivot. Printed in the page's
+    toExponential(3); where the target has no usable fit (flux
+    None) they are the table's dashes or the CSV's empty strings.
+
+    :param str band: A U-K band letter.
+    :param float mag: The record's magnitude in the band.
+    :param float n: The fit scaling N (ignored without a fit).
+    :param list|None flux: The winning model's per-band flux
+        (U-K order), or None for no usable fit.
+    :param bool table: True for the table's dash style, False for
+        the CSV's empty style.
+    :returns: list: The four flux cells.
+    """
+    if flux is None:
+        return ["-"] * 4 if table else [""] * 4
+    fl = FL[band] * 10 ** (-0.4 * mag)
+    mfl = n * flux[SEDMAG_BANDS.index(band)]
+    return [_js_exp(fl), _js_exp(mfl), _js_exp(fl * SEDMAG_UM[band]),
+            _js_exp(mfl * SEDMAG_UM[band])]
+
+
+def _sed_row(band, um, mag, err, mags, n, flux, ref):
+    """One SED table row, ten cells joined with "|" the way the
+    driver's __rowTexts joins its cells.
+
+    The cells are the band, the record's effective wavelength
+    (um), the magnitude, the model magnitude (mags, a dash
+    without a fit), the four flux cells (_sed_flux_cells), the
+    uncertainty, and the reference, formatted the way the page's
+    String() does.
+
+    :param str band: A U-K band letter.
+    :param str um: The record's effective wavelength in um, or
+        "-" where the record lacks one.
+    :param str mag: The magnitude cell.
+    :param str err: The uncertainty cell, or "-" where the record
+        lacks one.
+    :param dict mags: _vega_model_mags's mags, or {} for no fit.
+    :param float n: The fit scaling N (ignored without a fit).
+    :param list|None flux: The winning model's per-band flux, or
+        None for no usable fit.
+    :param str ref: The reference cell.
+    :returns: str: The row's cells joined with "|".
+    """
+    return "|".join([band, um, mag, mags.get(band, "-")]
+                    + _sed_flux_cells(band, float(mag), n, flux, True)
+                    + [err, ref])
+
+
+def _sed_csv_row(band, um, mag, err, mags, n, flux):
+    """One SED CSV row, nine cells joined with ",".
+
+    The cells are band, wavelength_um, magnitude, magnitude_err,
+    model_magnitude, flux_wm2_um, model_flux_wm2_um, fluxlam_wm2,
+    and model_fluxlam_wm2; empty where the record lacks a value or
+    the target has no usable fit, the flux cells as
+    _sed_flux_cells' (the record's um for the observed lambda
+    F_lambda, the zero-point pivot for the model's).
+
+    :param str band: A U-K band letter.
+    :param str um: The record's effective wavelength in um, or ""
+        where the record lacks one.
+    :param str mag: The magnitude.
+    :param str err: The uncertainty, or "" where the record lacks
+        one.
+    :param dict mags: _vega_model_mags's mags, or {} for no fit.
+    :param float n: The fit scaling N (ignored without a fit).
+    :param list|None flux: The winning model's per-band flux, or
+        None for no usable fit.
+    :returns: str: The row's cells joined with ",".
+    """
+    cells = [band, um, mag, err, mags.get(band, "")]
+    if flux is None:
+        cells += ["", "", "", ""]
+        return ",".join(cells)
+    fl = FL[band] * 10 ** (-0.4 * float(mag))
+    mfl = n * flux[SEDMAG_BANDS.index(band)]
+    cells += [_js_exp(fl), _js_exp(mfl),
+              _js_exp(fl * float(um)), _js_exp(mfl * SEDMAG_UM[band])]
+    return ",".join(cells)
+
+
+# The no-fit "Other" target's rows: V has the record's fluxes but
+# no model's (dashes in the table, empties in the CSV); XX has no
+# effective wavelength and no zero point, so every flux cell is
+# missing.
+OTHER_V_FL = FL["V"] * 10 ** (-0.4 * 0.03)
+OTHER_V_ROW = "|".join(
+    ["V", "0.5488", "0.03", "-", _js_exp(OTHER_V_FL), "-",
+     _js_exp(OTHER_V_FL * 0.5488), "-", "0.02", "Simbad"])
+OTHER_XX_ROW = "|".join(
+    ["XX", "-", "1.5", "-", "-", "-", "-", "-", "-", "Simbad"])
+OTHER_V_CSV = ",".join(
+    ["V", "0.5488", "0.03", "0.02", "", _js_exp(OTHER_V_FL), "",
+     _js_exp(OTHER_V_FL * 0.5488), ""])
+OTHER_XX_CSV = ",".join(
+    ["XX", "", "1.5", "", "", "", "", "", ""])
 
 def _red_model_fit():
     """The fitted model's synthetic magnitudes for the red target.
@@ -992,12 +1119,17 @@ class TestSedLive(unittest.TestCase):
         The status line carries the model-spectrum fit (the record's
         J, H, K magnitudes and 130.23 +/- 0.36 mas parallax fit the
         10000 K, log g 5.0 model over J, H, K and derive the
-        radius), and the table's
-        Model magnitude column and the CSV's model_magnitude column
-        and # Model: header line carry the model's synthetic
-        photometry per band.
+        radius). The table lists each band's observed and model
+        F_lambda and lambda F_lambda (the record's Vega-system
+        fluxes and the fit scaling times the model's per-band
+        flux), and the CSV carries the same in its flux_wm2_um,
+        model_flux_wm2_um, fluxlam_wm2, and model_fluxlam_wm2
+        columns plus the # Model: header line; the no-fit "Other"
+        target shows the observed fluxes where the band has a zero
+        point and dashes or empty cells where it does not or the
+        fit is missing.
         """
-        mags, n, chi2, meta = _vega_model_mags()
+        mags, n, chi2, meta, flux = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["noTargetsStatus"],
                          "Add a target to plot its SED.")
@@ -1013,15 +1145,23 @@ class TestSedLive(unittest.TestCase):
         self.assertNotIn("The model curve plots in the flux units.",
                          info["status"])
         self.assertEqual(info["rows"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference",
-            "U|0.3597|0.03|" + mags["U"] + "|-|2002yCat.2237....0D",
-            "B|0.4377|0.03|" + mags["B"] + "|-|2002yCat.2237....0D",
-            "V|0.5488|0.03|" + mags["V"] + "|-|2002yCat.2237....0D",
-            "R|0.6515|0.07|" + mags["R"] + "|-|2002yCat.2237....0D",
-            "I|0.7981|0.1|" + mags["I"] + "|-|2002yCat.2237....0D",
-            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C",
-            "H|1.662|-0.029|" + mags["H"] + "|0.146|2003yCat.2246....0C",
-            "K|2.159|0.129|" + mags["K"] + "|0.186|2003yCat.2246....0C",
+            SED_HEADER,
+            _sed_row("U", "0.3597", "0.03", "-", mags, n, flux,
+                     "2002yCat.2237....0D"),
+            _sed_row("B", "0.4377", "0.03", "-", mags, n, flux,
+                     "2002yCat.2237....0D"),
+            _sed_row("V", "0.5488", "0.03", "-", mags, n, flux,
+                     "2002yCat.2237....0D"),
+            _sed_row("R", "0.6515", "0.07", "-", mags, n, flux,
+                     "2002yCat.2237....0D"),
+            _sed_row("I", "0.7981", "0.1", "-", mags, n, flux,
+                     "2002yCat.2237....0D"),
+            _sed_row("J", "1.235", "-0.177", "0.206", mags, n, flux,
+                     "2003yCat.2246....0C"),
+            _sed_row("H", "1.662", "-0.029", "0.146", mags, n, flux,
+                     "2003yCat.2246....0C"),
+            _sed_row("K", "2.159", "0.129", "0.186", mags, n, flux,
+                     "2003yCat.2246....0C"),
         ])
         self.assertEqual(info["simbad"], 1,
                          "expected exactly one Simbad fetch")
@@ -1054,11 +1194,11 @@ class TestSedLive(unittest.TestCase):
             "N = (R/d)\u00b2 = %s"
             % (meta["family"], meta["teff_k"], meta["logg"],
                chi2 / 2.0, _js_exp(n)),
-            "band,wavelength_um,magnitude,magnitude_err,model_magnitude",
-            "U,0.3597,0.03,," + mags["U"],
-            "V,0.5488,0.03,," + mags["V"],
-            "J,1.235,-0.177,0.206," + mags["J"],
-            "K,2.159,0.129,0.186," + mags["K"],
+            CSV_HEADER,
+            _sed_csv_row("U", "0.3597", "0.03", "", mags, n, flux),
+            _sed_csv_row("V", "0.5488", "0.03", "", mags, n, flux),
+            _sed_csv_row("J", "1.235", "-0.177", "0.206", mags, n, flux),
+            _sed_csv_row("K", "2.159", "0.129", "0.186", mags, n, flux),
         ):
             self.assertIn(token, info["csv"])
         self.assertEqual(info["blob"]["type"], "text/csv")
@@ -1066,15 +1206,12 @@ class TestSedLive(unittest.TestCase):
         # A target with stored photometry plots without another fetch;
         # a band without a known effective wavelength sorts last and
         # is kept in the table and the CSV but not plotted.
-        self.assertEqual(info["rows2"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference",
-            "V|0.5488|0.03|-|0.02|Simbad",
-            "XX|-|1.5|-|-|Simbad",
-        ])
+        self.assertEqual(info["rows2"], [SED_HEADER, OTHER_V_ROW,
+                                         OTHER_XX_ROW])
         self.assertEqual(info["simbad2"], 1)
         self.assertEqual(info["plotted2"], 1)
-        self.assertIn("XX,,1.5,,", info["csv2"])
-        self.assertIn("V,0.5488,0.03,0.02,", info["csv2"])
+        self.assertIn(OTHER_XX_CSV, info["csv2"])
+        self.assertIn(OTHER_V_CSV, info["csv2"])
         self.assertNotIn("# Model:", info["csv2"])
 
     def test_sed_panel_repeat_served_from_cache(self):
@@ -1259,18 +1396,18 @@ class TestSedLive(unittest.TestCase):
         and a plain dash for a nameless target), and added to the
         point hover tooltip.
         """
-        mags, n, chi2, meta = _vega_model_mags()
+        mags, n, chi2, meta, flux = _vega_model_mags()
         info = self._driver_result()
-        self.assertEqual(info["rows"][0],
-            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference")
+        self.assertEqual(info["rows"][0], SED_HEADER)
         self.assertEqual(info["rows"][6],
-            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C")
+            _sed_row("J", "1.235", "-0.177", "0.206", mags, n, flux,
+                     "2003yCat.2246....0C"))
         self.assertEqual(info["refCell"], {
             "text": "2002yCat.2237....0D",
             "href": "https://simbad.cfa.harvard.edu/simbad/"
                     "sim-basic?Ident=Vega",
             "target": "_blank"})
-        self.assertEqual(info["rows2"][1], "V|0.5488|0.03|-|0.02|Simbad")
+        self.assertEqual(info["rows2"][1], OTHER_V_ROW)
         self.assertEqual(info["refCell2"], {
             "text": "Simbad",
             "href": "https://simbad.cfa.harvard.edu/simbad/"
@@ -1423,16 +1560,17 @@ class TestSedLive(unittest.TestCase):
     def test_sed_all_targets_csv(self):
         """The CSV export in the sentinel choice concatenates one block
         per target with photometry into sed-all.csv."""
-        mags, n, chi2, meta = _vega_model_mags()
+        mags, n, chi2, meta, flux = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["allCsvName"], "sed-all.csv")
         for token in (
             "# Target: Vega",
             "# Target: Other",
             "# Target: Sirius",
-            "U,0.3597,0.03,," + mags["U"],
-            "XX,,1.5,,",
-            "J,1.235,-0.177,0.206," + mags["J"],
+            CSV_HEADER,
+            _sed_csv_row("U", "0.3597", "0.03", "", mags, n, flux),
+            OTHER_XX_CSV,
+            _sed_csv_row("J", "1.235", "-0.177", "0.206", mags, n, flux),
         ):
             self.assertIn(token, info["allCsv"])
         self.assertEqual(info["allCsv"].count("# Target: Vega"), 2)
@@ -1567,7 +1705,7 @@ class TestSedLive(unittest.TestCase):
         Vega-calibrated bands and carries the
         no-usable-photometry model note.
         """
-        mags, n, chi2, meta = _vega_model_mags()
+        mags, n, chi2, meta, flux = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["vegaFluxPlotted"], 8)
         self.assertIn(
@@ -1658,11 +1796,15 @@ class TestSedLive(unittest.TestCase):
         plus a # Model: header line naming the model, its
         chi^2/dof, the bands used, and N; and a target without a
         fit shows dashes in the table, empty cells in the CSV, and
-        no # Model: line. The expected values are recomputed in
-        Python from the embedded grid and the fixture, independently
-        of the page's arithmetic.
+        no # Model: line. Each row also lists the record's and the
+        model's F_lambda and lambda F_lambda (Vega-system fluxes,
+        three-significant-figure scientific); without a fit the
+        model cells are dashes in the table and empty in the CSV.
+        The expected values are recomputed in Python from the
+        embedded grid and the fixture, independently of the page's
+        arithmetic.
         """
-        mags, n, chi2, meta = _vega_model_mags()
+        mags, n, chi2, meta, flux = _vega_model_mags()
         info = self._driver_result()
         self.assertIn(
             "# Model (Teff, log g fitted): %s %d K (log g %.1f, "
@@ -1670,16 +1812,21 @@ class TestSedLive(unittest.TestCase):
             "N = (R/d)\u00b2 = %s"
             % (meta["family"], meta["teff_k"], meta["logg"],
                chi2 / 2.0, _js_exp(n)), info["csv"])
-        for row in ("U,0.3597,0.03,," + mags["U"],
-                    "J,1.235,-0.177,0.206," + mags["J"],
-                    "H,1.662,-0.029,0.146," + mags["H"],
-                    "K,2.159,0.129,0.186," + mags["K"]):
+        for row in (_sed_csv_row("U", "0.3597", "0.03", "",
+                                 mags, n, flux),
+                    _sed_csv_row("J", "1.235", "-0.177", "0.206",
+                                 mags, n, flux),
+                    _sed_csv_row("H", "1.662", "-0.029", "0.146",
+                                 mags, n, flux),
+                    _sed_csv_row("K", "2.159", "0.129", "0.186",
+                                 mags, n, flux)):
             self.assertIn(row, info["csv"])
         self.assertEqual(info["rows"][1],
-            "U|0.3597|0.03|" + mags["U"] + "|-|2002yCat.2237....0D")
+            _sed_row("U", "0.3597", "0.03", "-", mags, n, flux,
+                     "2002yCat.2237....0D"))
         self.assertEqual(info["rows"][6],
-            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C")
-        self.assertEqual(info["rows2"][1],
-                         "V|0.5488|0.03|-|0.02|Simbad")
-        self.assertEqual(info["rows2"][2], "XX|-|1.5|-|-|Simbad")
+            _sed_row("J", "1.235", "-0.177", "0.206", mags, n, flux,
+                     "2003yCat.2246....0C"))
+        self.assertEqual(info["rows2"][1], OTHER_V_ROW)
+        self.assertEqual(info["rows2"][2], OTHER_XX_ROW)
         self.assertNotIn("# Model:", info["csv2"])
