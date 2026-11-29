@@ -107,7 +107,10 @@ picks one target or an All targets choice, together (every target on
 the one chart in its own color with a legend, a connector per
 series, and a table section per target) or separate (each target
 with its own chart and table, each chart sized to the window's
-width like the single-target plot), and the CSV in those choices
+width like the single-target plot, each section with its own Lines
+and Model fit checkboxes defaulting to the panel's and a drag strip
+under its plot that resizes only that plot), and the CSV in those
+choices
 concatenates one block per target with photometry; the plot resizes
 with its window like the airmass chart (a manual height from a
 bottom-edge or corner drag on the window, or from dragging the strip

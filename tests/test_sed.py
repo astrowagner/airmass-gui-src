@@ -90,6 +90,15 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 siriusStored: null,
                 sepChartHidden: false, sepSections: [], sepArcs: 0,
                 sepCanvasW: [],
+                sepNSec: 0, sepHasChks: [], sepEdgeHas: [],
+                sepModelOn: 0, sepModelOff: 0,
+                sepModelOpt0: null, sepModelOpt0Revert: null,
+                sepLinesOff: 0, sepLinesOn: 0,
+                sepLinesOpt0: null, sepLinesOpt0Revert: null,
+                sepEdgeKind: null, sepEdgeIdx: null, sepEdgeH0: null,
+                sepEdgeClientH0: null, sepEdgeOptH: null,
+                sepEdgeStyleH: "", sepEdgeClampMax: null,
+                sepEdgeClampMin: null, sepEdgeDragAfter: null,
                 rangeUmin: null, rangeUmax: null, rangeGmin: null,
                 rangeGmax: null, linesChkDefault: null,
                 sedLinesDefault: null, lineDashOn: [], lineToOn: 0,
@@ -647,6 +656,104 @@ async function __main() {
     state.options.sedTarget = "0";
     updateSedPanel();
 
+    // ---- per-target Lines/Model-fit + edge drag (separate view) ----
+    state.options.sedTarget = "separate";
+    state.options.sedUnits = "mag";
+    state.options.sedLines = true;
+    state.options.sedModel = true;
+    sedSizeH = null;
+    updateSedPanel();
+    for (var tb = 0; tb < 300; tb++) {
+      if (!sedSeparateSections.length) { await Promise.resolve(); continue; }
+      var __settled = true;
+      for (var rc2 = 0; rc2 < sedSeparateSections.length; rc2++)
+        if (!sedSeparateSections[rc2].status.textContent)
+          { __settled = false; break; }
+      if (__settled) break;
+      await Promise.resolve();
+    }
+    __probe.sepNSec = sedSeparateSections.length;
+    __probe.sepHasChks = [];
+    __probe.sepEdgeHas = [];
+    for (var sc1 = 0; sc1 < sedSeparateSections.length; sc1++) {
+      var __secl1 = sedSeparateSections[sc1];
+      __probe.sepHasChks.push(!!(__secl1.linesChk && __secl1.modelChk));
+      var __ed1 = null;
+      for (var ek1 = 0; ek1 < __secl1.el.children.length; ek1++)
+        if (String(__secl1.el.children[ek1].className)
+            .indexOf("sed-target-edge") >= 0)
+          __ed1 = __secl1.el.children[ek1];
+      __probe.sepEdgeHas.push(!!(__ed1 && __ed1.__handlers
+                                 && __ed1.__handlers.mousedown));
+    }
+    var __s0 = sedSeparateSections[0];
+    // per-section model fit toggle (section 0 = Vega, flux units)
+    state.options.sedUnits = "flux";
+    __alphaLog.length = 0;
+    drawSedCanvas(__s0.bands, __s0.color, __s0.canvas,
+                  sedModelForObj(__s0.obj), sedSectionOpts(0));
+    __probe.sepModelOn = __alphaLog
+        .filter(function (v) { return v === 0.45; }).length;
+    __s0.modelChk.checked = false;
+    __s0.modelChk.__handlers.change.call(__s0.modelChk, { type: "change" });
+    __probe.sepModelOpt0 = sedSeparateOpts[0].model;
+    __alphaLog.length = 0;
+    drawSedCanvas(__s0.bands, __s0.color, __s0.canvas,
+                  sedModelForObj(__s0.obj), sedSectionOpts(0));
+    __probe.sepModelOff = __alphaLog
+        .filter(function (v) { return v === 0.45; }).length;
+    __s0.modelChk.checked = true;
+    __s0.modelChk.__handlers.change.call(__s0.modelChk, { type: "change" });
+    __probe.sepModelOpt0Revert = sedSeparateOpts[0].model;
+    // per-section lines toggle (section 0 = Vega, mag units)
+    state.options.sedUnits = "mag";
+    __s0.linesChk.checked = false;
+    __s0.linesChk.__handlers.change.call(__s0.linesChk, { type: "change" });
+    __probe.sepLinesOpt0 = sedSeparateOpts[0].lines;
+    __dashLog.length = 0;
+    drawSedCanvas(__s0.bands, __s0.color, __s0.canvas,
+                  sedModelForObj(__s0.obj), sedSectionOpts(0));
+    __probe.sepLinesOff = __dashLog.length;
+    __s0.linesChk.checked = true;
+    __s0.linesChk.__handlers.change.call(__s0.linesChk, { type: "change" });
+    __probe.sepLinesOpt0Revert = sedSeparateOpts[0].lines;
+    __dashLog.length = 0;
+    drawSedCanvas(__s0.bands, __s0.color, __s0.canvas,
+                  sedModelForObj(__s0.obj), sedSectionOpts(0));
+    __probe.sepLinesOn = __dashLog.length;
+    // per-section edge drag
+    var __s0c = __s0.canvas;
+    __s0c.clientHeight = parseInt(__s0c.style.height, 10);
+    __probe.sepEdgeClientH0 = __s0c.clientHeight;
+    var __ed0 = null;
+    for (var ek0 = 0; ek0 < __s0.el.children.length; ek0++)
+      if (String(__s0.el.children[ek0].className)
+          .indexOf("sed-target-edge") >= 0)
+        __ed0 = __s0.el.children[ek0];
+    __ed0.__handlers.mousedown.call(__ed0, {
+      button: 0, clientY: 100, preventDefault: function () {} });
+    __probe.sepEdgeKind = dragState ? dragState.kind : null;
+    __probe.sepEdgeIdx = dragState ? dragState.idx : null;
+    __probe.sepEdgeH0 = dragState ? dragState.h0 : null;
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: 200 });
+    });
+    __probe.sepEdgeOptH = sedSeparateOpts[0].sizeH;
+    __probe.sepEdgeStyleH = __s0c.style.height;
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: 1000000 });
+    });
+    __probe.sepEdgeClampMax = sedSeparateOpts[0].sizeH;
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: -1000000 });
+    });
+    __probe.sepEdgeClampMin = sedSeparateOpts[0].sizeH;
+    (__winAll["mouseup"] || []).forEach(function (fn) { fn({}); });
+    __probe.sepEdgeDragAfter = dragState;
+    state.options.sedTarget = "0";
+    state.options.sedUnits = "mag";
+    updateSedPanel();
+
     // ---- target select widths: windows, calendar, finding, sed ----
     refreshTargetSelect($("windows-target"), "0");
     refreshTargetSelect($("calendar-target"), "0");
@@ -675,6 +782,15 @@ class TestSedLive(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """Build the page once and precompute the stubbed script.
+
+        The stub text and the page script are computed here, but the
+        JS interpreter is created per test in setUp: re-evaluating
+        the async driver repeatedly in one Duktape heap leaves stale
+        async continuations that the garbage collector resumes inside
+        later runs, so driver runs from about the 24th on fail with a
+        null rejection.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -682,8 +798,7 @@ class TestSedLive(unittest.TestCase):
         cls.script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
         cls.all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
         cls.fixture = VEGA_FIXTURE.read_text(encoding="utf-8")
-        cls.interp = dukpy.JSInterpreter()
-        stubs = (
+        cls.stubs_str = (
             STUBS
             .replace("__ALL_IDS__", json.dumps(cls.all_ids))
             .replace("__TZ_TABLE__", json.dumps(
@@ -692,8 +807,12 @@ class TestSedLive(unittest.TestCase):
             .replace("__SIMBAD_BODY__", json.dumps(cls.fixture))
             # Double encoding: the page JSON.parses the stub text result.
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
-        cls.interp.evaljs(stubs + ";\n0")
-        cls.interp.evaljs(cls.script + ";\n0")
+
+    def setUp(self):
+        """Start a fresh interpreter with the stubs and page script."""
+        self.interp = dukpy.JSInterpreter()
+        self.interp.evaljs(self.__class__.stubs_str + ";\n0")
+        self.interp.evaljs(self.__class__.script + ";\n0")
 
     def _driver_result(self):
         """Run the SED driver; return the probe report as a dict."""
@@ -1219,3 +1338,60 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["fluxLabels"],
             ["No Vega-calibrated bands (U, B, V, R, I, J, H, K) "
              "to plot"])
+
+    def test_sed_separate_section_controls(self):
+        """The separate view gives each target its own plot controls.
+
+        Each per-target section carries a controls row with a Lines
+        and a Model fit checkbox, and a drag strip under its canvas
+        whose mousedown starts that section's resize.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["sepNSec"], 5)
+        self.assertTrue(all(info["sepHasChks"]),
+                        "every section carries its two checkboxes")
+        self.assertTrue(all(info["sepEdgeHas"]),
+                        "every section's canvas has a drag strip")
+
+    def test_sed_separate_per_section_opts(self):
+        """Each section's checkboxes drive only its own plot.
+
+        Toggling a section's Model fit checkbox turns its model
+        curve off for that section (no 0.45-opacity stroke in the
+        flux units) and stores the choice on the section (so an
+        untouched section keeps following the global option); the
+        Lines checkbox likewise gates its own dashed connector.
+        """
+        info = self._driver_result()
+        self.assertGreaterEqual(info["sepModelOn"], 1,
+                                "section 0's model curve plots on")
+        self.assertFalse(info["sepModelOpt0"],
+                         "toggling the section's checkbox stores false")
+        self.assertEqual(info["sepModelOff"], 0,
+                         "section 0's model curve is gone")
+        self.assertTrue(info["sepModelOpt0Revert"])
+        self.assertFalse(info["sepLinesOpt0"])
+        self.assertEqual(info["sepLinesOff"], 0,
+                         "no dashed connector with the option off")
+        self.assertTrue(info["sepLinesOpt0Revert"])
+        self.assertEqual(info["sepLinesOn"], 2,
+                         "setLineDash on/off pair when the option is on")
+
+    def test_sed_separate_edge_drag(self):
+        """Dragging a section's strip sets that section's height.
+
+        The strip under a per-target canvas starts a sed-sep-edge
+        drag carrying the section's index and the canvas's current
+        height; moving the pointer sets that section's manual height
+        (clamped to the plot bounds) and re-lays its canvas.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["sepEdgeKind"], "sed-sep-edge")
+        self.assertEqual(info["sepEdgeIdx"], 0)
+        self.assertEqual(info["sepEdgeH0"], 450)
+        self.assertEqual(info["sepEdgeClientH0"], 450)
+        self.assertEqual(info["sepEdgeOptH"], 550)
+        self.assertEqual(info["sepEdgeStyleH"], "550px")
+        self.assertEqual(info["sepEdgeClampMax"], 560)
+        self.assertEqual(info["sepEdgeClampMin"], 160)
+        self.assertIsNone(info["sepEdgeDragAfter"])
