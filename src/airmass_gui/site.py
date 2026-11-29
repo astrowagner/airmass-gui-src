@@ -5701,7 +5701,7 @@ function sedUnitsNote(bands) {
       + "plot; the bands stay in the table and the CSV export.";
   if (!omitted.length) return "";
   return "No Vega zero point for "
-      + omitted.map(function (b) { return b.band; }).join(", ");
+      + omitted.map(function (b) { return b.band; }).join(", ") + ".";
 }
 
 /**
