@@ -94,15 +94,16 @@ ranges giving the plotted data 20% headroom on each side, connected
 by dashed lines when the panel's Lines checkbox is on (default),
 and, with the panel's Model fit checkbox on (default), the fitted
 BT-Settl / BT-NextGen model spectrum (the one scaling N = (R/d)^2
-least-squares fit over the U-K bands with stated errors to the
+least-squares fit over the U-K bands with stated errors (or, when none states one, over all of them, equally weighted) to the
 minimum-chi^2 model of the embedded grid; the SVO grid, 2300–10000 K
 at log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0,
 Allard & Homeier 2012, 2012RSPTA.370.2765A, embedded in the page),
 drawn faint under the points in the panel's units (faint diamonds at the plotted bands' model magnitudes, joined by a dashed connector, in magnitudes; the scaled curve in the flux units), with chi^2/dof, the
 derived radius R = d*sqrt(N), and the distance in the status line
 and the target details where the record states a parallax; a target
-whose photometry gives no usable fit (fewer than two U-K magnitudes
-with stated errors) carries the fit's one-line status note,
+whose photometry gives no usable fit (no U-K photometry at all, or
+fewer than two usable U-K magnitudes) carries the fit's one-line
+status note,
 with a table below the plot listing band, wavelength, magnitude, the model magnitude (the fitted model's synthetic photometry per band, a dash where no usable fit exists), F_lambda and lambda F_lambda (the record's fluxes in the Vega system, a dash where the band has no sourced zero point), the model F_lambda and model lambda F_lambda (the fit scaling times the model's per-band flux, a dash where no usable fit exists), uncertainty, and reference, and a CSV download with the same columns (band, wavelength_um, magnitude, magnitude_err, model_magnitude, flux_wm2_um, model_flux_wm2_um, fluxlam_wm2, model_fluxlam_wm2) plus a "# Model:" header line naming the fitted model and its statistics when a fit was made; its Target dropdown
 picks one target or an All targets choice, together (every target on
 the one chart in its own color with a legend, a connector per

@@ -1452,8 +1452,8 @@ class TestSedLive(unittest.TestCase):
         stored on the target. The sections of the three targets
         whose records state a spectral type carry the
         model-spectrum fit in their status; the 'Other' target
-        (stored fluxes, no record, one U-K magnitude with a stated
-        error) carries the fit's one-line note in its status.
+        (stored fluxes, no record, one U-K magnitude) carries the
+        fit's one-line note in its status.
         """
         info = self._driver_result()
         self.assertTrue(info["togetherQuerying"],
@@ -1468,8 +1468,8 @@ class TestSedLive(unittest.TestCase):
                          ["Vega", "Other", "Vega", "Sirius"])
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
         self.assertEqual(secs[1]["status"],
-                         "Only one U\u2013K magnitude with a stated "
-                         "error; need at least two for a fit.")
+                         "Only one U\u2013K magnitude; need at "
+                         "least two for a fit.")
         self.assertTrue(all("Model spectrum" in secs[i]["status"]
                             for i in (0, 2, 3)))
         self.assertFalse(any(s["canvas"] for s in secs))
@@ -1497,20 +1497,20 @@ class TestSedLive(unittest.TestCase):
         """Every target with photometry says how it got no fit.
 
         The single-target view and each All targets section of a
-        target with photometry but fewer than two U-K magnitudes
-        with stated errors carry the fit's one-line note in its
-        status; a record with a spectral type (G2V) still fits from
-        its photometry.
+        target with photometry but fewer than two usable U-K
+        magnitudes carry the fit's one-line note in its status; a
+        record with a spectral type (G2V) still fits from its
+        photometry.
         """
         info = self._driver_result()
         self.assertEqual(info["noSpecNote"],
-                         "Only one U\u2013K magnitude with a stated "
-                         "error; need at least two for a fit.")
+                         "Only one U\u2013K magnitude; need at "
+                         "least two for a fit.")
         self.assertEqual(info["decSpecFit"], "ok")
         for secs in (info["togetherSections"], info["sepSections"]):
             self.assertEqual(secs[1]["status"],
-                             "Only one U\u2013K magnitude with a stated "
-                             "error; need at least two for a fit.")
+                             "Only one U\u2013K magnitude; need at "
+                             "least two for a fit.")
             self.assertTrue(all("Model spectrum" in secs[i]["status"]
                                 for i in (0, 2, 3)))
 
@@ -1524,9 +1524,8 @@ class TestSedLive(unittest.TestCase):
         total plotted bands across the sections is 25. The sections
         of the three targets whose records state a spectral type
         carry the model-spectrum fit in their status; the 'Other'
-        target (stored fluxes, no record, one U-K magnitude with a
-        stated error) carries the fit's one-line note in its
-        status.
+        target (stored fluxes, no record, one U-K magnitude)
+        carries the fit's one-line note in its status.
         """
         info = self._driver_result()
         self.assertTrue(info["sepChartHidden"])
@@ -1537,8 +1536,8 @@ class TestSedLive(unittest.TestCase):
         self.assertTrue(all(s["canvasH"] == "450px" for s in secs))
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
         self.assertEqual(secs[1]["status"],
-                         "Only one U\u2013K magnitude with a stated "
-                         "error; need at least two for a fit.")
+                         "Only one U\u2013K magnitude; need at "
+                         "least two for a fit.")
         self.assertTrue(all("Model spectrum" in secs[i]["status"]
                             for i in (0, 2, 3)))
         self.assertEqual(info["sepArcs"], 25)
@@ -1720,7 +1719,7 @@ class TestSedLive(unittest.TestCase):
                             in n for n in info["vegaFluxNote"]))
         self.assertEqual(info["fluxPlotted"], 0)
         self.assertEqual(info["fluxStatus"],
-            "No photometry with stated errors in U\u2013K; no fit.")
+            "No U\u2013K photometry; no fit.")
         self.assertEqual(info["fluxUnitsNote"],
             "No Vega-calibrated bands (U, B, V, R, I, J, H, K) to "
             "plot; the bands stay in the table and the CSV export.")

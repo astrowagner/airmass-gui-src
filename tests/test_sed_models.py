@@ -506,7 +506,11 @@ if dukpy is not None:
             self.assertEqual(status_flux, core)
 
         def test_fit_unavailable(self):
-            """The !ok texts for the two unavailable-fit cases."""
+            """The !ok texts for the unavailable-fit cases, and the
+            error-less fallback: eight U-K bands with no stated
+            error still fit (the error-less bands are used, equally
+            weighted), while no U-K photometry at all, or a single
+            U-K band, does not."""
             bands_err = json.dumps([
                 {"band": b, "um": PIVOTS[b], "mag": 0.0,
                  "err": (0.02 if b == "J" else None), "ref": None}
@@ -516,6 +520,15 @@ if dukpy is not None:
                 {"band": b, "um": PIVOTS[b], "mag": 0.0,
                  "err": None, "ref": None}
                 for b in "UBVRIJHK"
+            ])
+            no_uk = json.dumps([
+                {"band": b, "um": u, "mag": 8.0,
+                 "err": None, "ref": None}
+                for b, u in (("F606W", 0.606), ("F814W", 0.814))
+            ])
+            single = json.dumps([
+                {"band": "U", "um": PIVOTS["U"], "mag": 0.0,
+                 "err": None, "ref": None}
             ])
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
@@ -527,10 +540,24 @@ if dukpy is not None:
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % no_err))
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["bandsUsed"], list("UBVRIJHK"))
+            self.assertEqual(fit["dof"], 7)
+            self.assertGreater(fit["N"], 0.0)
+            self.assertGreaterEqual(fit["chi2"], 0.0)
+            fit = json.loads(self._js(
+                "JSON.stringify(sedModelFit(%s, 100, 5))"
+                % no_uk))
             self.assertFalse(fit["ok"])
             self.assertEqual(fit["text"],
-                             "No photometry with stated errors in "
-                             "U\u2013K; no fit.")
+                             "No U\u2013K photometry; no fit.")
+            fit = json.loads(self._js(
+                "JSON.stringify(sedModelFit(%s, 100, 5))"
+                % single))
+            self.assertFalse(fit["ok"])
+            self.assertEqual(fit["text"],
+                             "Only one U\u2013K magnitude; need at least "
+                             "two for a fit.")
             self.assertIsNone(self._js(
                 "sedModelCurve({})"))
             self.assertIsNone(self._js(
@@ -603,7 +630,13 @@ if dukpy is not None:
             self.assertNotIn("rSun", fit)
 
         def test_grid_fit_unavailable_texts(self):
-            """The no-photometry texts when the fit cannot run."""
+            """The no-photometry texts when the fit cannot run.
+
+            Eight U-K bands, only one stating an error,
+            still fails: a mixed record fits only its
+            error-stating bands, one of them. Eight bands,
+            none stating an error, now fits, equally
+            weighted, over all of them."""
             bands_one = json.dumps([
                 {"band": b, "um": PIVOTS[b], "mag": 0.0,
                  "err": (0.02 if b == "J" else None), "ref": None}
@@ -624,10 +657,55 @@ if dukpy is not None:
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % bands_none))
-            self.assertFalse(fit["ok"])
-            self.assertEqual(fit["text"],
-                             "No photometry with stated errors in "
-                             "U\u2013K; no fit.")
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["bandsUsed"], list("UBVRIJHK"))
+            self.assertEqual(fit["dof"], 7)
+
+        def test_fit_without_errors(self):
+            """An error-less record fits, equally weighted.
+
+            Eight U-K magnitudes generated noiselessly from the
+            3500 K log g 4.5 model's band fluxes at the scaling
+            N = 1e-16, none stating an error: the grid search
+            must pick that model, fit all eight bands at equal
+            weights, recover N, and agree with the equal-weight
+            closed form (no parallax, so no radius fields).
+            """
+            grid = json.loads(GRID_PATH.read_text(encoding="utf-8"))
+            band_flux = dict(zip("UBVRIJHK",
+                                 grid["models"]["3500-4.5"]["band_flux"]))
+            n_true = 1e-16
+            mags = {b: -2.5 * math.log10(n_true * band_flux[b] / FL[b])
+                    for b in "UBVRIJHK"}
+            order = sorted(mags, key=lambda b: PIVOTS[b])
+            nF = 0.0
+            nM = 0.0
+            for b in order:
+                nF += FL[b] * 10 ** (-0.4 * mags[b]) * band_flux[b]
+                nM += band_flux[b] ** 2
+            n_py = nF / nM
+            sigma_n_py = math.sqrt(1.0 / nM)
+            chi2_py = sum(
+                (FL[b] * 10 ** (-0.4 * mags[b])
+                 - n_py * band_flux[b]) ** 2 for b in order)
+            bands = json.dumps([
+                {"band": b, "um": PIVOTS[b], "mag": mags[b],
+                 "err": None, "ref": None}
+                for b in "UBVRIJHK"])
+            fit = json.loads(self._js(
+                "JSON.stringify(sedModelFit(%s, null, null))" % bands))
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["key"], "3500-4.5")
+            self.assertEqual(fit["bandsUsed"], list("UBVRIJHK"))
+            self.assertEqual(fit["dof"], 7)
+            self.assertAlmostEqual(fit["N"], n_true, delta=n_true * 1e-9)
+            self.assertLess(fit["chi2"], 1e-12)
+            for name, py in (("N", n_py), ("sigmaN", sigma_n_py),
+                             ("chi2", chi2_py)):
+                self.assertAlmostEqual(fit[name], py,
+                                       delta=abs(py) * 1e-9, msg=name)
+            self.assertNotIn("dPc", fit)
+            self.assertNotIn("rSun", fit)
 
         def test_fit_status_prefix(self):
             """The status line carries the (Teff, log g fitted)
@@ -698,9 +776,8 @@ if dukpy is not None:
                 "{ fluxes: { V: { value: 0.03, err: 0.02 } } }))"))
             self.assertEqual(rows,
                              [["Model",
-                               "Only one U\u2013K magnitude with a "
-                               "stated error; need at least two for "
-                               "a fit."]])
+                               "Only one U\u2013K magnitude; need "
+                               "at least two for a fit."]])
 
         def test_model_for_obj_fluxes_only(self):
             """A photometric target without a type still carries a
