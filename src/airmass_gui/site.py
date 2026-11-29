@@ -467,6 +467,7 @@ footer li { margin-bottom: 0.2rem; }
     <label class="field"><span>Annual calendar</span><input id="calendar-chk" type="checkbox" checked></label>
     <label class="field"><span>Finding chart</span><input id="finding-chk" type="checkbox"></label>
     <label class="field"><span>SED</span><input id="sed-chk" type="checkbox" title="Plot the selected target's spectral energy distribution from its Simbad photometry"></label>
+    <label class="field"><span>Notes</span><input id="notes-chk" type="checkbox" checked title="Show or hide the Notes panel; the text stays saved with the workspace either way"></label>
   </div>
   <div class="panel" id="panel-targets">
     <h2>Targets</h2>
@@ -602,7 +603,7 @@ footer li { margin-bottom: 0.2rem; }
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
 <li><b>Time range</b>: the start date in local time and the number of days shown; the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
-<li><b>Display</b>: curve mode (airmass, altitude, or azimuth); Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, and Extra info toggle their features.</li>
+<li><b>Display</b>: curve mode (airmass, altitude, or azimuth); Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it.</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
@@ -636,7 +637,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li>Annual calendar: for the target chosen in its Target dropdown (the first by default, any target, or All targets for every one), twelve months of coverage &mdash; usable hours, usable nights (distinct days with at least one usable hour), usable hours per night, the span of usable days, and the local time and airmass of the month&rsquo;s lowest-airmass sample above the horizon. An hour is usable while the target is below the threshold and the sky is dark (sun at or below &minus;12&deg;); sampling is one hour, so windows shorter than about an hour may be missed.</li>
-<li>Notes: free text saved with the workspace state (the browser's storage, the shared URL, and the exported JSON) and printed in PDFs &mdash; on screen the text field is shown, and in print a plain-text copy takes its place (browsers clip textarea content to the visible box); the Text button downloads it as a notes.txt file, and an empty field reports that there is nothing to export. It starts blank for a fresh workspace.</li>
+<li>Notes: free text saved with the workspace state (the browser's storage, the shared URL, and the exported JSON) and printed in PDFs &mdash; on screen the text field is shown, and in print a plain-text copy takes its place (browsers clip textarea content to the visible box); the Text button downloads it as a notes.txt file, and an empty field reports that there is nothing to export. It starts blank for a fresh workspace. The Notes checkbox in the Display panel shows or hides the panel (and its print copy) without touching the text, which stays saved and reappears when the panel is re-enabled.</li>
 <li>Weather (hidden by default; enable it with the Weather checkbox in the Display panel): the cloud band fills the plot with the hourly cloud cover; a rain drop along the top marks hours with precipitation or at least a 40% rain chance and a lightning bolt marks thunderstorm hours (WMO weather codes 95/96/99); each per-night list adds the day's maximum hourly rain chance and the average clear-sky fraction. The forecast runs from about 16 days back to about 15 days ahead (needs internet).</li>
 <li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight \u2014 with links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and cached for one hour; the links open in new tabs).</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
@@ -2928,6 +2929,7 @@ function clampPanelTarget(v, nobj, sentinels) {
  *     kept only as booleans (true when absent or not a boolean), and
  *     sedUnits is
  *     validated against the three choices, falling back to "mag".
+ *     The notes display option is kept only as a boolean, default on.
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
@@ -2972,6 +2974,7 @@ function normalizeState(s) {
     sedLines: true,
     sedModel: true,
     sedUnits: "mag",
+    notes: true,
     windowsTarget: "0",
     calendarTarget: "0",
     sedTarget: "0",
@@ -2988,6 +2991,7 @@ function normalizeState(s) {
                                     ["separate", "together"]);
   opts.sedLines = opts.sedLines === true;
   opts.sedModel = opts.sedModel === true;
+  opts.notes = opts.notes === true;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
     opts.sedUnits = "mag";
   s.options = opts;
@@ -3395,6 +3399,8 @@ function syncAllControls() {
   $("sed-model-chk").checked = !!state.options.sedModel;
   $("sed-units").value = state.options.sedUnits;
   $("sed-panel").style.display = state.options.sed ? "" : "none";
+  $("notes-chk").checked = !!state.options.notes;
+  $("notes-panel").style.display = state.options.notes ? "" : "none";
   $("notes").value = state.notes;
   $("notes-print").textContent = state.notes;
   renderTargets();
@@ -10283,6 +10289,14 @@ $("notes-txt-btn").addEventListener("click", function () {
   a.remove();
   URL.revokeObjectURL(url);
   setStatus("Notes downloaded.");
+});
+// Notes: show or hide the panel; the text stays in the state
+// either way, so re-enabling brings it back unchanged.
+$("notes-chk").addEventListener("change", function () {
+  state.options.notes = this.checked;
+  $("notes-panel").style.display = this.checked ? "" : "none";
+  saveState();
+  refreshPanelOrderButtons();
 });
 // Reset: clear the saved state and return to the embedded workspace,
 // recentering its range on tonight's local midnight.

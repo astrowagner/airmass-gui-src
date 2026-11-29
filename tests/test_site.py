@@ -5167,7 +5167,8 @@ class NotesPanelTests(unittest.TestCase):
     def test_page_has_notes_controls_and_print_rules(self):
         """The built page carries the panel, field, print copy, and print CSS."""
         for marker in ('id="notes-panel"', 'id="notes"',
-                       'id="notes-txt-btn"', 'id="notes-print"'):
+                       'id="notes-txt-btn"', 'id="notes-print"',
+                       'id="notes-chk"'):
             self.assertIn(marker, self.page)
         self.assertIn("#notes-print { display: none;", self.page)
         m = re.search(r"@media print \{(.*?)\n}", self.page, re.S)
@@ -5254,6 +5255,50 @@ class NotesPanelTests(unittest.TestCase):
         self.assertEqual(self.interp.evaljs("window.__emptyBlobs"), 0)
         self.assertEqual(self.interp.evaljs("window.__emptyStatus"),
                          "No notes to export.")
+
+    def test_normalize_state_notes_option(self):
+        """The Notes display option defaults on; false keeps; non-booleans reset."""
+        self.interp.evaljs("state = normalizeState({ %s }); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.notes"), True)
+        self.interp.evaljs(
+            "state = normalizeState({ %s options: { notes: false } }); 0"
+            % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.notes"), False)
+        self.interp.evaljs(
+            "state = normalizeState({ %s options: { notes: 1 } }); 0"
+            % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.notes"), False)
+
+    def test_notes_checkbox_toggles_panel_and_retains_text(self):
+        """Toggling the checkbox hides the panel; the text survives the round trip."""
+        self.interp.evaljs(
+            "$('notes').value = 'M31 best after 21:00 local.';"
+            " $('notes').dispatchEvent({ type: 'input' }); 0")
+        self.interp.evaljs(
+            "$('notes-chk').checked = false;"
+            " $('notes-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertEqual(
+            self.interp.evaljs("$('notes-panel').style.display"), "none")
+        self.assertEqual(self.interp.evaljs("state.options.notes"), False)
+        self.assertEqual(self.interp.evaljs("state.notes"),
+                         "M31 best after 21:00 local.")
+        self.assertEqual(self.interp.evaljs("$('notes').value"),
+                         "M31 best after 21:00 local.")
+        self.interp.evaljs(
+            "$('notes-chk').checked = true;"
+            " $('notes-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertEqual(
+            self.interp.evaljs("String($('notes-panel').style.display)"),
+            "")
+        self.assertEqual(self.interp.evaljs("state.options.notes"), True)
+        self.assertEqual(self.interp.evaljs("$('notes').value"),
+                         "M31 best after 21:00 local.")
+        self.assertEqual(self.interp.evaljs("$('notes-print').textContent"),
+                         "M31 best after 21:00 local.")
+        stored = json.loads(self.interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertEqual(stored["options"]["notes"], True)
+        self.assertEqual(stored["notes"], "M31 best after 21:00 local.")
 
     def test_export_workspace_carries_notes(self):
         """The exported JSON workspace file carries the notes."""

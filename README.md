@@ -81,7 +81,8 @@ dropdown), and reorder the panel windows with the up/down arrows in
 their headers, with the chart re-rendering live. The Notes panel is
 free text saved with the workspace state (the browser's storage, the
 shared link, and the exported JSON), printed in PDFs, and downloadable
-as notes.txt from its Text button. The finding chart's
+as notes.txt from its Text button. The Notes checkbox in the Display panel shows or hides it
+without touching the text, which stays saved with the workspace. The finding chart's
 Target dropdown adds an All targets option, which shows one finding
 chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
 Simbad record (fetched once per name, then stored with the target)
