@@ -400,7 +400,8 @@ footer li { margin-bottom: 0.2rem; }
   .chart-col { display: block; }
   #sidebar, .chart-col { min-width: 0; }
   .panel { overflow: visible; }
-  .chart-box, .finding-slot, .finding-panes, tr, .target-row, canvas,
+  .chart-box, .finding-slot, .finding-panes, tr, .target-row,
+  .sed-target-section, canvas,
   footer .credit { page-break-inside: avoid; break-inside: avoid; }
   #sidebar-strip, .theme-field, .chart-nav, #today-btn, .add-row,
   .target-row .rm, #simbad-btn, #add-btn, #copylink-btn, #import-btn,

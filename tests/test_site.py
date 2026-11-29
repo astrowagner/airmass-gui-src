@@ -226,6 +226,17 @@ class SitePageTests(unittest.TestCase):
         self.assertRegex(block,
                          r"\.chart-box[^{]*\{[^}]*break-inside: avoid")
 
+    def test_print_keeps_sed_sections_whole(self):
+        """Each per-target SED section (the All targets choices: a
+        name, a status line, its canvas and its table) avoids being
+        split across pages in PDF export: break-inside: avoid on
+        .sed-target-section in the print rules."""
+        m = re.search(r"@media print \{(.*?)\n}", self.page, re.S)
+        self.assertIsNotNone(m, "no @media print block")
+        block = m.group(1)
+        self.assertRegex(block,
+                         r"\.sed-target-section[^{]*\{[^}]*break-inside: avoid")
+
     def test_no_horizons_feature_in_page(self):
         """The page carries no Horizons fetch feature: no button, no API
         URL, no parser name, in any letter case."""
