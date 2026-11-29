@@ -137,6 +137,71 @@ def _vega_model_mags():
                            "teff_k": model["teff_k"],
                            "logg": model["logg"]}
 
+def _red_model_fit():
+    """The fitted model's synthetic magnitudes for the red target.
+
+    An independent re-computation in Python of the page's
+    model-spectrum fit arithmetic (the same grid search and
+    least-squares scaling as _vega_model_mags, which it mirrors)
+    for the synthetic cool target the driver uses to check the
+    model's plotting in the magnitude units: J, H, and K
+    magnitudes 0.0, 0.03, 0.10, each with a 0.02 error, which fit
+    a cool model whose U-V magnitudes lie far outside the
+    target's own plotted range.
+
+    Returns
+    -------
+    mags : dict
+        Each of U, B, V, R, I, J, H, K mapped to the model
+        magnitude, formatted to three decimals.
+    n : float
+        The least-squares scaling N = (R/d)^2 of the winning model.
+    meta : dict
+        The winning model's key, family, teff_k, and logg.
+    """
+    import airmass_gui
+    grid = json.loads(
+        Path(airmass_gui.__file__).with_name("sed_model_grid.json")
+        .read_text(encoding="utf-8"))
+    order = "UBVRIJHK"
+    data = {"J": (0.0, 0.02), "H": (0.03, 0.02), "K": (0.10, 0.02)}
+
+    def _fit_one(flux):
+        nF = nM = 0.0
+        for b, (mag, err) in data.items():
+            f = FL[b] * 10 ** (-0.4 * mag)
+            m = flux[order.index(b)]
+            w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
+            nF += w * f * m
+            nM += w * m * m
+        n = nF / nM
+        chi2 = 0.0
+        for b, (mag, err) in data.items():
+            f = FL[b] * 10 ** (-0.4 * mag)
+            m = flux[order.index(b)]
+            w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
+            chi2 += w * (f - n * m) ** 2
+        return n, chi2
+
+    keys = sorted(grid["models"].keys(),
+                  key=lambda k: (int(k.split("-")[0]),
+                                 float(k.split("-")[1])))
+    best_key = None
+    best = None
+    for key in keys:
+        n, chi2 = _fit_one(grid["models"][key]["band_flux"])
+        if best is None or chi2 < best[1]:
+            best_key = key
+            best = (n, chi2)
+    n, chi2 = best
+    model = grid["models"][best_key]
+    flux = model["band_flux"]
+    mags = {b: "%.3f" % (-2.5 * math.log10(
+        n * flux[order.index(b)] / FL[b])) for b in order}
+    return mags, n, {"key": best_key, "family": model["family"],
+                     "teff_k": model["teff_k"],
+                     "logg": model["logg"]}
+
 DRIVER = r"""
 var __driverDone = false;
 var __driverError = null;
@@ -193,7 +258,11 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 sedModelAfterToggle: null, sedModelAfterRevert: null,
                 modelCurveFluxOn: 0, modelCurveFluxOff: 0,
                 noSpecNote: "", decSpecFit: null,
-                refCell: null, refCell2: null };
+                refCell: null, refCell2: null,
+                redRangePlain: null, redRangeModel: null,
+                redModelAlpha: 0, redModelDash: [],
+                redModelPts: 0, redModelPt: null,
+                redModelTooltip: null, redFirstIsObserved: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -353,6 +422,35 @@ async function __main() {
       .call($("sed-model-chk"), { type: "change" });
   __probe.sedModelAfterRevert = state.options.sedModel;
   state.options.sedUnits = "mag";
+  // ---- the fitted model in the magnitude units ----
+  var __red = { name: "Red", color: "#4d90fe",
+                fluxes: { J: { value: 0.0, err: 0.02 },
+                          H: { value: 0.03, err: 0.02 },
+                          K: { value: 0.10, err: 0.02 } } };
+  var __redModel = sedModelForObj(__red);
+  var __redBands = sedBands(__red.fluxes);
+  __probe.redRangePlain = sedPlotRange(__redBands, "mag");
+  __probe.redRangeModel = sedPlotRange(
+      __redBands, "mag",
+      [{ curve: __redModel.curve, N: __redModel.fit.N,
+         mags: sedModelMags(__redModel) }]);
+  var __redLines = state.options.sedLines;
+  state.options.sedLines = false;
+  __alphaLog.length = 0;
+  __dashLog.length = 0;
+  drawSedCanvas(__redBands, __red.color, null, __redModel);
+  state.options.sedLines = __redLines;
+  __probe.redModelAlpha = __alphaLog
+      .filter(function (v) { return v === 0.45; }).length;
+  __probe.redModelDash = __dashLog.slice();
+  var __rpts = __sc.__sedPts || [];
+  var __rmodel = __rpts.filter(function (p) { return p.model; });
+  __probe.redModelPts = __rmodel.length;
+  __probe.redModelPt = __rmodel.length
+      ? JSON.parse(JSON.stringify(__rmodel[0])) : null;
+  __probe.redModelTooltip = __probe.redModelPt
+      ? sedTooltipText(__probe.redModelPt) : null;
+  __probe.redFirstIsObserved = !(__rpts.length && __rpts[0].model);
   __probe.decSpecFit = sedModelForObj({ spec: "G2V",
                                         fluxes: state.objects[0].fluxes,
                                         plx: 130.23, plxErr: 0.36 })
@@ -912,8 +1010,8 @@ class TestSedLive(unittest.TestCase):
             info["status"])
         self.assertIn("J, H, K", info["status"])
         self.assertIn("R = ", info["status"])
-        self.assertIn("The model curve plots in the flux units.",
-                      info["status"])
+        self.assertNotIn("The model curve plots in the flux units.",
+                         info["status"])
         self.assertEqual(info["rows"], [
             "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference",
             "U|0.3597|0.03|" + mags["U"] + "|-|2002yCat.2237....0D",
@@ -1035,7 +1133,7 @@ class TestSedLive(unittest.TestCase):
         the band.
         """
         info = self._driver_result()
-        self.assertEqual(info["hoverPts"], 8)
+        self.assertEqual(info["hoverPts"], 16)
         self.assertEqual(info["hoverShown"], "block")
         fu = FL["U"] * 10 ** (-0.4 * 0.03)
         flux = ("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = "
@@ -1049,7 +1147,7 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["hoverTopDelta"], 12)
         self.assertEqual(info["hoverMissShown"], "none")
         self.assertEqual(info["hoverAfterLeave"], "none")
-        self.assertEqual(info["togetherHoverPts"], 25)
+        self.assertEqual(info["togetherHoverPts"], 49)
         self.assertEqual(
             info["togetherHoverText"],
             "Vega  U\n\u03bb = 0.360 \u00b5m\nmag = 0.03\n"
@@ -1066,7 +1164,7 @@ class TestSedLive(unittest.TestCase):
         """
         info = self._driver_result()
         fu = FL["U"] * 10 ** (-0.4 * 0.03)
-        self.assertEqual(info["fluxHoverPts"], 8)
+        self.assertEqual(info["fluxHoverPts"], 16)
         self.assertEqual(
             info["fluxHoverText"],
             "U\n\u03bb = 0.360 \u00b5m\nmag = 0.03\n"
@@ -1075,6 +1173,65 @@ class TestSedLive(unittest.TestCase):
             + "\u03bbF\u03bb (W m\u207b\u00b2) = "
             + _js_exp(fu * 0.3597) + "\n"
             + "ref = 2002yCat.2237....0D")
+
+    def test_sed_model_mag_units(self):
+        """The fitted model plots in the magnitude units, too.
+
+        With the Model fit option on, a magnitude plot carries the
+        model as faint diamonds at the target's plotted bands'
+        model magnitudes (45% opacity, joined by a dashed
+        connector the Lines option does not gate), recorded in
+        __sedPts after the observed points (each flagged model,
+        with the fit's key, family, Teff, log g, and N); the
+        magnitude axis range extends over all eight of the model's
+        synthetic magnitudes (not only the plotted bands'), so a
+        cool model's faint blue magnitudes widen the plot; and the
+        point hover lists the model's band, wavelength, model
+        magnitude, both flux values (N times the model's per-band
+        flux), and the fit it came from. The values are recomputed
+        in Python from the embedded grid, independently of the
+        page's arithmetic.
+        """
+        mags, n, meta = _red_model_fit()
+        info = self._driver_result()
+        self.assertIsNotNone(info["redModelPt"],
+                             "no model point recorded in the "
+                             "magnitude units")
+        self.assertGreater(
+            info["redRangeModel"]["gmax"],
+            info["redRangePlain"]["gmax"],
+            "the model's faint blue magnitudes do not extend the "
+            "magnitude range")
+        self.assertLessEqual(info["redRangeModel"]["gmin"],
+                             info["redRangePlain"]["gmin"])
+        self.assertEqual(info["redModelAlpha"], 1,
+                         "the model plots at 45% opacity")
+        self.assertEqual(info["redModelDash"], [2, 0],
+                         "the model connector is dashed, "
+                         "independent of the Lines option")
+        self.assertEqual(info["redModelPts"], 3,
+                         "one model point per plotted band")
+        self.assertTrue(info["redFirstIsObserved"],
+                        "the observed points precede the model's, "
+                        "so the hover prefers them")
+        pt = info["redModelPt"]
+        self.assertEqual(pt["band"], "J")
+        self.assertTrue(pt["model"])
+        self.assertEqual(pt["modelKey"], meta["key"])
+        self.assertEqual(pt["family"], meta["family"])
+        self.assertEqual(pt["teffK"], meta["teff_k"])
+        self.assertEqual(pt["logg"], meta["logg"])
+        self.assertTrue(math.isclose(pt["N"], n, rel_tol=1e-9))
+        self.assertAlmostEqual(pt["mag"], float(mags["J"]), places=3)
+        tip = info["redModelTooltip"]
+        self.assertTrue(tip.startswith("J (model)"))
+        self.assertIn("\u03bb = 1.235 \u00b5m", tip)
+        self.assertIn("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = ",
+                      tip)
+        self.assertIn("\u03bbF\u03bb (W m\u207b\u00b2) = ", tip)
+        self.assertIn("model: %s %d K (log g %.1f), N = "
+                      % (meta["family"], meta["teff_k"], meta["logg"]),
+                      tip)
 
     def test_target_select_widths(self):
         """The target dropdowns size to their longest option.
@@ -1463,11 +1620,14 @@ class TestSedLive(unittest.TestCase):
                          "section 0's model curve is gone")
         self.assertTrue(info["sepModelOpt0Revert"])
         self.assertFalse(info["sepLinesOpt0"])
-        self.assertEqual(info["sepLinesOff"], 0,
-                         "no dashed connector with the option off")
+        self.assertEqual(info["sepLinesOff"], 2,
+                         "only the model's dashed connector, the "
+                         "observed one off")
         self.assertTrue(info["sepLinesOpt0Revert"])
-        self.assertEqual(info["sepLinesOn"], 2,
-                         "setLineDash on/off pair when the option is on")
+        self.assertEqual(info["sepLinesOn"], 4,
+                         "the model's and the observed connector's "
+                         "setLineDash on/off pairs when the option "
+                         "is on")
 
     def test_sed_separate_edge_drag(self):
         """Dragging a section's strip sets that section's height.

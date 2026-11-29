@@ -94,7 +94,7 @@ least-squares fit over the U-K bands with stated errors to the
 minimum-chi^2 model of the embedded grid; the SVO grid, 2300–10000 K
 at log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0,
 Allard & Homeier 2012, 2012RSPTA.370.2765A, embedded in the page),
-drawn as a faint solid curve in the flux units, with chi^2/dof, the
+drawn faint under the points in the panel's units (faint diamonds at the plotted bands' model magnitudes, joined by a dashed connector, in magnitudes; the scaled curve in the flux units), with chi^2/dof, the
 derived radius R = d*sqrt(N), and the distance in the status line
 and the target details where the record states a parallax; a target
 whose photometry gives no usable fit (fewer than two U-K magnitudes

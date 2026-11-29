@@ -458,9 +458,9 @@ if dukpy is not None:
         def test_model_status_text(self):
             """The status line names the model, fit, and radius.
 
-            In the magnitude units it appends the note that the
-            model curve plots in the flux units; in the flux units it
-            does not.
+            The line is identical in every plot unit; a second
+            argument (the plot unit) is accepted and ignored, so
+            older two-argument calls keep working.
             """
             fit = json.loads(self._js(
                 "JSON.stringify((function () {"
@@ -469,12 +469,18 @@ if dukpy is not None:
                 " obj.plx, obj.plxErr);"
                 "})())" % json.dumps(self.fixture)))
             fit_json = json.dumps(fit)
+            status_one = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " return sedModelStatusText(%s); })())"
+                % fit_json))
             status_mag = json.loads(self._js(
-                "JSON.stringify(sedModelStatusText(JSON.parse(%s),"
-                " 'mag'))" % json.dumps(fit_json)))
+                "JSON.stringify((function () {"
+                " return sedModelStatusText(%s, 'mag'); })())"
+                % fit_json))
             status_flux = json.loads(self._js(
-                "JSON.stringify(sedModelStatusText(JSON.parse(%s),"
-                " 'flux'))" % json.dumps(fit_json)))
+                "JSON.stringify((function () {"
+                " return sedModelStatusText(%s, 'flux'); })())"
+                % fit_json))
             d_pc = 1000.0 / 130.23
             grid = json.loads(GRID_PATH.read_text(encoding="utf-8"))
             band_flux = dict(zip("UBVRIJHK",
@@ -495,8 +501,8 @@ if dukpy is not None:
                     "(d = %.2f \u00b1 %.2f pc)") % (
                         chi2_py / 2.0, _js_exp(n_py),
                         r_sun, sigma_r, d_pc, d_pc * 0.36 / 130.23)
-            self.assertEqual(status_mag, core +
-                             " The model curve plots in the flux units.")
+            self.assertEqual(status_one, core)
+            self.assertEqual(status_mag, core)
             self.assertEqual(status_flux, core)
 
         def test_fit_unavailable(self):
@@ -627,10 +633,10 @@ if dukpy is not None:
             """The status line carries the (Teff, log g fitted)
             prefix and the fitted log g.
 
-            The Vega fixture's photometry: in the flux units the
-            status starts with the fitted prefix and carries no
-            flux-units note; in the magnitude units it appends the
-            note.
+            The Vega fixture's photometry: the status starts with
+            the fitted prefix in the flux units as in the magnitude
+            units, and the two are identical (no flux-units note in
+            either).
             """
             fit = json.loads(self._js(
                 "JSON.stringify((function () {"
@@ -653,8 +659,23 @@ if dukpy is not None:
             self.assertTrue(status_mag.startswith(
                 "Model spectrum (Teff, log g fitted): "
                 "BT-NextGen 10000 K (log g 5.0"))
-            self.assertTrue(status_mag.endswith(
-                " The model curve plots in the flux units."))
+            self.assertEqual(status_mag, status_flux,
+                             "the status line differs by plot unit")
+
+        def test_sed_model_band_flux(self):
+            """sedModelBandFlux gives the model's per-band flux.
+
+            A U-K band's entry of the grid model's band_flux (W
+            m^-2 um^-1 per unit stellar surface area); a band
+            outside U-K gives null.
+            """
+            grid = json.loads(GRID_PATH.read_text(encoding="utf-8"))
+            val = self._js("sedModelBandFlux('10000-5.0', 'J')")
+            self.assertTrue(math.isclose(
+                val, grid["models"]["10000-5.0"]["band_flux"][5],
+                rel_tol=1e-12))
+            self.assertIsNone(
+                self._js("sedModelBandFlux('10000-5.0', \"u'\")"))
 
         def test_model_detail_rows_fluxes_only(self):
             """The detail rows for photometry without a stated type."""
