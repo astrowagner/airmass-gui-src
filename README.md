@@ -88,8 +88,8 @@ flux densities for the Vega-calibrated bands U, B, V, R, I, J, H, K
 axis; the other bands stay in the table and the CSV), with the axis
 ranges giving the plotted data 20% headroom on each side, connected
 by dashed lines when the panel's Lines checkbox is on (default),
-and, for a target whose record states a spectral type and the
-panel's Model fit checkbox is on (default), the fitted
+and, for a target whose record states a usable spectral type and
+the panel's Model fit checkbox is on (default), the fitted
 BT-Settl / BT-NextGen model spectrum (the one scaling N = (R/d)^2
 least-squares fit to the model at the class's mean temperature, over
 the U-K bands with stated errors; the SVO grid, log g 4.5, [Fe/H]
@@ -97,8 +97,11 @@ the U-K bands with stated errors; the SVO grid, log g 4.5, [Fe/H]
 embedded in the page) drawn as a faint solid curve in the flux
 units, with chi^2/dof, the derived radius R = d*sqrt(N), and the
 distance in the status line and the target details where the record
-states a parallax, with a one-line status note where the record
-states no spectral type or gives no usable fit,
+states a parallax; without a usable type the panel grid-searches
+all 46 models for the minimum-chi^2 model instead, and a target
+whose photometry gives no usable fit (fewer than two U-K magnitudes
+with stated errors, or a stated mean temperature outside
+2300–10000 K) carries the fit's one-line status note,
 with a table below the plot and a CSV download; its Target dropdown
 picks one target or an All targets choice, together (every target on
 the one chart in its own color with a legend, a connector per

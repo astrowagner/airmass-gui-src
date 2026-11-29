@@ -520,7 +520,9 @@ if dukpy is not None:
                 "JSON.stringify(sedModelFit('XYZ', %s, 100, 5))"
                 % bands_err))
             self.assertFalse(fit["ok"])
-            self.assertEqual(fit["text"], "No usable spectral type.")
+            self.assertEqual(fit["text"],
+                             "Only one U\u2013K magnitude with a stated "
+                             "error; need at least two for a fit.")
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit('O5', %s, 100, 5))"
                 % bands_err))
@@ -546,6 +548,168 @@ if dukpy is not None:
                 "sedModelCurve({})"))
             self.assertIsNone(self._js(
                 "sedModelCurve({ spec: 'A0V' })"))
+
+        def test_grid_fit_no_spec(self):
+            """Without a stated type the fit grid-searches the models.
+
+            The Vega fixture's photometry (J, H, K with stated
+            errors) fitted with a null spectral type must pick the
+            10000 K model (gridFit true) and reproduce the
+            spec-fixed fit's scaling, chi^2, and radius; the
+            spec-fixed fit carries gridFit false.
+            """
+            fit = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " var obj = simbadParseRecord(%s);"
+                " var bands = sedBands(obj.fluxes);"
+                " return {"
+                "   grid: sedModelFit(null, bands, obj.plx, obj.plxErr),"
+                "   spec: sedModelFit('A0V', bands, obj.plx, obj.plxErr)"
+                "};"
+                "})())" % json.dumps(self.fixture)))
+            self.assertTrue(fit["grid"]["ok"])
+            self.assertEqual(fit["grid"]["key"], "10000")
+            self.assertEqual(fit["grid"]["family"], "BT-NextGen")
+            self.assertTrue(fit["grid"]["gridFit"])
+            self.assertEqual(fit["grid"]["bandsUsed"], ["J", "H", "K"])
+            self.assertEqual(fit["grid"]["dof"], 2)
+            for name in ("N", "sigmaN", "chi2", "rSun", "sigmaRSun"):
+                self.assertAlmostEqual(fit["grid"][name],
+                                       fit["spec"][name],
+                                       delta=abs(fit["spec"][name]) * 1e-9,
+                                       msg=name)
+            self.assertFalse(fit["spec"]["gridFit"])
+
+        def test_grid_fit_synthetic_two_band(self):
+            """A no-type fit from noiseless data lands on its model.
+
+            J and H magnitudes generated from the 5000 K model's
+            band fluxes at a known scaling N with 0.03 mag errors:
+            the grid search must pick the 5000 K model, report dof
+            1, and recover N (no parallax, so no radius fields).
+            """
+            fit = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " var N = 1e-16;"
+                " var m = SED_MODEL_GRID.models['5000'].band_flux;"
+                " var bands = [5, 6].map(function (i) {"
+                "   var b = 'UBVRIJHK'.charAt(i);"
+                "   return { band: b, um: SED_MODEL_GRID"
+                ".teff_pivots_um[i],"
+                "     mag: -2.5 * Math.log10(N * m[i] / sedFluxZeroUm(b)),"
+                "     err: 0.03, ref: null };"
+                " });"
+                " return sedModelFit(null, bands, null, null);"
+                "})())"))
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["key"], "5000")
+            self.assertTrue(fit["gridFit"])
+            self.assertEqual(fit["bandsUsed"], ["J", "H"])
+            self.assertEqual(fit["dof"], 1)
+            self.assertAlmostEqual(fit["N"], 1e-16, delta=1e-16 * 1e-9)
+            self.assertNotIn("dPc", fit)
+            self.assertNotIn("rSun", fit)
+
+        def test_grid_fit_unavailable_texts(self):
+            """The no-type texts when the photometry cannot fit."""
+            bands_one = json.dumps([
+                {"band": b, "um": PIVOTS[b], "mag": 0.0,
+                 "err": (0.02 if b == "J" else None), "ref": None}
+                for b in "UBVRIJHK"
+            ])
+            bands_none = json.dumps([
+                {"band": b, "um": PIVOTS[b], "mag": 0.0,
+                 "err": None, "ref": None}
+                for b in "UBVRIJHK"
+            ])
+            fit = json.loads(self._js(
+                "JSON.stringify(sedModelFit(null, %s, 100, 5))"
+                % bands_one))
+            self.assertFalse(fit["ok"])
+            self.assertEqual(fit["text"],
+                             "Only one U\u2013K magnitude with a stated "
+                             "error; need at least two for a fit.")
+            fit = json.loads(self._js(
+                "JSON.stringify(sedModelFit(null, %s, 100, 5))"
+                % bands_none))
+            self.assertFalse(fit["ok"])
+            self.assertEqual(fit["text"],
+                             "No photometry with stated errors in "
+                             "U\u2013K; no fit.")
+
+        def test_grid_fit_status_prefix(self):
+            """The fitted-Teff status line carries (Teff fitted).
+
+            The Vega fixture's photometry with a null type: in the
+            flux units the status starts with the fitted prefix and
+            carries no flux-units note; in the magnitude units it
+            appends the note.
+            """
+            fit = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " var obj = simbadParseRecord(%s);"
+                " return sedModelFit(null, sedBands(obj.fluxes),"
+                " obj.plx, obj.plxErr);"
+                "})())" % json.dumps(self.fixture)))
+            fit_json = json.dumps(fit)
+            status_flux = json.loads(self._js(
+                "JSON.stringify(sedModelStatusText(%s, 'flux'))"
+                % fit_json))
+            status_mag = json.loads(self._js(
+                "JSON.stringify(sedModelStatusText(%s, 'mag'))"
+                % fit_json))
+            self.assertTrue(status_flux.startswith(
+                "Model spectrum (Teff fitted): BT-NextGen 10000 K"))
+            self.assertNotIn("The model curve plots in the flux "
+                             "units.", status_flux)
+            self.assertTrue(status_mag.startswith(
+                "Model spectrum (Teff fitted): BT-NextGen 10000 K"))
+            self.assertTrue(status_mag.endswith(
+                " The model curve plots in the flux units."))
+
+        def test_model_detail_rows_fluxes_only(self):
+            """The detail rows for photometry without a stated type."""
+            rows = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " var obj = simbadParseRecord(%s);"
+                " obj.spec = null;"
+                " return sedModelDetailRows(obj);"
+                "})())" % json.dumps(self.fixture)))
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(rows[0][0], "Model")
+            self.assertEqual(rows[0][1],
+                             "BT-NextGen 10000 K (log g 4.5, [Fe/H] 0.0)")
+            self.assertEqual(rows[1][0], "Fit")
+            self.assertTrue(rows[1][1].endswith("over J, H, K"))
+            self.assertEqual(rows[2][0], "Radius (model)")
+            self.assertTrue(rows[2][1].endswith(" pc)"))
+            rows = json.loads(self._js(
+                "JSON.stringify(sedModelDetailRows("
+                "{ fluxes: { V: { value: 0.03, err: 0.02 } } }))"))
+            self.assertEqual(rows,
+                             [["Model",
+                               "Only one U\u2013K magnitude with a "
+                               "stated error; need at least two for "
+                               "a fit."]])
+
+        def test_model_for_obj_fluxes_only(self):
+            """A photometric target without a type still carries a curve.
+
+            The Vega fixture's photometry with a null type fits the
+            10000 K model (gridFit true, the 41-point curve); an
+            empty target gives null.
+            """
+            m = json.loads(self._js(
+                "JSON.stringify((function () {"
+                " var obj = simbadParseRecord(%s);"
+                " obj.spec = null;"
+                " return sedModelForObj(obj);"
+                "})())" % json.dumps(self.fixture)))
+            self.assertIsNotNone(m)
+            self.assertEqual(m["fit"]["key"], "10000")
+            self.assertTrue(m["fit"]["gridFit"])
+            self.assertEqual(len(m["curve"]), 41)
+            self.assertIsNone(self._js("sedModelForObj({})"))
 
         def test_model_detail_rows(self):
             """The detail-table rows after the SpT row, per case."""
