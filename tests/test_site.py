@@ -213,6 +213,19 @@ class SitePageTests(unittest.TestCase):
         self.assertIn(".wrap { width: 95%; margin: 0 auto;", self.page)
         self.assertNotIn("max-width: 1400px", self.page)
 
+    def test_print_keeps_chart_whole(self):
+        """The print rules flatten the layout grid and the chart column to
+        plain block boxes, so the break-inside: avoid on .chart-box is
+        honored and a chart that does not fit in the remaining space
+        moves whole to the top of the next page."""
+        m = re.search(r"@media print \{(.*?)\n}", self.page, re.S)
+        self.assertIsNotNone(m, "no @media print block")
+        block = m.group(1)
+        self.assertIn(".layout { display: block; }", block)
+        self.assertIn(".chart-col { display: block; }", block)
+        self.assertRegex(block,
+                         r"\.chart-box[^{]*\{[^}]*break-inside: avoid")
+
     def test_no_horizons_feature_in_page(self):
         """The page carries no Horizons fetch feature: no button, no API
         URL, no parser name, in any letter case."""
