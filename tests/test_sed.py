@@ -76,7 +76,8 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 hoverTopDelta: null, hoverMissShown: "",
                 hoverAfterLeave: "",
                 togetherHoverPts: 0, togetherHoverText: null,
-                fluxHoverPts: 0, fluxHoverText: null };
+                fluxHoverPts: 0, fluxHoverText: null,
+                selWidths: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -513,6 +514,18 @@ async function __main() {
     }
     state.options.sedTarget = "0";
     updateSedPanel();
+
+    // ---- target select widths: windows, calendar, finding, sed ----
+    refreshTargetSelect($("windows-target"), "0");
+    refreshTargetSelect($("calendar-target"), "0");
+    refreshFindingTargets();
+    refreshSedTargets();
+    __probe.selWidths = {
+      windows: $("windows-target").style.width || null,
+      calendar: $("calendar-target").style.width || null,
+      finding: $("finding-target").style.width || null,
+      sed: $("sed-target").style.width || null
+    };
   }
 }
 
@@ -714,6 +727,21 @@ class TestSedLive(unittest.TestCase):
             "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = %.3e\n"
             "\u03bbF\u03bb (W m\u207b\u00b2) = %.3e"
             % (f6, f6 * 0.606))
+
+    def test_target_select_widths(self):
+        """The target dropdowns size to their longest option.
+
+        The finding-chart, observing-windows, and annual-calendar
+        target dropdowns and the SED target dropdown (whose options
+        include the All targets (separate) and All targets
+        (together) labels) all get an explicit width from the
+        longest option text, so long target names and the All
+        targets labels are not cut off.
+        """
+        widths = self._driver_result()["selWidths"]
+        self.assertIsNotNone(widths)
+        for key in ("windows", "calendar", "finding", "sed"):
+            self.assertEqual(widths[key], "248px")
 
     def test_sed_reference_column(self):
         """The table lists each band's reference; the tooltip shows it.

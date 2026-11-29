@@ -5247,7 +5247,8 @@ var sedSeparateSections = [];  // per-target sections in the All targets (separa
  * its own chart and table) and "together" (all on one chart). The
  * current selection is kept when it still points at a target or is
  * one of the All targets choices, otherwise the dropdown shows the
- * first target.
+ * first target. The dropdown is sized to fit its longest option via
+ * fitSelectToOptions.
  */
 function refreshSedTargets() {
   var sel = $("sed-target");
@@ -5270,6 +5271,7 @@ function refreshSedTargets() {
   sel.value = (cur === "separate" || cur === "together" ||
                (isFinite(keep) && keep >= 0 &&
                 keep < state.objects.length)) ? cur : "0";
+  fitSelectToOptions(sel);
 }
 
 /**
@@ -8347,6 +8349,33 @@ function drawFindingImageOverlay(slot) {
   ctx.moveTo(x, y + 9); ctx.lineTo(x, y + 15);
   ctx.stroke();
 }
+/**
+ * Size a target dropdown to its longest option.
+ *
+ * Measures each option's text in a hidden span at the dropdown's
+ * font size and sets the select's width to the widest measurement
+ * plus 48 px, which covers the select's padding, its drop-down
+ * arrow, and a little slack. Long target names and the SED
+ * dropdown's All targets (separate) and All targets (together)
+ * labels then show in full instead of being cut off.
+ *
+ * @param {Object} sel - The <select> to size (any of the panel
+ *     target dropdowns).
+ * @returns {void} Sets sel's width style.
+ */
+function fitSelectToOptions(sel) {
+  var probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;visibility:hidden;" +
+    "white-space:pre;font-size:0.83rem;";
+  document.body.appendChild(probe);
+  var max = 0;
+  for (var i = 0; i < sel.children.length; i++) {
+    probe.textContent = sel.children[i].textContent;
+    if (probe.offsetWidth > max) max = probe.offsetWidth;
+  }
+  document.body.removeChild(probe);
+  sel.style.width = (Math.ceil(max) + 48) + "px";
+}
 
 /**
  * Rebuild a panel's target combobox.
@@ -8356,13 +8385,15 @@ function drawFindingImageOverlay(slot) {
  * all), read by the finding chart, the observing-windows panel, and
  * the annual calendar as every target. The previous choice is kept
  * when it is still a valid index or all; otherwise the first target
- * is selected (with no target, no option matches the value).
+ * is selected (with no target, no option matches the value). The
+ * dropdown is sized to fit its longest option via
+ * fitSelectToOptions.
  *
  * @param {Object} sel - The <select> to rebuild (#finding-target,
  *     #windows-target, or #calendar-target).
  * @param {string} current - The choice to keep when still valid: a
  *     target index as a string, or "all".
- * @returns {void} Sets sel's options and value.
+ * @returns {void} Sets sel's options, value, and width.
  */
 function refreshTargetSelect(sel, current) {
   sel.innerHTML = "";
@@ -8384,6 +8415,7 @@ function refreshTargetSelect(sel, current) {
     sel.value = (isFinite(keep) && keep >= 0 && keep < state.objects.length)
                ? String(keep) : "0";
   }
+  fitSelectToOptions(sel);
 }
 
 /**
