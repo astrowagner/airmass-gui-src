@@ -49,7 +49,7 @@ CORE_BEGIN = "/*JS-CORE-BEGIN*/"
 CORE_END = "/*JS-CORE-END*/"
 
 CORE_FUNCTIONS = [
-    "wrap360", "d2r", "r2d", "jdFromUtcMs", "gmstMeeus", "lstDeg", "altitude",
+    "wrap360", "d2r", "r2d", "jdFromUtcMs", "gmstMeeus", "lstDeg", "lstTimeTicks", "altitude",
     "horizonCoords", "parallacticAngle", "parallacticAngleRate", "precessIcrsToTete", "kastyAir", "airmass", "horizonX", "altFromAirmass",
     "sunRaDec", "sunAltitude", "classifySunAlt", "sunShading", "parseRa",
     "parseDec", "simbadParseRecord", "parallaxDistance", "formatDistance", "pmText",
@@ -1088,6 +1088,139 @@ class UsableBandsToggleTests(unittest.TestCase):
         self.interp.evaljs("state.options.bands = false;")
         self.assertEqual(bands(), [],
                          "bands are still drawn with options.bands = false")
+
+
+class LstAxisTests(unittest.TestCase):
+    """The LST axis option relabels the chart's bottom time axis.
+
+    With state.options.lstAxis set, the bottom axis ticks fall on
+    round local sidereal time hours instead of local clock times; the
+    top axis keeps showing the same ticks in UTC. The default is off,
+    so the axis reads local time.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.loads(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps(om_body))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, days=1.0):
+        """Load a one-target Vega state at the LBT preset."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3", dec: "38:47:01.5"}],'
+            " options: { windows: false, bands: false, dusk: false,"
+            " calendar: false },"
+            " time_range: { start: '2026-11-25T00:00', days: " + str(days)
+            + " } });")
+        self.interp.evaljs(code)
+
+    def _lst_at_ms(self, ms, lon_deg):
+        """astropy's mean sidereal time in degrees at the given UTC ms."""
+        t = Time(ms / 86400000 + 2440587.5, format="jd")
+        return t.sidereal_time("mean", longitude=lon_deg * u.deg).deg
+
+    def test_page_has_lst_axis_checkbox(self):
+        """The Display panel has the LST axis checkbox and its handler."""
+        self.assertIn('id="lst-axis-chk"', self.page)
+        self.assertIn(
+            '$("lst-axis-chk").addEventListener("change"', self.page)
+        self.assertIn("state.options.lstAxis = this.checked", self.page)
+
+    def test_normalize_state_defaults(self):
+        """lstAxis defaults to false and a saved true survives."""
+        base = ("normalizeState({ observatory: { name: 'X', lat: 1, lon: 2,"
+                ' elevation_m: 0, timezone: \'UTC\' },'
+                ' objects: [{name: "Vega", ra: "18:36:56.3",'
+                ' dec: "38:47:01.5"}],'
+                " options: " + "{}" + ", time_range: { start:"
+                " '2026-11-25T00:00', days: 1 } }).options.lstAxis")
+        self.assertFalse(self.interp.evaljs(base))
+        self.assertTrue(self.interp.evaljs(
+            base.replace("options: {},", "options: { lstAxis: true },")))
+
+    def test_lst_ticks_match_astropy(self):
+        """One-day ticks sit on their LST hour within 0.02 h of astropy."""
+        self._set_state()
+        ticks = json.loads(self.interp.evaljs(
+            "JSON.stringify(lstTimeTicks(startUtcMs(), endUtcMs(),"
+            " state.observatory.lon))"))
+        self.assertGreaterEqual(len(ticks), 5)
+        self.assertLessEqual(len(ticks), 8)
+        lon = LBT.lon
+        for i, tk in enumerate(ticks):
+            if i:
+                self.assertGreater(tk["ms"], ticks[i - 1]["ms"])
+            expected = tk["h"] * 15
+            diff = abs((self._lst_at_ms(tk["ms"], lon) - expected + 180)
+                       % 360 - 180)
+            self.assertLess(diff, 0.3)
+
+    def test_lst_ticks_long_view_thinned(self):
+        """A 365-day view keeps at most 12 ticks, all at 0 h LST."""
+        self._set_state(365.0)
+        ticks = json.loads(self.interp.evaljs(
+            "JSON.stringify(lstTimeTicks(startUtcMs(), endUtcMs(),"
+            " state.observatory.lon))"))
+        self.assertGreaterEqual(len(ticks), 1)
+        self.assertLessEqual(len(ticks), 12)
+        lon = LBT.lon
+        for i, tk in enumerate(ticks):
+            self.assertEqual(tk["h"], 0)
+            if i:
+                self.assertGreater(tk["ms"], ticks[i - 1]["ms"])
+            diff = abs((self._lst_at_ms(tk["ms"], lon) + 180) % 360 - 180)
+            self.assertLess(diff, 0.3)
+
+    def test_lst_axis_labels_drawn(self):
+        """On, the bottom labels are LST hours; off, local time."""
+        self._set_state()
+        self.interp.evaljs(
+            "__ctx.__texts = []; var __origFillText = __ctx.fillText;"
+            " __ctx.fillText = function (s, x, y) {"
+            "   __ctx.__texts.push(String(s));"
+            "   __origFillText.apply(__ctx, arguments); }; 0")
+        self.interp.evaljs("state.options.lstAxis = true; draw(); 0")
+        texts = json.loads(self.interp.evaljs("JSON.stringify(__ctx.__texts)"))
+        self.assertTrue(any(re.fullmatch(r"\d+h", t) for t in texts))
+        self.assertIn("Local sidereal time (LST)", texts)
+        self.interp.evaljs(
+            "__ctx.__texts = []; state.options.lstAxis = false; draw(); 0")
+        texts = json.loads(self.interp.evaljs("JSON.stringify(__ctx.__texts)"))
+        self.assertEqual([t for t in texts
+                          if re.fullmatch(r"\d+(?:\.\d+)?h", t)], [])
+        self.assertIn("Local time (America/Phoenix)", texts)
 
 
 class AstroGridCacheTests(unittest.TestCase):

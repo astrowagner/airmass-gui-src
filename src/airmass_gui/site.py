@@ -466,6 +466,7 @@ footer li { margin-bottom: 0.2rem; }
       <option value="altitude">Altitude</option>
       <option value="azimuth">Azimuth</option>
     </select></label>
+    <label class="field"><span>LST axis</span><input id="lst-axis-chk" type="checkbox" title="Label the bottom time axis in local sidereal time (LST) instead of local time"></label>
     <label class="field"><span>Moon</span><input id="moon-chk" type="checkbox"></label>
     <label class="field"><span>Civil twilight</span><input id="civil-chk" type="checkbox"></label>
     <label class="field"><span>Nautical twilight</span><input id="nautical-chk" type="checkbox"></label>
@@ -612,10 +613,12 @@ footer li { margin-bottom: 0.2rem; }
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
 <li><b>Time range</b>: the start date in local time and the number of days shown; the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
-<li><b>Display</b>: curve mode (airmass, altitude, or azimuth); Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
+<li><b>Display</b>: curve mode (airmass, altitude, or azimuth); the LST axis option
+relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it.</li>
-<li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
+<li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time (or LST with the LST axis option), top UTC.
+Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
 <li><b>Notes</b>: free text saved with the workspace state (the browser's storage, the shared link, and the exported JSON) and printed in PDFs; the Text button downloads it as a notes.txt file.</li>
@@ -638,7 +641,8 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Airmass: Kasten &amp; Young (1989), normalized so X(90&deg;) = 1; the airmass and altitude curves are hidden below the horizon, and in airmass mode the dotted line marks X = 2.</li>
 <li>Twilight shading marks day / civil / nautical / astro / night.</li>
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
-<li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local, the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
+<li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local (or local sidereal time with the
+LST axis option), the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
 <li>Header: the title bar stays pinned at the top of the page while you scroll (position: sticky with the page's background behind it); its Top button smooth-scrolls the page back to the very top; in the PDF export the header prints in place.</li>
 <li>Initial workspace (site/default_workspace.json) generated by airmass-gui on __GENERATED__; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
@@ -753,6 +757,46 @@ function gmstMeeus(jd) {
  * @returns {number} LST in degrees, [0, 360).
  */
 function lstDeg(jd, lonDeg) { return wrap360(gmstMeeus(jd) + lonDeg); }
+
+/**
+ * Round local-sidereal-time ticks for the bottom time axis.
+ *
+ * Ticks fall on LST hours that are multiples of the smallest step
+ * of the ladder 0.5, 1, 2, 4, 6, 12, 24 h keeping the tick count
+ * to 12 or fewer; when even 24 h would leave more, every m-th
+ * 0 h tick is kept (a 365-day view keeps one in 31).
+ *
+ * @param {number} v0 - View start, UTC epoch milliseconds.
+ * @param {number} v1 - View end, UTC epoch milliseconds.
+ * @param {number} lonDeg - Geodetic longitude, degrees, positive east.
+ * @returns {Array.<Object>} Ticks as {ms, h}; ms is the UTC epoch
+ *     milliseconds of the tick and h the LST hour, 0-24, at which
+ *     it sits, sorted by ms.
+ */
+function lstTimeTicks(v0, v1, lonDeg) {
+  var sidDayMs = 86164090.5;
+  var spanH = (v1 - v0) / 3600000 * 1.00273790935;
+  var ladder = [0.5, 1, 2, 4, 6, 12, 24];
+  var stepH = 24;
+  for (var i = 0; i < ladder.length; i++) {
+    if (spanH / ladder[i] <= 12) { stepH = ladder[i]; break; }
+  }
+  var skip = stepH === 24 ? Math.max(1, Math.ceil(spanH / (24 * 12))) : 1;
+  var l0 = lstDeg(jdFromUtcMs(v0), lonDeg);
+  var ticks = [];
+  for (var k = 0; k * stepH < 24; k++) {
+    var delta = wrap360(k * stepH * 15 - l0);
+    var t = v0 + delta / 360 * sidDayMs;
+    var count = 0;
+    while (t <= v1) {
+      if (count % skip === 0) ticks.push({ ms: t, h: k * stepH });
+      t += sidDayMs;
+      count++;
+    }
+  }
+  ticks.sort(function (a, b) { return a.ms - b.ms; });
+  return ticks;
+}
 
 /**
  * Geometric altitude of an equatorial source.
@@ -2980,6 +3024,7 @@ function normalizeState(s) {
     weather: false,
     wxReport: false,
     curve: "airmass",
+    lstAxis: false,
     extraInfo: false,
     finding: false,
     sed: false,
@@ -3004,6 +3049,7 @@ function normalizeState(s) {
   opts.sedLines = opts.sedLines === true;
   opts.sedModel = opts.sedModel === true;
   opts.notes = opts.notes === true;
+  opts.lstAxis = opts.lstAxis === true;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
     opts.sedUnits = "mag";
   s.options = opts;
@@ -3394,6 +3440,7 @@ function syncAllControls() {
   $("bands-chk").checked = !!state.options.bands;
   $("threshold").value = state.options.threshold;
   $("curve-sel").value = state.options.curve;
+  $("lst-axis-chk").checked = !!state.options.lstAxis;
   $("moon-chk").checked = !!state.options.moon;
   $("civil-chk").checked = !!state.options.civil;
   $("nautical-chk").checked = !!state.options.nautical;
@@ -7057,8 +7104,9 @@ function gridMoonRiseSet(d0, d1) {
  * per-target usable-window bands with transit ticks, and a red now marker
  * (a vertical line with a filled circle at the top of the plot, shown when
  * the current time lies in the view window). The bottom time axis is
- * labeled in the observatory's time zone; the top axis shows the same
- * ticks in UTC.
+ * labeled in the observatory's time zone, or in local sidereal time
+ * (round sidereal hours) when state.options.lstAxis is set; the top
+ * axis shows the same ticks in UTC either way.
  *
  * The target curves, the Moon curve, and the usable-window bands are
  * read from the shared astronomy grid (ensureAstroGrid) when the
@@ -7134,6 +7182,7 @@ function draw(fast) {
   var gk1 = Math.min(grid.n - 1, Math.ceil((v1 - grid.t[0]) / grid.stepMs));
   var curve = state.options.curve;
   var yMax = curve === "azimuth" ? 360 : 90;
+  var lstMode = state.options.lstAxis;
   lastCurve = curve;
   function X(ms) { return plot.x + ((ms - v0) / (v1 - v0)) * plot.w; }
   /** Map a curve value (altitude for the airmass and altitude curves, azimuth for the azimuth curve) to pixel y. */
@@ -7241,7 +7290,8 @@ function draw(fast) {
     }
   }
 
-  var ticks = timeTicks(v0, v1, tz);
+  var ticks = lstMode ? lstTimeTicks(v0, v1, obs.lon)
+    : timeTicks(v0, v1, tz);
 
   // grid
   ctx.strokeStyle = "rgba(69, 71, 90, 0.6)";
@@ -7277,7 +7327,7 @@ function draw(fast) {
     ctx.beginPath(); ctx.moveTo(plot.x, gy); ctx.lineTo(plot.x + plot.w, gy); ctx.stroke();
   }
   for (var gi2 = 0; gi2 < ticks.length; gi2++) {
-    var gx = X(ticks[gi2]);
+    var gx = X(lstMode ? ticks[gi2].ms : ticks[gi2]);
     ctx.beginPath(); ctx.moveTo(gx, plot.y); ctx.lineTo(gx, plot.y + plot.h); ctx.stroke();
   }
 
@@ -7545,15 +7595,16 @@ function draw(fast) {
   var topLabels = [];
   ctx.textAlign = "center";
   for (var ti = 0; ti < ticks.length; ti++) {
-    var tx = X(ticks[ti]);
+    var tickMs = lstMode ? ticks[ti].ms : ticks[ti];
+    var tx = X(tickMs);
     ctx.beginPath(); ctx.moveTo(tx, plot.y + plot.h); ctx.lineTo(tx, plot.y + plot.h + 4); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(tx, plot.y); ctx.lineTo(tx, plot.y - 4); ctx.stroke();
-    var label = fmt.format(new Date(ticks[ti]));
+    var label = lstMode ? ticks[ti].h + "h" : fmt.format(new Date(tickMs));
     var tw = ctx.measureText(label).width;
     if (tx - tw / 2 >= lastRight + 4) {
       ctx.fillText(label, tx, plot.y + plot.h + 17);
       lastRight = tx + tw / 2;
-      topLabels.push([tx, fmtUtc.format(new Date(ticks[ti]))]);
+      topLabels.push([tx, fmtUtc.format(new Date(tickMs))]);
     }
   }
   for (var tl = 0; tl < topLabels.length; tl++)
@@ -7606,7 +7657,9 @@ function draw(fast) {
 
   // axis labels
   ctx.textAlign = "center";
-  ctx.fillText("Local time (" + (obs.timezone || "UTC") + ")", plot.x + plot.w / 2, h - 8);
+  ctx.fillText(lstMode ? "Local sidereal time (LST)"
+    : "Local time (" + (obs.timezone || "UTC") + ")",
+    plot.x + plot.w / 2, h - 8);
   var leftAxis = curve === "azimuth" ? "Azimuth" : curve === "altitude" ? "Altitude" : "Airmass X";
   var rightAxis = curve === "altitude" ? "Airmass X" : "Altitude";
   ctx.save();
@@ -8977,6 +9030,11 @@ $("extra-chk").addEventListener("change", function () {
 });
 $("curve-sel").addEventListener("change", function () {
   state.options.curve = this.value;
+  saveState();
+  scheduleRedraw();
+});
+$("lst-axis-chk").addEventListener("change", function () {
+  state.options.lstAxis = this.checked;
   saveState();
   scheduleRedraw();
 });

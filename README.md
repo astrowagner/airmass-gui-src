@@ -81,7 +81,9 @@ coordinates/time zone), the start time and duration, and the target list,
 pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
-their headers, with the chart re-rendering live. The Notes panel is
+their headers, with the chart re-rendering live. The LST axis option in the
+Display panel relabels the chart's bottom time axis in local
+sidereal time; the top axis keeps showing UTC. The Notes panel is
 free text saved with the workspace state (the browser's storage, the
 shared link, and the exported JSON), printed in PDFs, and downloadable
 as notes.txt from its Text button. The Notes checkbox in the Display panel shows or hides it
