@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover
 from astropy import constants as const
 from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
-from test_weather_live import STUBS
+from test_weather_live import STUBS, sed_grid_stub_body
 
 VEGA_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "simbad_vega.txt"
 
@@ -586,6 +586,8 @@ async function __main() {
   __probe.csv = sedCsv(state.objects[0], 0, sedModelForObj(state.objects[0]));
   __blobs.length = 0;
   $("sed-csv-btn").click();
+  for (var sp2 = 0; sp2 < 20 && __blobs.length === 0; sp2++)
+    await Promise.resolve();
   __probe.blob = __blobs.length
       ? { type: __blobs[0].type, text: __blobs[0].text } : null;
 
@@ -597,6 +599,7 @@ async function __main() {
   });
   state.options.sedTarget = "1";
   updateSedPanel();
+  for (var sp1 = 0; sp1 < 20; sp1++) await Promise.resolve();
   __probe.rows2 = __rowTexts();
   __probe.refCell2 = __lastRefCell();
   __probe.simbad2 = __simbadCount();
@@ -683,6 +686,7 @@ async function __main() {
   __g2dLog.length = 0;
   applyTheme("red");
   updateSedPanel();
+  for (var sp3 = 0; sp3 < 20; sp3++) await Promise.resolve();
   var firstFill = null, sawFg = false, sawRect = false;
   __g2dLog.forEach(function (e) {
     if (e[0] === "fillStyle") {
@@ -864,6 +868,8 @@ async function __main() {
     return __bAppend(el);
   };
   $("sed-csv-btn").click();
+  for (var sp4 = 0; sp4 < 20 && __blobs.length === 0; sp4++)
+    await Promise.resolve();
   __probe.allCsv = __blobs.length ? __blobs[0].text : "";
   __probe.allCsvName = __lastAnchor ? String(__lastAnchor.download) : null;
   document.body.appendChild = __bAppend;
@@ -903,6 +909,7 @@ async function __main() {
     state.options.sedTarget = String(__fi);
     state.options.sedUnits = "flux";
     updateSedPanel();
+    for (var sp5 = 0; sp5 < 20; sp5++) await Promise.resolve();
     var __fb = sedBands(state.objects[__fi].fluxes);
     __probe.fluxPlotted = drawSedCanvas(__fb, state.objects[__fi].color);
     __probe.fluxRange = sedPlotRange(
@@ -915,6 +922,7 @@ async function __main() {
     state.options.sedTarget = "0";
     state.options.sedUnits = "flux";
     updateSedPanel();
+    for (var sp6 = 0; sp6 < 20; sp6++) await Promise.resolve();
     __probe.vegaFluxPlotted = drawSedCanvas(
         sedBands(state.objects[0].fluxes), state.objects[0].color);
     __probe.vegaFluxStatus = $("sed-status").textContent;
@@ -933,6 +941,7 @@ async function __main() {
     state.options.sedTarget = "0";
     state.options.sedUnits = "mag";
     updateSedPanel();
+    for (var sp7 = 0; sp7 < 20; sp7++) await Promise.resolve();
     var __fh = __sc.__sedPts || [];
     __probe.fluxHoverPts = __fh.length;
     if (__fh.length && __sc.__handlers && __sc.__handlers.mousemove) {
@@ -1096,6 +1105,7 @@ class TestSedLive(unittest.TestCase):
                 {"UTC": 0, "America/Phoenix": -7}))
             # Raw sim-id record text (no JSON layer on the Simbad path).
             .replace("__SIMBAD_BODY__", json.dumps(cls.fixture))
+            .replace("__SED_GRID_BODY__", sed_grid_stub_body())
             # Double encoding: the page JSON.parses the stub text result.
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
 

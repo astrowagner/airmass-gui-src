@@ -747,7 +747,7 @@ class PresetAuthorityPageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -772,6 +772,7 @@ class PresetAuthorityPageTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
         cls.interp.evaljs(stubs + ";\n0")
@@ -840,7 +841,7 @@ class SecurityPageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -865,6 +866,7 @@ class SecurityPageTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
         cls.interp.evaljs(stubs + ";\n0")
@@ -1008,7 +1010,7 @@ class UsableBandsToggleTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1032,6 +1034,7 @@ class UsableBandsToggleTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1100,7 +1103,7 @@ class AstroGridCacheTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1124,6 +1127,7 @@ class AstroGridCacheTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1317,7 +1321,7 @@ class PanelTargetSelectTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1334,6 +1338,7 @@ class PanelTargetSelectTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -1569,7 +1574,7 @@ class CdsSkyImageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1586,6 +1591,7 @@ class CdsSkyImageTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -2318,7 +2324,7 @@ class SummaryMoonMidnightTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2335,6 +2341,7 @@ class SummaryMoonMidnightTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -2398,7 +2405,7 @@ class CenterNowTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2415,6 +2422,7 @@ class CenterNowTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -2553,7 +2561,7 @@ class PanelOrderTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2570,6 +2578,7 @@ class PanelOrderTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -2775,7 +2784,7 @@ class FindingHoverLayoutTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2792,6 +2801,7 @@ class FindingHoverLayoutTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -3271,7 +3281,7 @@ class NightOfTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3288,6 +3298,7 @@ class NightOfTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -3451,7 +3462,7 @@ class WorkspacePresetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3468,6 +3479,7 @@ class WorkspacePresetTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -3628,7 +3640,7 @@ class MoonRiseSetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3645,6 +3657,7 @@ class MoonRiseSetTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -3884,7 +3897,7 @@ Meteoblue meteogram for the site's coordinates. The
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3901,6 +3914,7 @@ Meteoblue meteogram for the site's coordinates. The
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -5177,7 +5191,7 @@ class SimbadLinkTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -5190,6 +5204,7 @@ class SimbadLinkTests(unittest.TestCase):
                      .replace("__TZ_TABLE__",
                               json.dumps({"UTC": 0, "America/Phoenix": -7}))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -5388,7 +5403,7 @@ class NotesPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -5405,6 +5420,7 @@ class NotesPanelTests(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -5595,7 +5611,7 @@ class SedUnitsNoteTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -5612,6 +5628,7 @@ class SedUnitsNoteTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
             cls.interp = dukpy.JSInterpreter()
@@ -5722,7 +5739,7 @@ class StickyHeaderTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS
+        from test_weather_live import STUBS, sed_grid_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -5739,6 +5756,7 @@ class StickyHeaderTests(unittest.TestCase):
                      .replace("__ALL_IDS__", json.dumps(all_ids))
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
             cls.interp = dukpy.JSInterpreter()

@@ -37,6 +37,18 @@ from airmass_gui.workspace import new_workspace
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "open_meteo_live_20261121.json"
+GRID_FILE = ROOT / "src" / "airmass_gui" / "sed_model_grid.json"
+
+
+def sed_grid_stub_body():
+    """The grid file as the JSON string the stub fetch returns as text.
+
+    The page's sedModelGrid JSON.parses the fetched text, so the stub's
+    text() must return the grid's JSON as a string: one json.dumps here,
+    and the builder's __SED_GRID_BODY__ substitution into the stub
+    template supplies the second layer.
+    """
+    return json.dumps(GRID_FILE.read_text(encoding="utf-8"))
 
 
 class TestLiveFixtureContract(unittest.TestCase):
@@ -121,6 +133,7 @@ class TestWeatherPipelineLive(unittest.TestCase):
             .replace("__ALL_IDS__", json.dumps(cls.all_ids))
             .replace("__TZ_TABLE__", json.dumps(cls.tz_table))
             .replace("__SIMBAD_BODY__", json.dumps(""))
+            .replace("__SED_GRID_BODY__", sed_grid_stub_body())
             # Double encoding: the page JSON.parses the stub text result.
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(cls.om_body)))
         )
@@ -277,6 +290,7 @@ class TestFirstVisitStart(unittest.TestCase):
                  .replace("__ALL_IDS__", json.dumps(all_ids))
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
         interp = dukpy.JSInterpreter()
         interp.evaljs(stubs + ";\n0")
@@ -561,6 +575,8 @@ navigator = {
   }
 };
 
+var __gridFail = 0;
+var __fetchOptsLog = [];
 var __fetchLog = [];
 // Mimic the live open-meteo API's range validation: 400 plus an error
 // reason when start_date/end_date fall outside the allowed window
@@ -583,6 +599,8 @@ function __omRangeError(url) {
 }
 fetch = function (url, opts) {
   __fetchLog.push(String(url));
+  __fetchOptsLog.push({ url: String(url),
+                        cache: (opts && opts.cache) || null });
   var body;
   if (String(url).indexOf("open-meteo") !== -1) {
     var err = __omRangeError(url);
@@ -595,6 +613,16 @@ fetch = function (url, opts) {
       });
     }
     body = __OPEN_METEO_BODY__;
+  } else if (String(url).indexOf("sed_model_grid") !== -1) {
+    if (__gridFail) {
+      return Promise.resolve({
+        ok: false, status: 404,
+        text: function () {
+          return Promise.resolve("grid failed");
+        }
+      });
+    }
+    body = __SED_GRID_BODY__;
   } else {
     body = __SIMBAD_BODY__;
   }

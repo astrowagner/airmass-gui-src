@@ -8,7 +8,8 @@ effective temperatures the page supports (2300-10000 K) at log g
 the mirror provides no metallicity slices, so [Fe/H] stays 0.0),
 interpolates each onto the page's eight photometric pivot
 wavelengths and onto a fixed 41-point curve grid, and writes
-``src/airmass_gui/sed_model_grid.json`` (the grid the page embeds),
+``src/airmass_gui/sed_model_grid.json`` (the grid the page fetches
+beside it on first use of the SED panel),
 ``tests/fixtures/sed_models_manifest.txt`` (the SHA-256 of every
 source file with its URL and date), and a byte copy of one source
 file (the 10000 K log g 4.5 model) as a test fixture.

@@ -1,8 +1,9 @@
 """Tests for the SED model-spectrum fit (BT-Settl / BT-NextGen).
 
 The SED panel fits a one-parameter scaling N = (R/d)^2 to the
-minimum-chi^2 model of the embedded theoretical-spectrum grid. The
-model spectra are the SVO Theoretical Data Access Service
+minimum-chi^2 model of the theoretical-spectrum grid, which the
+page fetches as sed_model_grid.json beside itself on first SED
+use. The model spectra are the SVO Theoretical Data Access Service
 BT-Settl / BT-NextGen grid, 157 models, 2300-10000 K at log g 4.0,
 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] = 0.0, alpha = 0 (Allard
 & Homeier 2012, 2012RSPTA.370.2765A), fetched 2026-11-28 from the
@@ -19,7 +20,8 @@ converting fluxes to W m^-2 um^-1 by a factor of 10, and rounded to
 This module tests the grid file itself (shape, source metadata,
 manifest, and a re-parse of the preserved 10000 K log g 4.5 source
 file), the page's constants against astropy, and the page's
-JavaScript against a real JS engine (dukpy): the grid search, the
+JavaScript against a real JS engine (dukpy): the page's lazy grid
+fetch, the grid search, the
 fit against an independent Python closed form, the fit on the
 archived Vega Simbad record (tests/fixtures/simbad_vega.txt), the
 unavailable-fit messages, the status and detail-row text, and the
@@ -45,7 +47,7 @@ from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
 from test_sed import FL, _js_exp
 from test_site import _embedded_json
-from test_weather_live import STUBS
+from test_weather_live import STUBS, sed_grid_stub_body
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GRID_PATH = REPO_ROOT / "src" / "airmass_gui" / "sed_model_grid.json"
@@ -158,7 +160,7 @@ def _page_script():
 
 
 class TestSedModelGrid(unittest.TestCase):
-    """The grid file, the manifest, and the embedded copy."""
+    """The grid file, the manifest, and the page's lazy grid fetch."""
 
     @classmethod
     def setUpClass(cls):
@@ -260,10 +262,19 @@ class TestSedModelGrid(unittest.TestCase):
             self.assertAlmostEqual(f_stored, f_fresh,
                                    delta=abs(f_fresh) * 1e-6)
 
-    def test_embedded_grid_matches_file(self):
-        """The page's embedded grid is the grid file, unedited."""
-        embedded = _embedded_json(self.page, "SED_MODEL_GRID")
-        self.assertEqual(embedded, self.grid)
+    def test_page_fetches_the_grid(self):
+        """The page ships the grid beside itself, not embedded in it.
+
+        The page no longer embeds the grid's JSON (the placeholder is
+        gone, the grid variable starts null, the grid URL and loader
+        are present) and the page stays under 470 KiB.
+        """
+        self.assertNotIn("__SED_MODELS__", self.page)
+        self.assertIn("var SED_MODEL_GRID = null;", self.page)
+        self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
+                      self.page)
+        self.assertIn("function sedModelGrid()", self.page)
+        self.assertLess(len(self.page.encode("utf-8")), 470 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""
@@ -301,10 +312,20 @@ if dukpy is not None:
                 .replace("__TZ_TABLE__", json.dumps(
                     {"UTC": 0, "America/Phoenix": -7}))
                 .replace("__SIMBAD_BODY__", json.dumps(cls.fixture))
+                .replace("__SED_GRID_BODY__", sed_grid_stub_body())
                 .replace("__OPEN_METEO_BODY__",
                          json.dumps(json.dumps({}))))
             cls.interp.evaljs(stubs + ";\n0")
             cls.interp.evaljs(script + ";\n0")
+            cls.interp.evaljs(
+                "var __gridDone = false;\n"
+                "sedModelGrid().then("
+                "function () { __gridDone = true; },"
+                "function () { __gridDone = true; });\n0")
+            for _ in range(20):
+                if cls.interp.evaljs("__gridDone === true"):
+                    break
+                cls.interp.evaljs("0")
 
         def _js(self, expr):
             return self.interp.evaljs(expr)
@@ -838,3 +859,81 @@ if dukpy is not None:
                           "Allard", "2300&ndash;10000 K",
                           "Model spectrum (Teff, log g fitted)"):
                 self.assertIn(token, self.page)
+
+    @unittest.skipUnless(dukpy is not None, "dukpy not installed")
+    class TestSedGridLoad(unittest.TestCase):
+        """The page's lazy grid fetch, in a real JS engine."""
+
+        @classmethod
+        def setUpClass(cls):
+            page, script, all_ids = _page_script()
+            cls.interp = dukpy.JSInterpreter()
+            stubs = (
+                STUBS
+                .replace("__ALL_IDS__", json.dumps(all_ids))
+                .replace("__TZ_TABLE__", json.dumps(
+                    {"UTC": 0, "America/Phoenix": -7}))
+                .replace("__SIMBAD_BODY__", json.dumps(
+                    VEGA_FIXTURE.read_text(encoding="utf-8")))
+                .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                .replace("__OPEN_METEO_BODY__",
+                         json.dumps(json.dumps({}))))
+            cls.interp.evaljs(stubs + ";\n0")
+            cls.interp.evaljs(script + ";\n0")
+
+        def _js(self, expr):
+            return self.interp.evaljs(expr)
+
+        def _reset_grid(self):
+            """Drop the cached grid and every grid fetch record."""
+            self._js("__fetchLog.length = 0; __fetchOptsLog.length = 0;"
+                     " SED_MODEL_GRID = null; __sedGridPromise = null;"
+                     " __gridFail = 0; 0")
+
+        def _grid_fetches(self):
+            return self._js(
+                "__fetchLog.filter(function (u) {"
+                " return String(u).indexOf('sed_model_grid') !== -1;"
+                " }).length")
+
+        def test_loads_once_and_caches(self):
+            """Repeated calls fetch once, force-cached, and fit."""
+            self._reset_grid()
+            self._js("sedModelGrid(); sedModelGrid(); 0")
+            self.assertEqual(self._grid_fetches(), 1)
+            opts = self._js("JSON.stringify(__fetchOptsLog.filter("
+                            "function (o) { return String(o.url).indexOf("
+                            "'sed_model_grid') !== -1; }))")
+            self.assertEqual(json.loads(opts)[0]["cache"],
+                             "force-cache")
+            self.assertIsNotNone(self._js("SED_MODEL_GRID"))
+            fit = self._js(
+                "JSON.stringify(sedModelFit(["
+                "{band:'V',um:0.5488,mag:0.5,err:0.05,ref:null},"
+                "{band:'J',um:1.235,mag:0.0,err:0.05,ref:null}],"
+                " null, null))")
+            self.assertTrue(json.loads(fit)["ok"])
+
+        def test_failure_resets_and_retries(self):
+            """A failed fetch clears the promise so a retry re-fetches."""
+            self._reset_grid()
+            self._js("__gridFail = 1; 0")
+            self._js("var __gErr = null; sedModelGrid().then("
+                     "function () {}, function (e) {"
+                     " __gErr = String(e && e.message); }); 0")
+            for _ in range(20):
+                if self._js("__gErr !== null"):
+                    break
+                self._js("0")
+            self.assertIn("HTTP 404", self._js("__gErr"))
+            self.assertIsNone(self._js("SED_MODEL_GRID"))
+            self.assertIsNone(self._js("__sedGridPromise"))
+            self._js("__gridFail = 0; 0")
+            self._js("sedModelGrid().then(function () {},"
+                     " function () {}); 0")
+            for _ in range(20):
+                if self._js("SED_MODEL_GRID !== null"):
+                    break
+                self._js("0")
+            self.assertIsNotNone(self._js("SED_MODEL_GRID"))
+            self.assertEqual(self._grid_fetches(), 2)

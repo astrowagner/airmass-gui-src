@@ -51,7 +51,8 @@ airmass-gui --site out/page.html    # or anywhere else
 airmass-gui --site --workspace FILE # embed FILE instead of the saved workspace
 ```
 
-Writes a single self-contained HTML page — no other files, no build step.
+Writes a single HTML page plus the model-spectrum grid file it
+fetches beside itself (sed_model_grid.json), no build step.
 The embedded workspace is the saved one by default; the deployed page is
 built with that option from `site/default_workspace.json`. A first visit
 — and **Reset** — centers the embedded range on tonight's local midnight,
@@ -63,7 +64,9 @@ hourly overlay when the Weather checkbox is on, and the daily Weather
 report panel when the Weather report checkbox is on), CDS Simbad name
 lookups, finding-chart object queries, and the SED panel's Simbad
 record (the photometry it plots, and the parallax its model-spectrum
-fit uses for the radius), the CDS
+fit uses for the radius), the SED model-spectrum grid file
+(sed_model_grid.json) beside the page, fetched on first use of the
+SED panel, the CDS
 HiPS2FITS DSS2-color cutout shown inline in the
 finding chart (with a scale bar), and the weather services behind the
 Weather report. Target names (in the Targets panel, the observing-windows panel, and
@@ -95,9 +98,10 @@ by dashed lines when the panel's Lines checkbox is on (default),
 and, with the panel's Model fit checkbox on (default), the fitted
 BT-Settl / BT-NextGen model spectrum (the one scaling N = (R/d)^2
 least-squares fit over the U-K bands with stated errors (or, when none states one, over all of them, equally weighted) to the
-minimum-chi^2 model of the embedded grid; the SVO grid, 2300–10000 K
-at log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0,
-Allard & Homeier 2012, 2012RSPTA.370.2765A, embedded in the page),
+minimum-chi^2 model of the model-spectrum grid (sed_model_grid.json,
+fetched beside the page on first use; the SVO grid, 2300–10000 K at
+log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0, Allard &
+Homeier 2012, 2012RSPTA.370.2765A),
 drawn faint under the points in the panel's units (faint diamonds at the plotted bands' model magnitudes, joined by a dashed connector, in magnitudes; the scaled curve in the flux units), with chi^2/dof, the
 derived radius R = d*sqrt(N), and the distance in the status line
 and the target details where the record states a parallax; a target
