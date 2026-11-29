@@ -10,7 +10,9 @@ HiPS2FITS DSS2-color cutout, shown inline in the finding chart with a
 scale bar; the cutout's field of view tracks the chart's diameter.
 The SED panel plots a target's photometry from its Simbad record
 (fetched once per name on first use, then stored with the target)
-and can download it as CSV; its plot resizes like the airmass plot
+as magnitudes or, for the two AB-calibrated bands F606W and F814W,
+flux densities (F_lambda or lambda F_lambda), and can download it
+as CSV; its plot resizes like the airmass plot
 (a drag on the window's bottom edge or corner sets a manual height,
 otherwise the height is half the width, both clamped) and follows
 the page theme.
@@ -532,6 +534,8 @@ footer li { margin-bottom: 0.2rem; }
     <h2>SED</h2>
     <div class="finding-row">
       <label class="field"><span>Target</span><select id="sed-target"></select></label>
+      <label class="field"><span>Units</span>
+        <select id="sed-units" title="Plotted quantity per band"></select></label>
       <label class="field"><span>Lines</span><input id="sed-lines-chk" type="checkbox" checked title="Connect the plotted points with dashed lines"></label>
       <button id="sed-csv-btn" title="Download the target's photometry as CSV">SED CSV</button>
     </div>
@@ -574,7 +578,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.</li>
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the AB-calibrated bands F606W and F814W plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -599,7 +603,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room).</li>
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its AB zero point, the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1 giving 3631 Jy (the HST ACS Instrument Handbook v3.3 glossary and the Wikipedia AB magnitude entry, both read 2026-11-28), scaled by 10^(&minus;0.4 &times; magnitude) at the band&rsquo;s ACS WFC pivot wavelength, 5921.9 &Aring; for F606W and 8045.5 &Aring; for F814W (the handbook&rsquo;s Table 9.1, read the same day); only F606W and F814W have a published AB zero point the page could verify from a source, so in the flux units the other bands stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -2849,8 +2853,9 @@ function clampPanelTarget(v, nobj, sentinels) {
  *     "airmass". The windowsTarget, calendarTarget, and sedTarget
  *     options are clamped to the target list (clampPanelTarget);
  *     sedTarget additionally keeps its "separate" and "together"
- *     All targets choices, and the sedLines option is kept only as a
- *     boolean (true when absent or not a boolean).
+ *     All targets choices, the sedLines option is kept only as a
+ *     boolean (true when absent or not a boolean), and sedUnits is
+ *     validated against the three choices, falling back to "mag".
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
@@ -2892,6 +2897,7 @@ function normalizeState(s) {
     finding: false,
     sed: false,
     sedLines: true,
+    sedUnits: "mag",
     windowsTarget: "0",
     calendarTarget: "0",
     sedTarget: "0",
@@ -2907,6 +2913,8 @@ function normalizeState(s) {
   opts.sedTarget = clampPanelTarget(opts.sedTarget, nobj,
                                     ["separate", "together"]);
   opts.sedLines = opts.sedLines === true;
+  if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
+    opts.sedUnits = "mag";
   s.options = opts;
   return s;
 }
@@ -3309,6 +3317,7 @@ function syncAllControls() {
   $("finding-panel").style.display = state.options.finding ? "" : "none";
   $("sed-chk").checked = !!state.options.sed;
   $("sed-lines-chk").checked = !!state.options.sedLines;
+  $("sed-units").value = state.options.sedUnits;
   $("sed-panel").style.display = state.options.sed ? "" : "none";
   renderTargets();
   if (state.options.finding) updateFindingChart();
@@ -4517,6 +4526,100 @@ var SED_BAND_WAVELENGTHS = {
   F606W: 0.606, F814W: 0.814
 };
 
+// AB zero point and the two bands with a published AB zero point.
+// The AB definition is ABMAG = -2.5 log(F_nu) - 48.60 with F_nu in
+// erg cm^-2 s^-1 Hz^-1 (HST ACS Instrument Handbook v3.3, glossary;
+// the Wikipedia AB magnitude entry gives the same zero point as
+// 3631 Jy); the pivot wavelengths are the ACS WFC values 5921.9 A
+// (F606W) and 8045.5 A (F814W) from the handbook's Table 9.1. All
+// three were read 2026-11-28. Every other band stays magnitude-only:
+// its flux would need a zero point that could not be verified from a
+// source, so the flux plots omit it.
+var SED_AB_FLUX0 = Math.pow(10, -48.60 / 2.5) * 1e-3;  // W m^-2 Hz^-1
+var SED_C_MS = 299792458;  // m/s, exact
+var SED_FLUX_ZEROPOINTS = { F606W: 5921.9, F814W: 8045.5 };  // pivot, A
+
+// The Units dropdown's options: [value, label]. The select in the
+// page is empty; these are the labels' single source.
+var SED_UNITS = [["mag", "Magnitudes"],
+                 ["flux", "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"],
+                 ["fluxlam", "\u03bbF\u03bb (W m\u207b\u00b2)"]];
+
+/**
+ * The AB zero-point flux per band, in W m^-2 um^-1.
+ *
+ * F_lambda,0 = F_nu,0 c / lambda_p^2, with F_nu,0 the AB zero point
+ * (SED_AB_FLUX0, 3631 Jy) and lambda_p the band's pivot wavelength
+ * in SED_FLUX_ZEROPOINTS.
+ *
+ * @param {string} band - Band name.
+ * @returns {?number} The zero-point flux density in W m^-2 um^-1, or
+ *     null when the band has no AB zero point listed (every band
+ *     other than F606W and F814W).
+ */
+function sedFluxZeroUm(band) {
+  var pivot = SED_FLUX_ZEROPOINTS[band];
+  if (pivot == null) return null;
+  var lam = pivot * 1e-10;  // m
+  return SED_AB_FLUX0 * SED_C_MS / (lam * lam) * 1e-6;
+}
+
+/**
+ * The SED plot's y value for one band in the given units.
+ *
+ * In the magnitude units this is the magnitude itself; in the flux
+ * units it is the band's AB zero point scaled by 10^(-0.4 * mag),
+ * in W m^-2 um^-1 for "flux" (F_lambda) and W m^-2 for "fluxlam"
+ * (lambda F_lambda, multiplied by the effective wavelength).
+ *
+ * @param {{band: string, um: ?number, mag: number}} b - A row from
+ *     sedBands.
+ * @param {string} units - "mag", "flux", or "fluxlam".
+ * @param {number} [mag] - The magnitude to convert; defaults to the
+ *     row's own (used for the error-bar ends at mag +/- err).
+ * @returns {number} The plotted y value.
+ */
+function sedYVal(b, units, mag) {
+  mag = (mag === undefined) ? b.mag : mag;
+  if (units === "mag") return mag;
+  var f = sedFluxZeroUm(b.band) * Math.pow(10, -0.4 * mag);
+  return (units === "fluxlam") ? f * b.um : f;
+}
+
+/**
+ * The SED axis title for the given units.
+ *
+ * @param {string} units - "mag", "flux", or "fluxlam".
+ * @returns {string} "Magnitude", "F_lambda (W m^-2 um^-1)", or
+ *     "lambda F_lambda (W m^-2)", with the Greek letters and
+ *     superscripts.
+ */
+function sedUnitsYLabel(units) {
+  if (units === "flux")
+    return "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)";
+  if (units === "fluxlam") return "\u03bbF\u03bb (W m\u207b\u00b2)";
+  return "Magnitude";
+}
+
+// Superscript glyphs for the 10^e part of the flux grid labels.
+var SED_SUP = { 0: "\u2070", 1: "\u00b9", 2: "\u00b2", 3: "\u00b3",
+                4: "\u2074", 5: "\u2075", 6: "\u2076", 7: "\u2077",
+                8: "\u2078", 9: "\u2079", "-": "\u207b" };
+
+/**
+ * The scientific label of one flux grid tick.
+ *
+ * @param {number} mantissa - Mantissa digit (1, 2, or 5).
+ * @param {number} exp - Exponent of the power of ten.
+ * @returns {string} The mantissa, the multiplication sign, "10", and
+ *     the exponent as superscripts.
+ */
+function sedSciLabel(mantissa, exp) {
+  var out = mantissa + "\u00d710";
+  String(exp).split("").forEach(function (ch) { out += SED_SUP[ch]; });
+  return out;
+}
+
 /**
  * Sort a Simbad photometry map into SED rows by wavelength.
  *
@@ -4603,30 +4706,47 @@ function sedResizeBase() {
 }
 
 /**
- * Fit the SED axis ranges to the plotted bands.
+ * Fit the SED axis ranges to the plotted bands in the given units.
  *
  * The wavelength (log) range runs from 0.8x to 1.2x of the plotted
- * wavelengths, and the magnitude range is widened by a fifth of its
- * span on each side; a span under 0.5 mag is first widened to 0.5,
- * so a single plotted point still has room.
+ * wavelengths. In the magnitude units the magnitude range is widened
+ * by a fifth of its span on each side; a span under 0.5 mag is first
+ * widened to 0.5, so a single plotted point still has room. In the
+ * flux units only the AB-calibrated bands set the range (the others
+ * do not plot), and the flux range gets the same 0.8x to 1.2x
+ * headroom, multiplicatively.
  *
  * @param {Array} plot - Bands with a known effective wavelength,
  *     rows from sedBands.
+ * @param {string} [units] - "mag" (the default), "flux", or
+ *     "fluxlam".
  * @returns {{umin: number, umax: number, gmin: number,
- *            gmax: number}} Wavelength bounds in um and magnitude
- *     bounds with the padding above.
+ *            gmax: number}|null} Wavelength bounds in um and y
+ *     bounds (magnitude or flux) with the padding above; null in the
+ *     flux units when no band has an AB zero point.
  */
-function sedPlotRange(plot) {
+function sedPlotRange(plot, units) {
+  units = units || "mag";
+  if (units !== "mag")
+    plot = plot.filter(function (b) {
+      return sedFluxZeroUm(b.band) != null; });
+  if (!plot.length) return null;
   var umin = Infinity, umax = -Infinity, gmin = Infinity, gmax = -Infinity;
   plot.forEach(function (b) {
     umin = Math.min(umin, b.um); umax = Math.max(umax, b.um);
-    gmin = Math.min(gmin, b.mag); gmax = Math.max(gmax, b.mag);
+    var y = (units === "mag") ? b.mag : sedYVal(b, units);
+    gmin = Math.min(gmin, y); gmax = Math.max(gmax, y);
   });
   umin *= 0.8; umax *= 1.2;
-  var span = gmax - gmin;
-  if (span < 0.5) span = 0.5;
-  gmin -= 0.2 * span;
-  gmax += 0.2 * span;
+  if (units === "mag") {
+    var span = gmax - gmin;
+    if (span < 0.5) span = 0.5;
+    gmin -= 0.2 * span;
+    gmax += 0.2 * span;
+  } else {
+    gmin *= 0.8;
+    gmax *= 1.2;
+  }
   return { umin: umin, umax: umax, gmin: gmin, gmax: gmax };
 }
 
@@ -4635,10 +4755,13 @@ function sedPlotRange(plot) {
  *
  * The frame is the plot rectangle; the magnitude grid uses steps of
  * 0.1, 0.2, 0.5, 1, 2, or 5 (the largest that keeps six or fewer
- * lines); the wavelength ticks are the 0.3-20 um series that fall
- * inside the range (the range itself when fewer than two of the
- * series fall in); the bottom title is "Wavelength (um)" and the
- * rotated left title is yLabel.
+ * lines); in the log mode the grid is a mantissa set per decade
+ * (1-2-5, then 1-5, then 1 alone, taking the first set that keeps
+ * six or fewer lines, else the last), labeled in scientific
+ * notation (sedSciLabel); the wavelength ticks are the 0.3-20 um
+ * series that fall inside the range (the range itself when fewer
+ * than two of the series fall in); the bottom title is
+ * "Wavelength (um)" and the rotated left title is yLabel.
  *
  * @param {CanvasRenderingContext2D} ctx - The 2D context to draw on.
  * @param {number} w - Canvas width, CSS px.
@@ -4647,34 +4770,67 @@ function sedPlotRange(plot) {
  * @param {{umin: number, umax: number, gmin: number,
  *          gmax: number}} r - Bounds from sedPlotRange.
  * @param {string} yLabel - Rotated title of the left axis.
+ * @param {boolean} [logY] - Plot the left axis logarithmically with
+ *     the mantissa grid (the flux units); the default is the linear
+ *     magnitude axis.
  * @returns {{X: function, Y: function}} Coordinate maps from um to
- *     px and from magnitude to px inside the plot rectangle.
+ *     px and from magnitude (or flux in the log mode) to px inside
+ *     the plot rectangle.
  */
-function sedAxes(ctx, w, h, m, r, yLabel) {
+function sedAxes(ctx, w, h, m, r, yLabel, logY) {
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   var lmin = Math.log(r.umin), lmax = Math.log(r.umax);
   var X = function (um) {
     return m.l + (Math.log(um) - lmin) / (lmax - lmin) * pw;
   };
-  var Y = function (g) {
-    return m.t + (r.gmax - g) / (r.gmax - r.gmin) * ph;
-  };
+  var Y = logY ? function (g) {
+      var lg = Math.log(g);
+      return m.t + (Math.log(r.gmax) - lg) /
+          (Math.log(r.gmax) - Math.log(r.gmin)) * ph;
+    } : function (g) {
+      return m.t + (r.gmax - g) / (r.gmax - r.gmin) * ph;
+    };
   ctx.strokeStyle = THEME.border;
   ctx.strokeRect(m.l, m.t, pw, ph);
-  var span = r.gmax - r.gmin;
-  var step = [0.1, 0.2, 0.5, 1, 2, 5]
-      .filter(function (s) { return span / s <= 6; })[0];
-  if (step === undefined) step = 5;
   ctx.fillStyle = THEME.fg_dim;
   ctx.textAlign = "right";
-  for (var g = Math.ceil(r.gmin / step) * step;
-       g <= r.gmax + 1e-9; g += step) {
-    var gy = Y(g);
-    ctx.beginPath();
-    ctx.moveTo(m.l, gy);
-    ctx.lineTo(m.l + pw, gy);
-    ctx.stroke();
-    ctx.fillText(g.toFixed(step < 1 ? 1 : 0), m.l - 4, gy + 4);
+  if (logY) {
+    var mants = [[1, 2, 5], [1, 5], [1]];
+    var kmin = Math.floor(Math.log(r.gmin) / Math.LN10);
+    var kmax = Math.ceil(Math.log(r.gmax) / Math.LN10);
+    var ticks = [];
+    for (var mi = 0; mi < mants.length; mi++) {
+      ticks = [];
+      for (var k = kmin; k <= kmax; k++)
+        mants[mi].forEach(function (mn) {
+          var t = mn * Math.pow(10, k);
+          if (t >= r.gmin && t <= r.gmax)
+            ticks.push({ v: t, l: sedSciLabel(mn, k) });
+        });
+      if (ticks.length <= 6) break;
+    }
+    ticks.forEach(function (t) {
+      var gy = Y(t.v);
+      ctx.beginPath();
+      ctx.moveTo(m.l, gy);
+      ctx.lineTo(m.l + pw, gy);
+      ctx.stroke();
+      ctx.fillText(t.l, m.l - 4, gy + 4);
+    });
+  } else {
+    var span = r.gmax - r.gmin;
+    var step = [0.1, 0.2, 0.5, 1, 2, 5]
+        .filter(function (st) { return span / st <= 6; })[0];
+    if (step === undefined) step = 5;
+    for (var g = Math.ceil(r.gmin / step) * step;
+         g <= r.gmax + 1e-9; g += step) {
+      var gy = Y(g);
+      ctx.beginPath();
+      ctx.moveTo(m.l, gy);
+      ctx.lineTo(m.l + pw, gy);
+      ctx.stroke();
+      ctx.fillText(g.toFixed(step < 1 ? 1 : 0), m.l - 4, gy + 4);
+    }
   }
   var ticks = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 2, 3, 5, 10, 20]
       .filter(function (t) { return t >= r.umin && t <= r.umax; });
@@ -4708,7 +4864,11 @@ function sedAxes(ctx, w, h, m, r, yLabel) {
  * the right of the point. When the Lines option is on
  * (state.options.sedLines) and two or more points plot, a dashed
  * line in the target's color connects the points in wavelength
- * order, drawn under the points.
+ * order, drawn under the points. In the flux units
+ * (state.options.sedUnits "flux" or "fluxlam") only the
+ * AB-calibrated bands (F606W, F814W) plot, on the logarithmic
+ * axis, and a band set without one shows the note naming the two
+ * bands.
  *
  * @param {Array} bands - Rows from sedBands.
  * @param {string} color - CSS color of the selected target.
@@ -4723,7 +4883,12 @@ function drawSedCanvas(bands, color, canvas) {
   canvas = canvas || $("sed-chart");
   var ctx = sizeSedCanvas(canvas);
   var w = canvas.clientWidth || 600, h = canvas.clientHeight || 200;
-  var plot = bands.filter(function (b) { return b.um != null; });
+  var units = state.options.sedUnits;
+  var fluxMode = units !== "mag";
+  var plot = bands.filter(function (b) {
+    return b.um != null &&
+      (!fluxMode || sedFluxZeroUm(b.band) != null);
+  });
   var m = { l: 46, r: 14, t: 12, b: 34 };
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   ctx.font = "11px sans-serif";
@@ -4731,20 +4896,23 @@ function drawSedCanvas(bands, color, canvas) {
     if (bands.length) {
       ctx.fillStyle = THEME.fg_dim;
       ctx.textAlign = "center";
-      ctx.fillText("No bands with a known effective wavelength",
+      ctx.fillText(fluxMode
+        ? "No AB-calibrated bands (F606W, F814W) to plot"
+        : "No bands with a known effective wavelength",
                    m.l + pw / 2, m.t + ph / 2);
       ctx.textAlign = "left";
     }
     return 0;
   }
-  var a = sedAxes(ctx, w, h, m, sedPlotRange(plot), "Magnitude");
+  var a = sedAxes(ctx, w, h, m, sedPlotRange(plot, units),
+      sedUnitsYLabel(units), fluxMode);
   if (state.options.sedLines && plot.length >= 2) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     plot.forEach(function (b, i) {
-      var x = a.X(b.um), y = a.Y(b.mag);
+      var x = a.X(b.um), y = a.Y(sedYVal(b, units));
       if (i) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
     });
@@ -4752,11 +4920,12 @@ function drawSedCanvas(bands, color, canvas) {
     ctx.setLineDash([]);
   }
   plot.forEach(function (b) {
-    var px = a.X(b.um), py = a.Y(b.mag);
+    var px = a.X(b.um), py = a.Y(sedYVal(b, units));
     if (b.err != null) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
-      var y1 = a.Y(b.mag - b.err), y2 = a.Y(b.mag + b.err);
+      var y1 = a.Y(sedYVal(b, units, b.mag - b.err)),
+          y2 = a.Y(sedYVal(b, units, b.mag + b.err));
       ctx.beginPath();
       ctx.moveTo(px, y1);
       ctx.lineTo(px, y2);
@@ -4787,7 +4956,9 @@ function drawSedCanvas(bands, color, canvas) {
  * are connected with a dashed line in that series' color (a series
  * with fewer than two plotted bands draws none), under the points.
  * A legend lists each series' label with a color swatch at the top
- * right of the plot.
+ * right of the plot. In the flux units (state.options.sedUnits
+ * "flux" or "fluxlam") only the AB-calibrated bands (F606W, F814W)
+ * plot, on the logarithmic axis.
  *
  * @param {Array} series - One {bands, color, label} per target;
  *     bands are rows from sedBands.
@@ -4801,22 +4972,29 @@ function drawSedMulti(series) {
   var m = { l: 46, r: 14, t: 12, b: 34 };
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   ctx.font = "11px sans-serif";
+  var units = state.options.sedUnits;
+  var fluxMode = units !== "mag";
   var plot = [];
   series.forEach(function (sr) {
     sr.bands.forEach(function (b) {
-      if (b.um != null) plot.push({ b: b, color: sr.color });
+      if (b.um != null &&
+          (!fluxMode || sedFluxZeroUm(b.band) != null))
+        plot.push({ b: b, color: sr.color });
     });
   });
   if (plot.length === 0) {
     ctx.fillStyle = THEME.fg_dim;
     ctx.textAlign = "center";
-    ctx.fillText("No bands with a known effective wavelength",
+    ctx.fillText(fluxMode
+      ? "No AB-calibrated bands (F606W, F814W) to plot"
+      : "No bands with a known effective wavelength",
                  m.l + pw / 2, m.t + ph / 2);
     ctx.textAlign = "left";
     return 0;
   }
-  var a = sedAxes(ctx, w, h, m, sedPlotRange(
-      plot.map(function (p) { return p.b; })), "Magnitude");
+  var a = sedAxes(ctx, w, h, m,
+      sedPlotRange(plot.map(function (p) { return p.b; }), units),
+      sedUnitsYLabel(units), fluxMode);
   if (state.options.sedLines) {
     series.forEach(function (sr) {
       var pts = sr.bands.filter(function (b) { return b.um != null; });
@@ -4826,7 +5004,7 @@ function drawSedMulti(series) {
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       pts.forEach(function (b, i) {
-        var x = a.X(b.um), y = a.Y(b.mag);
+        var x = a.X(b.um), y = a.Y(sedYVal(b, units));
         if (i) ctx.lineTo(x, y);
         else ctx.moveTo(x, y);
       });
@@ -4835,11 +5013,12 @@ function drawSedMulti(series) {
     ctx.setLineDash([]);
   }
   plot.forEach(function (p) {
-    var b = p.b, px = a.X(b.um), py = a.Y(b.mag);
+    var b = p.b, px = a.X(b.um), py = a.Y(sedYVal(b, units));
     if (b.err != null) {
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 1;
-      var y1 = a.Y(b.mag - b.err), y2 = a.Y(b.mag + b.err);
+      var y1 = a.Y(sedYVal(b, units, b.mag - b.err)),
+          y2 = a.Y(sedYVal(b, units, b.mag + b.err));
       ctx.beginPath();
       ctx.moveTo(px, y1);
       ctx.lineTo(px, y2);
@@ -4876,6 +5055,33 @@ function drawSedMulti(series) {
     });
   }
   return plot.length;
+}
+
+/**
+ * The SED panel's status note for the plotted quantity.
+ *
+ * Empty in the magnitude units (every band with a known wavelength
+ * plots) and for an empty band set. In the flux units it names the
+ * bands that do not plot: none of them is AB-calibrated (the note
+ * names F606W and F814W), or some are not (the note lists them).
+ * The omitted bands stay in the table and the CSV export.
+ *
+ * @param {Array} bands - Rows from sedBands.
+ * @returns {string} The note, or "" when nothing needs saying.
+ */
+function sedUnitsNote(bands) {
+  if ((state.options.sedUnits || "mag") === "mag" || !bands.length)
+    return "";
+  var omitted = bands.filter(function (b) {
+    return sedFluxZeroUm(b.band) == null;
+  });
+  if (omitted.length === bands.length)
+    return "No AB-calibrated bands (F606W, F814W) to plot; the "
+      + "bands stay in the table and the CSV export.";
+  if (!omitted.length) return "";
+  return "No AB zero point for "
+      + omitted.map(function (b) { return b.band; }).join(", ")
+      + "; those bands stay in the table and the CSV export.";
 }
 
 /**
@@ -5073,7 +5279,9 @@ function sedTargetSection(label) {
  * line and clears the plot and table. The All targets choices route
  * to updateSedTogether (every target on the one main canvas with a
  * legend) or updateSedSeparate (a canvas and table per target, the
- * main canvas hidden).
+ * main canvas hidden). In the flux units (state.options.sedUnits)
+ * the status line instead shows sedUnitsNote's note naming the
+ * bands without an AB zero point.
  */
 function updateSedPanel() {
   if (!state.options.sed) return;
@@ -5098,7 +5306,7 @@ function updateSedPanel() {
     var bands = sedBands(obj.fluxes);
     renderSedTable(bands);
     drawSedCanvas(bands, color);
-    $("sed-status").textContent = "";
+    $("sed-status").textContent = sedUnitsNote(bands);
   };
   var clear = function () {
     renderSedTable([]);
@@ -5145,7 +5353,10 @@ function updateSedPanel() {
  * target (saveState); a nameless target, a record with no
  * photometry, or a failed lookup leaves a note in that target's
  * section instead. The main status line shows a querying message
- * while any lookup is in flight.
+ * while any lookup is in flight. In the flux units
+ * (state.options.sedUnits) the per-section notes and the main
+ * status line name the bands without an AB zero point
+ * (sedUnitsNote).
  */
 function updateSedTogether() {
   var seq = ++sedSeq;
@@ -5184,9 +5395,9 @@ function updateSedTogether() {
     }
     ready.then(function (res) {
       if (seq !== sedSeq) return;
-      sec.status.textContent = res.note;
+      var bands = res.fluxes ? sedBands(res.fluxes) : [];
+      sec.status.textContent = res.note || sedUnitsNote(bands);
       if (res.fluxes) {
-        var bands = sedBands(res.fluxes);
         series.push({ bands: bands, color: color, label: label });
         sec.el.appendChild(sedTableEl(bands));
       }
@@ -5199,7 +5410,9 @@ function updateSedTogether() {
   Promise.all(ps).then(function () {
     if (seq !== sedSeq) return;
     drawSedMulti(series);
-    $("sed-status").textContent = "";
+    var all = [];
+    series.forEach(function (sr) { all = all.concat(sr.bands); });
+    $("sed-status").textContent = sedUnitsNote(all);
   });
 }
 
@@ -5212,7 +5425,8 @@ function updateSedTogether() {
  * without stored photometry is looked up once per name and stored
  * on the target (saveState); a nameless target, a record with no
  * photometry, or a failed lookup leaves a note in its section
- * instead.
+ * instead. In the flux units (state.options.sedUnits) a section's
+ * note names the bands without an AB zero point (sedUnitsNote).
  *
  * Outputs: sedSeparateSections, the per-target sections the live
  *     resize redraws (redrawSedCanvas).
@@ -5261,7 +5475,7 @@ function updateSedSeparate() {
     ready.then(function (res) {
       if (seq !== sedSeq) return;
       s.bands = res.fluxes ? sedBands(res.fluxes) : [];
-      s.status.textContent = res.note;
+      s.status.textContent = res.note || sedUnitsNote(s.bands);
       if (s.bands.length) sec.el.appendChild(sedTableEl(s.bands));
       drawSedCanvas(s.bands, s.color, canvas);
       wrap.appendChild(sec.el);
@@ -8551,6 +8765,19 @@ $("sed-lines-chk").addEventListener("change", function () {
   state.options.sedLines = this.checked;
   saveState();
   redrawSedCanvas();
+});
+var __unitsSel = $("sed-units");
+__unitsSel.innerHTML = "";
+SED_UNITS.forEach(function (u) {
+  var opt = document.createElement("option");
+  opt.value = u[0];
+  opt.textContent = u[1];
+  __unitsSel.appendChild(opt);
+});
+$("sed-units").addEventListener("change", function () {
+  state.options.sedUnits = this.value;
+  saveState();
+  updateSedPanel();
 });
 $("sed-csv-btn").addEventListener("click", function () {
   var nobj = state.objects.length;

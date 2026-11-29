@@ -79,9 +79,12 @@ dropdown), and reorder the panel windows with the up/down arrows in
 their headers, with the chart re-rendering live. The finding chart's
 Target dropdown adds an All targets option, which shows one finding
 chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
-Simbad record (fetched once per name, then stored with the target) as
-magnitude points at each band's effective wavelength (the axis
-ranges give the plotted data 20% headroom on each side), connected
+Simbad record (fetched once per name, then stored with the target)
+as magnitude points at each band's effective wavelength, or as
+flux densities for the AB-calibrated bands F606W and F814W (the
+Units dropdown, F_lambda or lambda F_lambda on a logarithmic axis;
+the other bands stay in the table and the CSV), with the axis
+ranges giving the plotted data 20% headroom on each side, connected
 by dashed lines when the panel's Lines checkbox is on (default),
 with a table below the plot and a CSV download; its Target dropdown
 picks one target or an All targets choice, together (every target on

@@ -20,11 +20,22 @@ try:
 except ImportError:  # pragma: no cover
     dukpy = None
 
+from astropy import constants as const
 from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
 from test_weather_live import STUBS
 
 VEGA_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "simbad_vega.txt"
+
+# Expected AB zero-point flux densities in W m^-2 um^-1, from the
+# definition ABMAG = -2.5 log(F_nu) - 48.60 with F_nu in erg cm^-2
+# s^-1 Hz^-1 (HST ACS Instrument Handbook v3.3 glossary; the
+# Wikipedia AB magnitude entry gives the same zero point as 3631 Jy)
+# and the ACS WFC pivot wavelengths 5921.9 A (F606W) and 8045.5 A
+# (F814W) from the handbook's Table 9.1 (all read 2026-11-28).
+AB_FLUX0 = 10 ** (-48.60 / 2.5) * 1e-3  # W m^-2 Hz^-1
+FL606W = AB_FLUX0 * const.c.value / (5921.9e-10) ** 2 * 1e-6
+FL814W = AB_FLUX0 * const.c.value / (8045.5e-10) ** 2 * 1e-6
 
 DRIVER = r"""
 var __driverDone = false;
@@ -49,7 +60,15 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 lineToOff: 0, dashOnOff: null,
                 sedLinesAfterToggle: null, sedLinesAfterRevert: null,
                 togetherLineOn: 0, togetherLineOff: 0,
-                allCsv: "", allCsvName: null };
+                allCsv: "", allCsvName: null,
+                unitsOpts: [], unitsDefault: null,
+                nsUnitsJunk: null, nsUnitsFlux: null,
+                zpF606W: null, zpF814W: null, zpV: null,
+                yvalFlux: null, yvalFluxLam: null, rangeFluxNull: null,
+                fluxPlotted: null, fluxRange: null, fluxStatus: "",
+                fluxLabels: [], vegaFluxPlotted: null,
+                vegaFluxStatus: "", vegaFluxNote: [],
+                unitsAfterToggle: null, unitsAfterRevert: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -343,6 +362,63 @@ async function __main() {
   __probe.allCsv = __blobs.length ? __blobs[0].text : "";
   __probe.allCsvName = __lastAnchor ? String(__lastAnchor.download) : null;
   document.body.appendChild = __bAppend;
+
+  // ---- units selector: magnitudes / F_lambda / lambda F_lambda ----
+  var __us = $("sed-units");
+  __probe.unitsDefault = state.options.sedUnits;
+  if (__us && typeof sedFluxZeroUm === "function") {
+    for (var uo = 0; uo < __us.children.length; uo++)
+      __probe.unitsOpts.push([__us.children[uo].value,
+                              __us.children[uo].textContent]);
+    __probe.nsUnitsJunk = normalizeState(
+        { options: { sedUnits: "junk" }, objects: [] })
+        .options.sedUnits;
+    __probe.nsUnitsFlux = normalizeState(
+        { options: { sedUnits: "flux" }, objects: [] })
+        .options.sedUnits;
+    __probe.zpF606W = sedFluxZeroUm("F606W");
+    __probe.zpF814W = sedFluxZeroUm("F814W");
+    __probe.zpV = sedFluxZeroUm("V");
+    var __fl = { band: "F606W", um: 0.606, mag: 8.0, err: 0.05 };
+    __probe.yvalFlux = sedYVal(__fl, "flux");
+    __probe.yvalFluxLam = sedYVal(__fl, "fluxlam");
+    __probe.rangeFluxNull = sedPlotRange(__vb, "flux");
+    state.objects.push({
+      name: "FluxT", ra: "00 00 00", dec: "+00 00 00",
+      color: "#123456",
+      fluxes: { F606W: { value: 8.0, err: 0.05 },
+                F814W: { value: 7.5, err: 0.04 } }
+    });
+    var __fi = state.objects.length - 1;
+    state.options.sedTarget = String(__fi);
+    state.options.sedUnits = "flux";
+    updateSedPanel();
+    var __fb = sedBands(state.objects[__fi].fluxes);
+    __probe.fluxPlotted = drawSedCanvas(__fb, state.objects[__fi].color);
+    __probe.fluxRange = sedPlotRange(__fb, "flux");
+    __probe.fluxStatus = $("sed-status").textContent;
+    __ftLog.length = 0;
+    drawSedCanvas(__fb, state.objects[__fi].color);
+    __probe.fluxLabels = __ftLog.slice();
+    state.options.sedTarget = "0";
+    state.options.sedUnits = "flux";
+    updateSedPanel();
+    __probe.vegaFluxPlotted = drawSedCanvas(
+        sedBands(state.objects[0].fluxes), state.objects[0].color);
+    __probe.vegaFluxStatus = $("sed-status").textContent;
+    __ftLog.length = 0;
+    drawSedCanvas(sedBands(state.objects[0].fluxes),
+                  state.objects[0].color);
+    __probe.vegaFluxNote = __ftLog.slice();
+    __us.value = "fluxlam";
+    __us.__handlers.change.call(__us, { type: "change" });
+    __probe.unitsAfterToggle = state.options.sedUnits;
+    __us.value = "mag";
+    __us.__handlers.change.call(__us, { type: "change" });
+    __probe.unitsAfterRevert = state.options.sedUnits;
+    state.options.sedTarget = "0";
+    updateSedPanel();
+  }
 }
 
 __main().then(function () { __driverDone = true; },
@@ -605,3 +681,73 @@ class TestSedLive(unittest.TestCase):
         info = self._driver_result()
         self.assertEqual(info["togetherLineOn"] - info["togetherLineOff"],
                          21)
+
+    def test_sed_units_selector(self):
+        """The Units dropdown offers magnitudes, F_lambda and
+        lambda F_lambda, defaults to magnitudes, and the option
+        round-trips through normalizeState and the change handler."""
+        info = self._driver_result()
+        self.assertEqual(info["unitsOpts"], [
+            ["mag", "Magnitudes"],
+            ["flux", "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"],
+            ["fluxlam", "\u03bbF\u03bb (W m\u207b\u00b2)"]])
+        self.assertEqual(info["unitsDefault"], "mag")
+        self.assertEqual(info["nsUnitsJunk"], "mag")
+        self.assertEqual(info["nsUnitsFlux"], "flux")
+        self.assertEqual(info["unitsAfterToggle"], "fluxlam")
+        self.assertEqual(info["unitsAfterRevert"], "mag")
+
+    def test_sed_flux_zero_points(self):
+        """The AB zero points match the ACS handbook pivots.
+
+        F_lambda,0 = F_nu,0 c / lambda_p^2 with F_nu,0 the AB zero
+        point (3631 Jy) and lambda_p the handbook's WFC pivot
+        wavelengths; a band with no zero point (V) returns null.
+        """
+        info = self._driver_result()
+        self.assertAlmostEqual(info["zpF606W"], FL606W,
+                               delta=FL606W * 1e-9)
+        self.assertAlmostEqual(info["zpF814W"], FL814W,
+                               delta=FL814W * 1e-9)
+        self.assertIsNone(info["zpV"])
+
+    def test_sed_flux_values(self):
+        """Flux unit values and the 0.8x/1.2x flux range headroom.
+
+        The plotted flux is the AB zero point scaled by
+        10^(-0.4 * magnitude) (lambda F_lambda multiplied by the
+        effective wavelength), and the flux range gives the plotted
+        fluxes 0.8x to 1.2x headroom; a band set without an
+        AB-calibrated band gives a null range.
+        """
+        info = self._driver_result()
+        f6 = FL606W * 10 ** (-0.4 * 8.0)
+        f8 = FL814W * 10 ** (-0.4 * 7.5)
+        self.assertAlmostEqual(info["yvalFlux"], f6, delta=f6 * 1e-9)
+        self.assertAlmostEqual(info["yvalFluxLam"], f6 * 0.606,
+                               delta=f6 * 1e-9)
+        self.assertIsNone(info["rangeFluxNull"])
+        self.assertAlmostEqual(info["fluxRange"]["gmin"], min(f6, f8) * 0.8,
+                               places=9)
+        self.assertAlmostEqual(info["fluxRange"]["gmax"], max(f6, f8) * 1.2,
+                               places=9)
+
+    def test_sed_flux_plot(self):
+        """Flux mode plots only the AB-calibrated bands, on a log axis.
+
+        The archived Vega record has no F606W/F814W bands, so in flux
+        mode it plots nothing, the canvas shows an explanatory note,
+        and the status line names the two AB bands. A record with
+        both AB bands plots two points with a scientific (10^e) grid
+        label and the flux axis title, and leaves the status empty.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["vegaFluxPlotted"], 0)
+        self.assertIn("F606W", info["vegaFluxStatus"])
+        self.assertIn("F814W", info["vegaFluxStatus"])
+        self.assertTrue(any("F606W" in n for n in info["vegaFluxNote"]))
+        self.assertEqual(info["fluxPlotted"], 2)
+        self.assertEqual(info["fluxStatus"], "")
+        self.assertIn("2\u00d710\u207b\u00b9\u00b9", info["fluxLabels"])
+        self.assertIn("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)",
+                      info["fluxLabels"])
