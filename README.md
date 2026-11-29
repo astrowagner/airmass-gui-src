@@ -93,7 +93,8 @@ series, and a table section per target) or separate (each target
 with its own chart and table), and the CSV in those choices
 concatenates one block per target with photometry; the plot resizes
 with its window like the airmass chart (a manual height from a
-bottom-edge or corner drag, otherwise half the width,
+bottom-edge or corner drag on the window, or from dragging the strip
+under the plot, otherwise half the width,
 both clamped) and follows the page theme. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the

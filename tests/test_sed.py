@@ -68,7 +68,10 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 fluxPlotted: null, fluxRange: null, fluxStatus: "",
                 fluxLabels: [], vegaFluxPlotted: null,
                 vegaFluxStatus: "", vegaFluxNote: [],
-                unitsAfterToggle: null, unitsAfterRevert: null };
+                unitsAfterToggle: null, unitsAfterRevert: null,
+                edgeHasHandler: null, edgeKind: null, edgeH0: null,
+                edgeSedSizeH: null, edgeStyleH: "", edgeDragAfter: null,
+                edgeClampMin: null, edgeClampMax: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -243,6 +246,35 @@ async function __main() {
   __probe.sedSizeH = sedSizeH;
   __probe.sedStyleH = __sc.style.height;
   (__winAll["mouseup"] || []).forEach(function (fn) { fn({}); });
+  // ---- SED plot bottom-edge drag handle ----
+  __sc.clientHeight = parseInt(__sc.style.height, 10);
+  var __edge = $("sed-edge");
+  __probe.edgeHasHandler = !!(
+      __edge && __edge.__handlers && __edge.__handlers.mousedown);
+  if (__probe.edgeHasHandler) {
+    __edge.__handlers.mousedown.call(__edge, {
+      button: 0, clientY: 100, preventDefault: function () {} });
+    __probe.edgeKind = dragState ? dragState.kind : null;
+    __probe.edgeH0 = dragState ? dragState.h0 : null;
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: 130 });
+    });
+    __probe.edgeSedSizeH = sedSizeH;
+    __probe.edgeStyleH = __sc.style.height;
+    (__winAll["mouseup"] || []).forEach(function (fn) { fn({}); });
+    __probe.edgeDragAfter = dragState;
+    __edge.__handlers.mousedown.call(__edge, {
+      button: 0, clientY: 100, preventDefault: function () {} });
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: -100000 });
+    });
+    __probe.edgeClampMin = sedSizeH;
+    (__winAll["mousemove"] || []).forEach(function (fn) {
+      fn({ clientY: 1000000 });
+    });
+    __probe.edgeClampMax = sedSizeH;
+    (__winAll["mouseup"] || []).forEach(function (fn) { fn({}); });
+  }
   __g2dLog.length = 0;
   applyTheme("red");
   updateSedPanel();
@@ -546,6 +578,27 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["dragCh0"], 400)
         self.assertEqual(info["sedSizeH"], 480)
         self.assertEqual(info["sedStyleH"], "480px")
+
+    def test_sed_bottom_edge_handle(self):
+        """The strip under the SED plot drags the plot height, not the panel.
+
+        Grabbing the #sed-edge strip sets a manual canvas height from
+        the pointer delta, clamped to the proportional bounds (160-560
+        px), live on every move; the drag ends on mouseup.
+        """
+        info = self._driver_result()
+        self.assertIn(
+            "#sed-edge { height: 6px; cursor: ns-resize; }", self.page)
+        self.assertTrue(info["edgeHasHandler"],
+                        "no mousedown handler on the #sed-edge strip")
+        self.assertEqual(info["edgeKind"], "sed-edge")
+        self.assertEqual(info["edgeH0"], 480)
+        self.assertEqual(info["edgeSedSizeH"], 510)
+        self.assertEqual(info["edgeStyleH"], "510px")
+        self.assertIsNone(info["edgeDragAfter"],
+                          "dragState still set after mouseup")
+        self.assertEqual(info["edgeClampMin"], 160)
+        self.assertEqual(info["edgeClampMax"], 560)
 
     def test_sed_canvas_themed(self):
         """A theme switch refills the SED canvas with the theme colors.
