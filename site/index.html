@@ -438,7 +438,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the Vega-calibrated bands U, B, V, R, I, J, H, K plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference (each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page, opening in a new tab, the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the Vega-calibrated bands U, B, V, R, I, J, H, K plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference (each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page, opening in a new tab, the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature (the SVO grid, log g 4.5, [Fe/H] 0.0, 2300–10000 K; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A), over the U&ndash;K magnitudes with stated errors, plots the scaled model as a faint solid curve in the flux units only, and &mdash; with a stated parallax &mdash; lists the fitted radius R = d&radic;N with its error and the distance in the status line and the Target details window. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
 Hovering within 8 px of a plotted point shows a tooltip anchored 12
 px below it with the band (the target&rsquo;s name first in the All
 targets (together) view), the effective wavelength in &micro;m, and
@@ -458,7 +458,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
 <li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local, the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T19:08:13; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T20:24:11; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages; Export JSON keeps the desktop-app file shape).</li>
@@ -470,7 +470,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference, with a dash where the record lacks a value; each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page (new tab), the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its Vega zero point &mdash; a per-band f&nu;(0) at the band&rsquo;s pivot wavelength &mdash; scaled by 10^(&minus;0.4 &times; magnitude); the page assumes the record&rsquo;s magnitudes are Vega-system, so the U&ndash;I zero points come from Bessell &amp; Murphy 2011&rsquo;s AB&nu; offsets (U +0.771, B &minus;0.138, V &minus;0.023, R +0.160, I +0.402; Table 3, read 2026-11-28) applied to the AB anchor 3631 Jy (the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1) with V(Vega) = 0.03, at the Table 5 pivots 0.3597&ndash;0.7981 &micro;m, and J, H, K use the synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at 1.235, 1.662, 2.159 &micro;m (Cohen, Wheaton &amp; Megeath 2003, Table 2, read 2026-11-28; cross-checked against Ma&iacutec; Apellaniz &amp; Pantaleoni Gonz&aacute;lez 2021&rsquo;s Vega 2MASS zero points within ~0.05 mag); F&lambda; = f&nu; c/&lambda;&sup2; at the pivot and &lambda;F&lambda; = F&lambda; &times; &lambda;; in the flux units the other bands (no sourced Vega zero point) stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference, with a dash where the record lacks a value; each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page (new tab), the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; minimizing &chi;&sup2; = &sum; w (F &minus; NM)&sup2; over the U&ndash;K magnitudes with stated errors (F the band&rsquo;s Vega zero-point flux scaled by 10^(&minus;0.4 &times; magnitude), M the model flux per unit stellar surface area at the band, w = 1/sigma&sup2; with sigma the magnitude error propagated through the zero-point flux) to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature &mdash; linear across the class&rsquo;s temperature range (Wikipedia &ldquo;Spectral classification&rdquo;, read 2026-11-28; the class midpoint when the record states no subtype) &mdash; from the 46-model grid (2300–10000 K, log g 4.5, [Fe/H] 0.0, alpha 0; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A, embedded from the hover2pi/btsettl mirror of the SVO VOTables, read 2026-11-28; fluxes in W m&minus;&sup2; &micro;m&minus;&sup1; per unit stellar surface area), and plots the scaled model as a faint solid curve in the flux units only, under the points; with a stated parallax it lists the fitted radius R = d&radic;N with its error and the distance d = 1000/plx with its error in the status line and the Target details window. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its Vega zero point &mdash; a per-band f&nu;(0) at the band&rsquo;s pivot wavelength &mdash; scaled by 10^(&minus;0.4 &times; magnitude); the page assumes the record&rsquo;s magnitudes are Vega-system, so the U&ndash;I zero points come from Bessell &amp; Murphy 2011&rsquo;s AB&nu; offsets (U +0.771, B &minus;0.138, V &minus;0.023, R +0.160, I +0.402; Table 3, read 2026-11-28) applied to the AB anchor 3631 Jy (the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1) with V(Vega) = 0.03, at the Table 5 pivots 0.3597&ndash;0.7981 &micro;m, and J, H, K use the synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at 1.235, 1.662, 2.159 &micro;m (Cohen, Wheaton &amp; Megeath 2003, Table 2, read 2026-11-28; cross-checked against Ma&iacutec; Apellaniz &amp; Pantaleoni Gonz&aacute;lez 2021&rsquo;s Vega 2MASS zero points within ~0.05 mag); F&lambda; = f&nu; c/&lambda;&sup2; at the pivot and &lambda;F&lambda; = F&lambda; &times; &lambda;; in the flux units the other bands (no sourced Vega zero point) stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
 Hovering within 8 px of a plotted point raises a tooltip anchored
 12 px below the point (flipped to the point&rsquo;s left side when it
 would overflow the panel&rsquo;s right edge) with the band (the
@@ -1986,6 +1986,8 @@ function targetInfoText(obj) {
  * magnitude when no fluxes were stored), spectral type, parallax with
  * its error, distance (parallaxDistance), proper motion (pmText),
  * radial velocity, and identifiers (first 12, with the rest counted).
+ * Extra rows are inserted after the spectral-type row, at the end
+ * when the record has none.
  *
  * @param {{name?: string, mag?: ?number, fluxes?: Object<string,
  *     {value: number, err: ?number}>, spec?: ?string, plx?: ?number,
@@ -1993,12 +1995,16 @@ function targetInfoText(obj) {
  *     pmRaErr?: ?number, pmDecErr?: ?number, rv?: ?number,
  *     idents?: string[], idTotal?: ?number}} obj - Target record per
  *     simbadParseRecord (the state object the Simbad button fills).
+ * @param {Array} [extraRows] - [label, text] rows (labels unescaped,
+ *     values htmlEscape-d like the others) inserted after the SpT
+ *     row, e.g. the SED model-spectrum rows (sedModelDetailRows).
  * @returns {string} HTML <table> with a label column (th) and value
  *     column (td) per present field, values htmlEscape-d; "" when the
- *     target carries no Simbad fields.
+ *     target carries no Simbad fields and no extra rows.
  */
-function targetDetailTable(obj) {
+function targetDetailTable(obj, extraRows) {
   var rows = [];
+  var insertAt = null;
   if (obj.name) rows.push(["Name", String(obj.name)]);
   var mags = [];
   var order = ["U", "B", "V", "R", "I", "J", "H", "K"];
@@ -2015,7 +2021,10 @@ function targetDetailTable(obj) {
   if (mags.length === 0 && isFinite(obj.mag))
     mags.push("V " + obj.mag.toFixed(2));
   if (mags.length > 0) rows.push(["Mags", mags.join("  ")]);
-  if (obj.spec) rows.push(["SpT", String(obj.spec)]);
+  if (obj.spec) {
+    rows.push(["SpT", String(obj.spec)]);
+    insertAt = rows.length;
+  }
   if (isFinite(obj.plx)) {
     rows.push(["Parallax", obj.plx.toFixed(2) +
       (isFinite(obj.plxErr) ? " \u00b1 " + obj.plxErr.toFixed(2) : "") +
@@ -2034,6 +2043,10 @@ function targetDetailTable(obj) {
     rows.push(["Identifiers", obj.idents.slice(0, 12).join(", ") +
       (nMore > 0 ? " (+ " + nMore + " more)" : "")]);
   }
+  (extraRows || []).forEach(function (r) {
+    if (insertAt == null) rows.push(r);
+    else rows.splice(insertAt++, 0, r);
+  });
   if (rows.length === 0) return "";
   return "<table>" + rows.map(function (r) {
     return "<tr><th>" + r[0] + "</th><td>" + htmlEscape(r[1]) +
@@ -3355,7 +3368,8 @@ function nextColor() {
  * Lists one targetDetailTable per target that carries Simbad record
  * fields (under a heading with the target name), and a dim placeholder
  * line per target without them; the whole window is hidden when the
- * option is off.
+ * option is off. Each table also carries the SED model-spectrum rows
+ * (sedModelDetailRows) where the record states a spectral type.
  *
  * @returns {void} Sets #target-details' content and visibility from
  *     state.options.extraInfo and state.objects.
@@ -3369,7 +3383,7 @@ function renderTargetDetails() {
     var name = obj.name || "Target";
     if (hasSimbadRecord(obj)) {
       html += "<h3>" + htmlEscape(name) + "</h3>"
-          + targetDetailTable(obj);
+          + targetDetailTable(obj, sedModelDetailRows(obj));
     } else {
       html += "<div class=\"dim\">" + htmlEscape(name)
           + ": no Simbad record ("
@@ -4448,6 +4462,28 @@ var SED_UNITS = [["mag", "Magnitudes"],
                  ["flux", "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"],
                  ["fluxlam", "\u03bbF\u03bb (W m\u207b\u00b2)"]];
 
+// The BT-Settl / BT-NextGen model-spectrum grid, embedded from
+// src/airmass_gui/sed_model_grid.json: 46 models, 2300-10000 K
+// (log g 4.5, [Fe/H] 0.0, alpha 0), the SVO Theoretical Data
+// Access Service grid (Allard & Homeier 2012,
+// 2012RSPTA.370.2765A); fluxes in W m^-2 um^-1 per unit stellar
+// surface area. See that file's source block and
+// tools/make_sed_model_grid.py.
+var SED_MODEL_GRID = {"source": {"collection": "SVO Theoretical Data Access Service, BT-Settl / BT-NextGen", "creator": "Allard, Homeier, 2012", "reference": "2012RSPTA.370.2765A", "host": "https://raw.githubusercontent.com/hover2pi/btsettl/master", "retrieved": "2026-11-28", "logg": 4.5, "meta": 0.0, "alpha": 0.0, "wavelength_unit": "um", "flux_unit": "W m^-2 um^-1 per unit stellar surface area", "flux_to_w_m2_um_minus1": 10.0, "note": "Fetched from the hover2pi/btsettl GitHub mirror of the SVO grid (the SVO/CDS hosts are not reachable from this machine); the 10000 K file is preserved unedited at tests/fixtures/btsettl_lte100_4p5.xml."}, "teff_pivots_um": [0.3597, 0.4377, 0.5488, 0.6515, 0.7981, 1.235, 1.662, 2.159], "models": {"2300": {"teff_k": 2300, "family": "BT-Settl", "file": "lte023-4.5-0.0.BT-Settl.7.dat.xml", "band_flux": [11.85772, 746.9135, 4694.216, 15850.04, 175106.0, 1394395.0, 990883.5, 488668.4], "curve": [[0.3, 0.1434411], [0.375, 17.04226], [0.45, 3286.284], [0.525, 2814.481], [0.6, 9574.805], [0.675, 12379.65], [0.75, 83626.5], [0.825, 713921.7], [0.9, 283140.2], [0.975, 1141247.0], [1.05, 1434059.0], [1.125, 1042674.0], [1.2, 1664830.0], [1.275, 1720618.0], [1.35, 533835.6], [1.425, 430413.7], [1.5, 571745.0], [1.575, 1038407.0], [1.65, 1181481.0], [1.725, 979551.2], [1.8, 320628.6], [1.875, 579594.5], [1.95, 417384.2], [2.025, 498035.8], [2.1, 251886.7], [2.175, 543577.4], [2.25, 567641.2], [2.325, 421774.5], [2.4, 426177.7], [2.475, 155012.4], [2.55, 244638.8], [2.625, 226612.4], [2.7, 126278.0], [2.775, 157929.6], [2.85, 133435.1], [2.925, 138034.4], [3.0, 129206.0], [3.075, 169453.6], [3.15, 171099.0], [3.225, 132314.6], [3.3, 128374.2]]}, "2500": {"teff_k": 2500, "family": "BT-Settl", "file": "lte025-4.5-0.0.BT-Settl.7.dat.xml", "band_flux": [144.561, 6694.351, 20160.42, 41023.24, 512743.0, 1928104.0, 1260674.0, 616391.2], "curve": [[0.3, 2.326134], [0.375, 157.0058], [0.45, 19967.72], [0.525, 15559.98], [0.6, 36127.56], [0.675, 33116.08], [0.75, 346178.1], [0.825, 1337872.0], [0.9, 585535.3], [0.975, 1791238.0], [1.05, 2030756.0], [1.125, 1506777.0], [1.2, 2177680.0], [1.275, 2156912.0], [1.35, 888507.4], [1.425, 714350.7], [1.5, 739688.1], [1.575, 1326711.0], [1.65, 1451299.0], [1.725, 1228284.0], [1.8, 492331.1], [1.875, 779610.6], [1.95, 579554.4], [2.025, 668593.8], [2.1, 344383.3], [2.175, 666114.4], [2.25, 701733.4], [2.325, 537593.8], [2.4, 543689.4], [2.475, 211760.1], [2.55, 316591.5], [2.625, 298258.6], [2.7, 176876.8], [2.775, 200730.9], [2.85, 173102.2], [2.925, 177879.9], [3.0, 164137.4], [3.075, 207955.8], [3.15, 208005.4], [3.225, 158858.2], [3.3, 155143.4]]}, "2700": {"teff_k": 2700, "family": "BT-NextGen", "file": "lte027-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [1352.594, 41353.53, 73139.37, 112965.7, 1206480.0, 2465976.0, 1568449.0, 770589.9], "curve": [[0.3, 15.12667], [0.375, 784.0004], [0.45, 80752.39], [0.525, 69733.71], [0.6, 130770.9], [0.675, 78518.56], [0.75, 1060643.0], [0.825, 2095777.0], [0.9, 1143629.0], [0.975, 2490524.0], [1.05, 2640347.0], [1.125, 2082233.0], [1.2, 2659985.0], [1.275, 2575415.0], [1.35, 1390340.0], [1.425, 1151656.0], [1.5, 1019408.0], [1.575, 1666410.0], [1.65, 1753971.0], [1.725, 1513198.0], [1.8, 750598.2], [1.875, 1021528.0], [1.95, 784385.1], [2.025, 876966.9], [2.1, 467164.7], [2.175, 809018.4], [2.25, 843981.0], [2.325, 666321.6], [2.4, 670280.9], [2.475, 275422.4], [2.55, 407883.5], [2.625, 386886.5], [2.7, 225687.6], [2.775, 253513.5], [2.85, 217577.9], [2.925, 232666.7], [3.0, 210524.3], [3.075, 255643.8], [3.15, 252176.5], [3.225, 194621.0], [3.3, 190750.4]]}, "2800": {"teff_k": 2800, "family": "BT-NextGen", "file": "lte028-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [3563.762, 84452.95, 132277.3, 189070.5, 1677020.0, 2757674.0, 1746522.0, 854141.0], "curve": [[0.3, 53.82474], [0.375, 1768.56], [0.45, 144786.2], [0.525, 132535.2], [0.6, 234366.4], [0.675, 132146.1], [0.75, 1569148.0], [0.825, 2532533.0], [0.9, 1521768.0], [0.975, 2868905.0], [1.05, 2989468.0], [1.125, 2425230.0], [1.2, 2932582.0], [1.275, 2816609.0], [1.35, 1672793.0], [1.425, 1410784.0], [1.5, 1211381.0], [1.575, 1862349.0], [1.65, 1931306.0], [1.725, 1673515.0], [1.8, 901285.7], [1.875, 1153225.0], [1.95, 895772.1], [2.025, 987893.7], [2.1, 538976.0], [2.175, 884208.9], [2.25, 916171.6], [2.325, 733757.5], [2.4, 734110.4], [2.475, 316565.9], [2.55, 453528.7], [2.625, 431413.0], [2.7, 259661.8], [2.775, 283102.6], [2.85, 242102.9], [2.925, 261130.0], [3.0, 235392.2], [3.075, 279981.2], [3.15, 274608.7], [3.225, 212998.7], [3.3, 208854.0]]}, "3000": {"teff_k": 3000, "family": "BT-NextGen", "file": "lte030-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [19743.66, 266088.6, 397882.7, 516581.1, 2858710.0, 3402081.0, 2161585.0, 1041606.0], "curve": [[0.3, 300.5286], [0.375, 8855.26], [0.45, 391879.7], [0.525, 408590.6], [0.6, 661514.9], [0.675, 393918.7], [0.75, 2838688.0], [0.825, 3595231.0], [0.9, 2494202.0], [0.975, 3791013.0], [1.05, 3794471.0], [1.125, 3216470.0], [1.2, 3561960.0], [1.275, 3375132.0], [1.35, 2299826.0], [1.425, 2027975.0], [1.5, 1722391.0], [1.575, 2308264.0], [1.65, 2351615.0], [1.725, 2048431.0], [1.8, 1261896.0], [1.875, 1454429.0], [1.95, 1141546.0], [2.025, 1233757.0], [2.1, 714367.4], [2.175, 1051529.0], [2.25, 1073918.0], [2.325, 876515.4], [2.4, 865727.4], [2.475, 418992.7], [2.55, 548282.3], [2.625, 523754.9], [2.7, 350369.1], [2.775, 359860.0], [2.85, 296331.4], [2.925, 324326.9], [3.0, 292380.9], [3.075, 331803.1], [3.15, 321825.0], [3.225, 253443.9], [3.3, 247731.3]]}, "3100": {"teff_k": 3100, "family": "BT-NextGen", "file": "lte031-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [38284.21, 419408.1, 665119.8, 850471.6, 3564510.0, 3759799.0, 2409853.0, 1149053.0], "curve": [[0.3, 901.2239], [0.375, 19471.53], [0.45, 599322.0], [0.525, 540755.0], [0.6, 1057590.0], [0.675, 754188.2], [0.75, 3602468.0], [0.825, 4212692.0], [0.9, 3081909.0], [0.975, 4315190.0], [1.05, 4249127.0], [1.125, 3672830.0], [1.2, 3923516.0], [1.275, 3699307.0], [1.35, 2646300.0], [1.425, 2400960.0], [1.5, 2151976.0], [1.575, 2557992.0], [1.65, 2606307.0], [1.725, 2270443.0], [1.8, 1488213.0], [1.875, 1631181.0], [1.95, 1280854.0], [2.025, 1375386.0], [2.1, 834158.9], [2.175, 1148084.0], [2.25, 1160382.0], [2.325, 953397.7], [2.4, 934328.0], [2.475, 493173.7], [2.55, 596815.2], [2.625, 572901.7], [2.7, 424287.2], [2.775, 416754.4], [2.85, 331283.7], [2.925, 360612.0], [3.0, 326858.5], [3.075, 360345.8], [3.15, 347376.1], [3.225, 276344.2], [3.3, 269141.1]]}, "3200": {"teff_k": 3200, "family": "BT-NextGen", "file": "lte032-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [64041.24, 623603.7, 968858.0, 1259751.0, 4305270.0, 4160690.0, 2685778.0, 1268967.0], "curve": [[0.3, 1864.361], [0.375, 30504.22], [0.45, 876999.0], [0.525, 999751.3], [0.6, 1525734.0], [0.675, 1051576.0], [0.75, 4371190.0], [0.825, 4897111.0], [0.9, 3619091.0], [0.975, 4879552.0], [1.05, 4757728.0], [1.125, 4157892.0], [1.2, 4321209.0], [1.275, 4050324.0], [1.35, 2988200.0], [1.425, 2778461.0], [1.5, 2473543.0], [1.575, 2828002.0], [1.65, 2893476.0], [1.725, 2524122.0], [1.8, 1721630.0], [1.875, 1835942.0], [1.95, 1420363.0], [2.025, 1532234.0], [2.1, 931641.8], [2.175, 1257912.0], [2.25, 1254294.0], [2.325, 1037347.0], [2.4, 1005194.0], [2.475, 535950.7], [2.55, 645475.6], [2.625, 620511.8], [2.7, 467993.8], [2.775, 461902.0], [2.85, 353345.6], [2.925, 392662.9], [3.0, 355926.0], [3.075, 391030.7], [3.15, 375006.9], [3.225, 298607.1], [3.3, 290308.0]]}, "3400": {"teff_k": 3400, "family": "BT-NextGen", "file": "lte034-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [138688.5, 1147090.0, 1881397.0, 2030391.0, 5902010.0, 4944362.0, 3275748.0, 1529926.0], "curve": [[0.3, 4647.44], [0.375, 65708.11], [0.45, 1635613.0], [0.525, 1906514.0], [0.6, 2888551.0], [0.675, 2040135.0], [0.75, 6022818.0], [0.825, 6339170.0], [0.9, 4929013.0], [0.975, 6058707.0], [1.05, 5791616.0], [1.125, 5171361.0], [1.2, 5134935.0], [1.275, 4763871.0], [1.35, 3646782.0], [1.425, 3604000.0], [1.5, 3296400.0], [1.575, 3330274.0], [1.65, 3501148.0], [1.725, 3060129.0], [1.8, 2293081.0], [1.875, 2283357.0], [1.95, 1733006.0], [2.025, 1870033.0], [2.1, 1184406.0], [2.175, 1500805.0], [2.25, 1442783.0], [2.325, 1209276.0], [2.4, 1145510.0], [2.475, 628963.1], [2.55, 741651.4], [2.625, 725020.0], [2.7, 581513.8], [2.775, 568329.0], [2.85, 406631.2], [2.925, 466734.5], [3.0, 427504.1], [3.075, 459758.8], [3.15, 436998.2], [3.225, 349986.1], [3.3, 339469.7]]}, "3500": {"teff_k": 3500, "family": "BT-NextGen", "file": "lte035-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [189749.2, 1488385.0, 2542844.0, 2577983.0, 6807690.0, 5371000.0, 3588636.0, 1670251.0], "curve": [[0.3, 7898.59], [0.375, 87346.1], [0.45, 2171301.0], [0.525, 2558470.0], [0.6, 3839547.0], [0.675, 2722073.0], [0.75, 6947046.0], [0.825, 7147592.0], [0.9, 5589592.0], [0.975, 6720164.0], [1.05, 6366487.0], [1.125, 5737417.0], [1.2, 5578726.0], [1.275, 5157631.0], [1.35, 4064866.0], [1.425, 4047673.0], [1.5, 3714330.0], [1.575, 3573219.0], [1.65, 3830096.0], [1.725, 3347647.0], [1.8, 2547086.0], [1.875, 2528890.0], [1.95, 1916016.0], [2.025, 2045267.0], [2.1, 1349734.0], [2.175, 1631357.0], [2.25, 1538859.0], [2.325, 1297181.0], [2.4, 1214647.0], [2.475, 667766.5], [2.55, 793305.0], [2.625, 785742.2], [2.7, 646397.4], [2.775, 628029.2], [2.85, 432115.4], [2.925, 511706.0], [3.0, 471367.8], [3.075, 498907.3], [3.15, 470370.2], [3.225, 381987.6], [3.3, 369607.1]]}, "3700": {"teff_k": 3700, "family": "BT-NextGen", "file": "lte037-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [318346.0, 2317396.0, 4445697.0, 4151455.0, 8709670.0, 6251730.0, 4198460.0, 1942878.0], "curve": [[0.3, 18141.36], [0.375, 151077.4], [0.45, 3593683.0], [0.525, 4410823.0], [0.6, 6377346.0], [0.675, 4921982.0], [0.75, 8945410.0], [0.825, 8873185.0], [0.9, 6951527.0], [0.975, 8072340.0], [1.05, 7543974.0], [1.125, 6826093.0], [1.2, 6494339.0], [1.275, 5976817.0], [1.35, 4550302.0], [1.425, 4942027.0], [1.5, 4553653.0], [1.575, 4014582.0], [1.65, 4524861.0], [1.725, 3938857.0], [1.8, 3253861.0], [1.875, 2987349.0], [1.95, 2338843.0], [2.025, 2388361.0], [2.1, 1781356.0], [2.175, 1892340.0], [2.25, 1737800.0], [2.325, 1475535.0], [2.4, 1355342.0], [2.475, 749678.2], [2.55, 893550.4], [2.625, 918860.8], [2.7, 808611.4], [2.775, 755788.5], [2.85, 499114.5], [2.925, 618172.9], [3.0, 576129.2], [3.075, 576116.2], [3.15, 535303.5], [3.225, 456037.0], [3.3, 433611.4]]}, "3900": {"teff_k": 3900, "family": "BT-NextGen", "file": "lte039-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [486765.2, 3409788.0, 7085332.0, 6577491.0, 10814300.0, 7245277.0, 4886747.0, 2233570.0], "curve": [[0.3, 34955.73], [0.375, 253021.7], [0.45, 5774843.0], [0.525, 7034936.0], [0.6, 9647183.0], [0.675, 7908251.0], [0.75, 11246000.0], [0.825, 10864200.0], [0.9, 8283973.0], [0.975, 9594020.0], [1.05, 8857269.0], [1.125, 7970048.0], [1.2, 7525497.0], [1.275, 6902079.0], [1.35, 5092022.0], [1.425, 5909750.0], [1.5, 5495410.0], [1.575, 4432409.0], [1.65, 5390205.0], [1.725, 4641196.0], [1.8, 3911497.0], [1.875, 3406051.0], [1.95, 2841841.0], [2.025, 2764070.0], [2.1, 2259438.0], [2.175, 2172700.0], [2.25, 1963360.0], [2.325, 1670039.0], [2.4, 1511820.0], [2.475, 822477.4], [2.55, 988370.1], [2.625, 1062769.0], [2.7, 969125.8], [2.775, 876637.8], [2.85, 580765.3], [2.925, 720161.2], [3.0, 678047.2], [3.075, 647395.4], [3.15, 596759.8], [3.225, 528019.4], [3.3, 494834.4]]}, "4100": {"teff_k": 4100, "family": "BT-NextGen", "file": "lte041-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [691766.8, 5140435.0, 10497830.0, 10029540.0, 13243400.0, 8491790.0, 5648719.0, 2555962.0], "curve": [[0.3, 53801.31], [0.375, 360143.7], [0.45, 9392914.0], [0.525, 10750760.0], [0.6, 13844620.0], [0.675, 11070820.0], [0.75, 14177510.0], [0.825, 13350930.0], [0.9, 9625002.0], [0.975, 11418800.0], [1.05, 10447200.0], [1.125, 9343304.0], [1.2, 8791640.0], [1.275, 8062505.0], [1.35, 5672836.0], [1.425, 7034857.0], [1.5, 6523490.0], [1.575, 4866540.0], [1.65, 6397340.0], [1.725, 5435753.0], [1.8, 4587710.0], [1.875, 3734361.0], [1.95, 3399387.0], [2.025, 3178891.0], [2.1, 2708628.0], [2.175, 2483140.0], [2.25, 2223310.0], [2.325, 1892452.0], [2.4, 1689666.0], [2.475, 881047.5], [2.55, 1080737.0], [2.625, 1199085.0], [2.7, 1112501.0], [2.775, 988460.3], [2.85, 667728.5], [2.925, 814068.4], [3.0, 767079.3], [3.075, 717794.0], [3.15, 656931.4], [3.225, 591561.0], [3.3, 549237.3]]}, "4200": {"teff_k": 4200, "family": "BT-NextGen", "file": "lte042-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [818991.4, 6338695.0, 12413050.0, 12242220.0, 14454400.0, 9099130.0, 5967605.0, 2688774.0], "curve": [[0.3, 66731.87], [0.375, 428522.3], [0.45, 11702540.0], [0.525, 12922280.0], [0.6, 16116880.0], [0.675, 12708640.0], [0.75, 15703700.0], [0.825, 14637290.0], [0.9, 10267860.0], [0.975, 12355550.0], [1.05, 11246000.0], [1.125, 10011740.0], [1.2, 9420398.0], [1.275, 8619264.0], [1.35, 5956352.0], [1.425, 7572775.0], [1.5, 7000361.0], [1.575, 5072476.0], [1.65, 6792030.0], [1.725, 5744603.0], [1.8, 4854480.0], [1.875, 3841821.0], [1.95, 3628273.0], [2.025, 3365120.0], [2.1, 2892346.0], [2.175, 2610807.0], [2.25, 2332385.0], [2.325, 1982438.0], [2.4, 1765836.0], [2.475, 911748.3], [2.55, 1122016.0], [2.625, 1253457.0], [2.7, 1172736.0], [2.775, 1033570.0], [2.85, 716473.7], [2.925, 852630.7], [3.0, 802454.2], [3.075, 746741.3], [3.15, 681961.9], [3.225, 618016.0], [3.3, 572558.6]]}, "4400": {"teff_k": 4400, "family": "BT-NextGen", "file": "lte044-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [1283687.0, 10793300.0, 17888760.0, 19135480.0, 17538800.0, 10641400.0, 6753052.0, 2996088.0], "curve": [[0.3, 117237.0], [0.375, 641429.6], [0.45, 19214690.0], [0.525, 19493880.0], [0.6, 22409960.0], [0.675, 17020830.0], [0.75, 19769700.0], [0.825, 18007780.0], [0.9, 11982790.0], [0.975, 14723100.0], [1.05, 13213000.0], [1.125, 11763620.0], [1.2, 10993630.0], [1.275, 10034360.0], [1.35, 6688990.0], [1.425, 8887713.0], [1.5, 8139862.0], [1.575, 5510864.0], [1.65, 7762470.0], [1.725, 6509086.0], [1.8, 5495914.0], [1.875, 4031835.0], [1.95, 4161985.0], [2.025, 3773331.0], [2.1, 3292308.0], [2.175, 2904020.0], [2.25, 2587019.0], [2.325, 2199764.0], [2.4, 1942003.0], [2.475, 992258.7], [2.55, 1217639.0], [2.625, 1359124.0], [2.7, 1299811.0], [2.775, 1133288.0], [2.85, 856248.6], [2.925, 937328.5], [3.0, 879872.6], [3.075, 810958.0], [3.15, 737496.4], [3.225, 674528.0], [3.3, 620697.4]]}, "4500": {"teff_k": 4500, "family": "BT-NextGen", "file": "lte045-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [1694719.0, 14030620.0, 20961380.0, 23033490.0, 19142500.0, 11337390.0, 6950890.0, 3076876.0], "curve": [[0.3, 174906.8], [0.375, 840285.9], [0.45, 22958370.0], [0.525, 23019760.0], [0.6, 25510550.0], [0.675, 19527180.0], [0.75, 21877600.0], [0.825, 19769700.0], [0.9, 13125020.0], [0.975, 15930910.0], [1.05, 14223300.0], [1.125, 12663110.0], [1.2, 11740180.0], [1.275, 10653400.0], [1.35, 7078642.0], [1.425, 9361026.0], [1.5, 8462505.0], [1.575, 5741958.0], [1.65, 7954340.0], [1.725, 6660704.0], [1.8, 5642825.0], [1.875, 4090951.0], [1.95, 4308244.0], [2.025, 3843484.0], [2.1, 3396260.0], [2.175, 2990711.0], [2.25, 2653387.0], [2.325, 2265040.0], [2.4, 2001012.0], [2.475, 1048639.0], [2.55, 1265902.0], [2.625, 1396013.0], [2.7, 1341718.0], [2.775, 1168236.0], [2.85, 937562.1], [2.925, 970354.6], [3.0, 905735.0], [3.075, 833677.0], [3.15, 756833.0], [3.225, 695024.0], [3.3, 638175.8]]}, "4600": {"teff_k": 4600, "family": "BT-NextGen", "file": "lte046-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [2356021.0, 18284220.0, 24444470.0, 26860820.0, 20844900.0, 12106000.0, 7167208.0, 3159043.0], "curve": [[0.3, 279918.8], [0.375, 1148814.0], [0.45, 26920300.0], [0.525, 26940140.0], [0.6, 28888160.0], [0.675, 22403720.0], [0.75, 24210300.0], [0.825, 21727000.0], [0.9, 14557930.0], [0.975, 17292570.0], [1.05, 15310900.0], [1.125, 13631600.0], [1.2, 12521990.0], [1.275, 11324000.0], [1.35, 7550420.0], [1.425, 9858024.0], [1.5, 8749854.0], [1.575, 5974757.0], [1.65, 8203480.0], [1.725, 6841480.0], [1.8, 5977696.0], [1.875, 4141390.0], [1.95, 4459639.0], [2.025, 3951161.0], [2.1, 3497438.0], [2.175, 3067432.0], [2.25, 2722700.0], [2.325, 2327828.0], [2.4, 2053761.0], [2.475, 1120723.0], [2.55, 1315955.0], [2.625, 1427318.0], [2.7, 1379305.0], [2.775, 1200436.0], [2.85, 1021882.0], [2.925, 999884.9], [3.0, 929862.2], [3.075, 853435.9], [3.15, 776247.0], [3.225, 712853.0], [3.3, 653131.0]]}, "4700": {"teff_k": 4700, "family": "BT-NextGen", "file": "lte047-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [3048169.0, 23014390.0, 28050460.0, 30273280.0, 22594400.0, 12851270.0, 7394181.0, 3244223.0], "curve": [[0.3, 394031.9], [0.375, 1453820.0], [0.45, 31518110.0], [0.525, 31039900.0], [0.6, 32392140.0], [0.675, 25254580.0], [0.75, 26607300.0], [0.825, 23713800.0], [0.9, 15962460.0], [0.975, 18614870.0], [1.05, 16368100.0], [1.125, 14591970.0], [1.2, 13296770.0], [1.275, 11995000.0], [1.35, 7998196.0], [1.425, 10346350.0], [1.5, 9074083.0], [1.575, 6231323.0], [1.65, 8433380.0], [1.725, 7022038.0], [1.8, 6137620.0], [1.875, 4189335.0], [1.95, 4598330.0], [2.025, 4059294.0], [2.1, 3595421.0], [2.175, 3138882.0], [2.25, 2797691.0], [2.325, 2395933.0], [2.4, 2112031.0], [2.475, 1184065.0], [2.55, 1364832.0], [2.625, 1453849.0], [2.7, 1414688.0], [2.775, 1233537.0], [2.85, 1081931.0], [2.925, 1027915.0], [3.0, 952797.0], [3.075, 874986.0], [3.15, 794328.0], [3.225, 731139.0], [3.3, 669885.0]]}, "4800": {"teff_k": 4800, "family": "BT-NextGen", "file": "lte048-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [4103917.0, 28631650.0, 32228480.0, 33884400.0, 24547100.0, 13614400.0, 7597316.0, 3315548.0], "curve": [[0.3, 610708.1], [0.375, 1977337.0], [0.45, 36478770.0], [0.525, 35659860.0], [0.6, 36261020.0], [0.675, 28622000.0], [0.75, 29241500.0], [0.825, 25941800.0], [0.9, 17746010.0], [0.975, 20084420.0], [1.05, 17543840.0], [1.125, 15651690.0], [1.2, 14149670.0], [1.275, 12691690.0], [1.35, 8559355.0], [1.425, 10822460.0], [1.5, 9452864.0], [1.575, 6531310.0], [1.65, 8609960.0], [1.725, 7184722.0], [1.8, 6273751.0], [1.875, 4234369.0], [1.95, 4716288.0], [2.025, 4144290.0], [2.1, 3679173.0], [2.175, 3211996.0], [2.25, 2862861.0], [2.325, 2456684.0], [2.4, 2166961.0], [2.475, 1265465.0], [2.55, 1418537.0], [2.625, 1479617.0], [2.7, 1450239.0], [2.775, 1265171.0], [2.85, 1139722.0], [2.925, 1056747.0], [3.0, 977235.0], [3.075, 895716.0], [3.15, 814706.0], [3.225, 748170.0], [3.3, 685488.0]]}, "5000": {"teff_k": 5000, "family": "BT-NextGen", "file": "lte050-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [6675438.0, 41087980.0, 40709920.0, 41014740.0, 28707800.0, 15135600.0, 8084596.0, 3479809.0], "curve": [[0.3, 1142556.0], [0.375, 3126657.0], [0.45, 47671620.0], [0.525, 45100380.0], [0.6, 44332290.0], [0.675, 35515660.0], [0.75, 34625800.0], [0.825, 30338900.0], [0.9, 21259840.0], [0.975, 22986840.0], [1.05, 19818900.0], [1.125, 17683650.0], [1.2, 15769390.0], [1.275, 14206630.0], [1.35, 9645845.0], [1.425, 11784850.0], [1.5, 10659230.0], [1.575, 7149241.0], [1.65, 9078200.0], [1.725, 7551617.0], [1.8, 6599652.0], [1.875, 4313099.0], [1.95, 4972788.0], [2.025, 4359637.0], [2.1, 3861446.0], [2.175, 3365120.0], [2.25, 2999160.0], [2.325, 2585687.0], [2.4, 2284022.0], [2.475, 1419468.0], [2.55, 1542129.0], [2.625, 1519781.0], [2.7, 1518587.0], [2.775, 1327857.0], [2.85, 1217868.0], [2.925, 1111653.0], [3.0, 1021926.0], [3.075, 935775.3], [3.15, 851137.0], [3.225, 782257.6], [3.3, 716143.0]]}, "5100": {"teff_k": 5100, "family": "BT-NextGen", "file": "lte051-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [8421310.0, 47862990.0, 45507210.0, 44868300.0, 31045600.0, 15922100.0, 8315556.0, 3557216.0], "curve": [[0.3, 1526928.0], [0.375, 3867225.0], [0.45, 53703200.0], [0.525, 50401140.0], [0.6, 48690000.0], [0.675, 39275320.0], [0.75, 37497300.0], [0.825, 32658800.0], [0.9, 23175040.0], [0.975, 24496310.0], [1.05, 20993220.0], [1.125, 18731660.0], [1.2, 16588840.0], [1.275, 14894110.0], [1.35, 10215530.0], [1.425, 12255360.0], [1.5, 11010510.0], [1.575, 7493422.0], [1.65, 9268310.0], [1.725, 7720940.0], [1.8, 6737787.0], [1.875, 4349430.0], [1.95, 5085103.0], [2.025, 4450921.0], [2.1, 3944580.0], [2.175, 3441716.0], [2.25, 3067609.0], [2.325, 2644086.0], [2.4, 2342611.0], [2.475, 1503575.0], [2.55, 1599119.0], [2.625, 1540923.0], [2.7, 1553962.0], [2.775, 1361913.0], [2.85, 1252567.0], [2.925, 1140171.0], [3.0, 1044720.0], [3.075, 957572.3], [3.15, 870967.0], [3.225, 799833.0], [3.3, 731139.0]]}, "5300": {"teff_k": 5300, "family": "BT-NextGen", "file": "lte053-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [13112890.0, 63708880.0, 56353370.0, 53081070.0, 36391500.0, 17498400.0, 8826933.0, 3720104.0], "curve": [[0.3, 2879154.0], [0.375, 6117040.0], [0.45, 67879650.0], [0.525, 61468430.0], [0.6, 58269310.0], [0.675, 47478800.0], [0.75, 43651600.0], [0.825, 37543930.0], [0.9, 27509320.0], [0.975, 27636330.0], [1.05, 23505410.0], [1.125, 20874600.0], [1.2, 18295730.0], [1.275, 16163320.0], [1.35, 11652240.0], [1.425, 13239190.0], [1.5, 11765640.0], [1.575, 8260380.0], [1.65, 9741040.0], [1.725, 8115193.0], [1.8, 7070945.0], [1.875, 4413207.0], [1.95, 5337034.0], [2.025, 4668473.0], [2.1, 4130480.0], [2.175, 3603913.0], [2.25, 3212181.0], [2.325, 2773160.0], [2.4, 2459520.0], [2.475, 1709033.0], [2.55, 1742284.0], [2.625, 1571839.0], [2.7, 1623453.0], [2.775, 1426726.0], [2.85, 1317652.0], [2.925, 1193935.0], [3.0, 1091440.0], [3.075, 1000000.0], [3.15, 907820.0], [3.225, 834350.6], [3.3, 762079.0]]}, "5400": {"teff_k": 5400, "family": "BT-NextGen", "file": "lte054-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [16314690.0, 70509910.0, 61429910.0, 56877440.0, 39174200.0, 18197000.0, 9021323.0, 3771855.0], "curve": [[0.3, 4148173.0], [0.375, 7916224.0], [0.45, 73746240.0], [0.525, 67717310.0], [0.6, 62580650.0], [0.675, 51387780.0], [0.75, 46451500.0], [0.825, 39810700.0], [0.9, 29812570.0], [0.975, 29139330.0], [1.05, 24692860.0], [1.125, 21859690.0], [1.2, 19049600.0], [1.275, 16769170.0], [1.35, 12406840.0], [1.425, 13612320.0], [1.5, 12038680.0], [1.575, 8644530.0], [1.65, 9876545.0], [1.725, 8235107.0], [1.8, 7176222.0], [1.875, 4443791.0], [1.95, 5411278.0], [2.025, 4744329.0], [2.1, 4195175.0], [2.175, 3655950.0], [2.25, 3258360.0], [2.325, 2821629.0], [2.4, 2506976.0], [2.475, 1837068.0], [2.55, 1818360.0], [2.625, 1586393.0], [2.7, 1652797.0], [2.775, 1457238.0], [2.85, 1343385.0], [2.925, 1216124.0], [3.0, 1111730.0], [3.075, 1016647.0], [3.15, 924698.0], [3.225, 849179.0], [3.3, 774461.0]]}, "5500": {"teff_k": 5500, "family": "BT-NextGen", "file": "lte055-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [19912150.0, 80614130.0, 68293570.0, 61793060.0, 42462000.0, 19098500.0, 9310229.0, 3868607.0], "curve": [[0.3, 5715883.0], [0.375, 9736435.0], [0.45, 83126890.0], [0.525, 75155400.0], [0.6, 68460480.0], [0.675, 56382360.0], [0.75, 50003500.0], [0.825, 42607830.0], [0.9, 32274460.0], [0.975, 30937140.0], [1.05, 26106590.0], [1.125, 23044760.0], [1.2, 19993310.0], [1.275, 17559390.0], [1.35, 13227580.0], [1.425, 14155680.0], [1.5, 12460630.0], [1.575, 9097045.0], [1.65, 10139100.0], [1.725, 8465851.0], [1.8, 7376161.0], [1.875, 4474596.0], [1.95, 5559040.0], [2.025, 4869112.0], [2.1, 4302790.0], [2.175, 3749730.0], [2.25, 3341950.0], [2.325, 2896345.0], [2.4, 2576320.0], [2.475, 1957720.0], [2.55, 1898101.0], [2.625, 1599705.0], [2.7, 1692155.0], [2.775, 1491836.0], [2.85, 1377841.0], [2.925, 1244481.0], [3.0, 1137620.0], [3.075, 1039920.0], [3.15, 946240.0], [3.225, 868962.0], [3.3, 790679.0]]}, "5600": {"teff_k": 5600, "family": "BT-NextGen", "file": "lte056-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [22648580.0, 89949660.0, 74696450.0, 66221700.0, 45814200.0, 19860900.0, 9559147.0, 3944580.0], "curve": [[0.3, 8388158.0], [0.375, 12532600.0], [0.45, 91356750.0], [0.525, 82167370.0], [0.6, 73865200.0], [0.675, 60704360.0], [0.75, 53333500.0], [0.825, 45232710.0], [0.9, 34736010.0], [0.975, 32573160.0], [1.05, 27508370.0], [1.125, 24154600.0], [1.2, 20839400.0], [1.275, 18281000.0], [1.35, 14101260.0], [1.425, 14637460.0], [1.5, 12837570.0], [1.575, 9520064.0], [1.65, 10365850.0], [1.725, 8663049.0], [1.8, 7529141.0], [1.875, 4505614.0], [1.95, 5666305.0], [2.025, 4971070.0], [2.1, 4392883.0], [2.175, 3826266.0], [2.25, 3410361.0], [2.325, 2954953.0], [2.4, 2634510.0], [2.475, 2095923.0], [2.55, 1976785.0], [2.625, 1613127.0], [2.7, 1723616.0], [2.775, 1527253.0], [2.85, 1404757.0], [2.925, 1270511.0], [3.0, 1158780.0], [3.075, 1059260.0], [3.15, 963826.0], [3.225, 885116.0], [3.3, 805380.0]]}, "5700": {"teff_k": 5700, "family": "BT-NextGen", "file": "lte057-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [20021600.0, 100153800.0, 81526400.0, 71121300.0, 49090800.0, 20701400.0, 9837380.0, 4027170.0], "curve": [[0.3, 11424500.0], [0.375, 15113280.0], [0.45, 100864600.0], [0.525, 89680740.0], [0.6, 79564450.0], [0.675, 65246970.0], [0.75, 56754500.0], [0.825, 47863000.0], [0.9, 37088560.0], [0.975, 34265740.0], [1.05, 28875610.0], [1.125, 25234800.0], [1.2, 21721260.0], [1.275, 19147470.0], [1.35, 14862760.0], [1.425, 15116970.0], [1.5, 13226390.0], [1.575, 9926546.0], [1.65, 10607360.0], [1.725, 8864827.0], [1.8, 7702777.0], [1.875, 4536838.0], [1.95, 5794290.0], [2.025, 5083644.0], [2.1, 4484868.0], [2.175, 3906385.0], [2.25, 3481775.0], [2.325, 3025002.0], [2.4, 2694946.0], [2.475, 2207375.0], [2.55, 2045128.0], [2.625, 1624312.0], [2.7, 1759703.0], [2.775, 1559911.0], [2.85, 1434169.0], [2.925, 1297120.0], [3.0, 1183040.0], [3.075, 1079363.0], [3.15, 984007.0], [3.225, 901573.0], [3.3, 818462.0]]}, "5800": {"teff_k": 5800, "family": "BT-NextGen", "file": "lte058-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [19773910.0, 108392000.0, 87760730.0, 75335600.0, 52119500.0, 21379600.0, 10018410.0, 4083190.0], "curve": [[0.3, 15980670.0], [0.375, 19026530.0], [0.45, 108143000.0], [0.525, 95931380.0], [0.6, 84473580.0], [0.675, 69540880.0], [0.75, 59923860.0], [0.825, 50350100.0], [0.9, 39467560.0], [0.975, 35829450.0], [1.05, 30130000.0], [1.125, 26242200.0], [1.2, 22484620.0], [1.275, 19633600.0], [1.35, 15547860.0], [1.425, 15469090.0], [1.5, 13501930.0], [1.575, 10312840.0], [1.65, 10739900.0], [1.725, 8995812.0], [1.8, 7820919.0], [1.875, 4568292.0], [1.95, 5874890.0], [2.025, 5157623.0], [2.1, 4549880.0], [2.175, 3962780.0], [2.25, 3531830.0], [2.325, 3072028.0], [2.4, 2745052.0], [2.475, 2318732.0], [2.55, 2110962.0], [2.625, 1637947.0], [2.7, 1787393.0], [2.775, 1586647.0], [2.85, 1458810.0], [2.925, 1318230.0], [3.0, 1202260.0], [3.075, 1099000.0], [3.15, 1000000.0], [3.225, 918332.0], [3.3, 833677.0]]}, "5900": {"teff_k": 5900, "family": "BT-NextGen", "file": "lte059-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [30112670.0, 120503000.0, 96006570.0, 80909600.0, 55718600.0, 22284300.0, 10310010.0, 4174025.0], "curve": [[0.3, 21314910.0], [0.375, 23069630.0], [0.45, 119674000.0], [0.525, 105249800.0], [0.6, 91352550.0], [0.675, 74744600.0], [0.75, 63826400.0], [0.825, 53333500.0], [0.9, 42043610.0], [0.975, 37745060.0], [1.05, 31695700.0], [1.125, 27479000.0], [1.2, 23490080.0], [1.275, 20417400.0], [1.35, 16674150.0], [1.425, 15995500.0], [1.5, 13910200.0], [1.575, 10763690.0], [1.65, 11005360.0], [1.725, 9229306.0], [1.8, 8005269.0], [1.875, 4599959.0], [1.95, 6002056.0], [2.025, 5277762.0], [2.1, 4655860.0], [2.175, 4055080.0], [2.25, 3614100.0], [2.325, 3144855.0], [2.4, 2808987.0], [2.475, 2418244.0], [2.55, 2179315.0], [2.625, 1649303.0], [2.7, 1829025.0], [2.775, 1623597.0], [2.85, 1491417.0], [2.925, 1348908.0], [3.0, 1227440.0], [3.075, 1122020.0], [3.15, 1020940.0], [3.225, 935409.0], [3.3, 847230.0]]}, "6000": {"teff_k": 6000, "family": "BT-NextGen", "file": "lte060-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [47249260.0, 133661800.0, 104805600.0, 86726070.0, 59553900.0, 23190880.0, 10603070.0, 4257131.0], "curve": [[0.3, 28304610.0], [0.375, 28237120.0], [0.45, 131919800.0], [0.525, 114808800.0], [0.6, 98453640.0], [0.675, 80327290.0], [0.75, 68010340.0], [0.825, 56568950.0], [0.9, 44837030.0], [0.975, 39736660.0], [1.05, 33309980.0], [1.125, 28744650.0], [1.2, 24484830.0], [1.275, 21249600.0], [1.35, 17607480.0], [1.425, 16533010.0], [1.5, 14338730.0], [1.575, 11218610.0], [1.65, 11262540.0], [1.725, 9455611.0], [1.8, 8203221.0], [1.875, 4129672.0], [1.95, 6130076.0], [2.025, 5402912.0], [2.1, 4759072.0], [2.175, 4144088.0], [2.25, 3692852.0], [2.325, 3219152.0], [2.4, 2875180.0], [2.475, 2510987.0], [2.55, 2242813.0], [2.625, 1606269.0], [2.7, 1867192.0], [2.775, 1660632.0], [2.85, 1523386.0], [2.925, 1376389.0], [3.0, 1253302.0], [3.075, 1144051.0], [3.15, 1042313.0], [3.225, 955251.6], [3.3, 863251.5]]}, "6100": {"teff_k": 6100, "family": "BT-NextGen", "file": "lte061-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [53601740.0, 145119800.0, 112538300.0, 91833200.0, 62661400.0, 23988300.0, 10849510.0, 4325140.0], "curve": [[0.3, 33998580.0], [0.375, 32948820.0], [0.45, 142759600.0], [0.525, 123163300.0], [0.6, 104645500.0], [0.675, 85031480.0], [0.75, 71548410.0], [0.825, 59292500.0], [0.9, 47115060.0], [0.975, 41422870.0], [1.05, 34673700.0], [1.125, 29842430.0], [1.2, 25344630.0], [1.275, 21928100.0], [1.35, 18093660.0], [1.425, 16982500.0], [1.5, 14685910.0], [1.575, 11602210.0], [1.65, 11481500.0], [1.725, 9647402.0], [1.8, 8356030.0], [1.875, 4138490.0], [1.95, 6237350.0], [2.025, 5501101.0], [2.1, 4841720.0], [2.175, 4216960.0], [2.25, 3758370.0], [2.325, 3280577.0], [2.4, 2927854.0], [2.475, 2580773.0], [2.55, 2291503.0], [2.625, 1606679.0], [2.7, 1901080.0], [2.775, 1692314.0], [2.85, 1548820.0], [2.925, 1399548.0], [3.0, 1275204.0], [3.075, 1164120.0], [3.15, 1059260.0], [3.225, 970511.0], [3.3, 875106.7]]}, "6300": {"teff_k": 6300, "family": "BT-NextGen", "file": "lte063-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [70673870.0, 172790900.0, 130472800.0, 103514000.0, 69823300.0, 25703900.0, 11364720.0, 4477130.0], "curve": [[0.3, 46459270.0], [0.375, 44439850.0], [0.45, 169607500.0], [0.525, 142962000.0], [0.6, 119124000.0], [0.675, 95993120.0], [0.75, 79615700.0], [0.825, 65463600.0], [0.9, 52249290.0], [0.975, 45250180.0], [1.05, 37757200.0], [1.125, 32210700.0], [1.2, 27278160.0], [1.275, 23442300.0], [1.35, 19560500.0], [1.425, 17928080.0], [1.5, 15445060.0], [1.575, 12443990.0], [1.65, 11939900.0], [1.725, 10055640.0], [1.8, 8709670.0], [1.875, 4140912.0], [1.95, 6456540.0], [2.025, 5720713.0], [2.1, 5035010.0], [2.175, 4375220.0], [2.25, 3899420.0], [2.325, 3414283.0], [2.4, 3044742.0], [2.475, 2703950.0], [2.55, 2377935.0], [2.625, 1610383.0], [2.7, 1972420.0], [2.775, 1757352.0], [2.85, 1606940.0], [2.925, 1452110.0], [3.0, 1321300.0], [3.075, 1205030.0], [3.15, 1099000.0], [3.225, 1006930.0], [3.3, 903650.0]]}, "6400": {"teff_k": 6400, "family": "BT-NextGen", "file": "lte064-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [80001570.0, 187327300.0, 139978400.0, 109396000.0, 73282400.0, 26546100.0, 11614960.0, 4549880.0], "curve": [[0.3, 51072820.0], [0.375, 49914990.0], [0.45, 183293400.0], [0.525, 153186500.0], [0.6, 126683200.0], [0.675, 101526400.0], [0.75, 83675810.0], [0.825, 68548800.0], [0.9, 54711680.0], [0.975, 47165040.0], [1.05, 39264500.0], [1.125, 33419500.0], [1.2, 28201980.0], [1.275, 24154600.0], [1.35, 20291790.0], [1.425, 18388020.0], [1.5, 15802080.0], [1.575, 12834510.0], [1.65, 12161800.0], [1.725, 10251350.0], [1.8, 8887871.0], [1.875, 4174359.0], [1.95, 6561450.0], [2.025, 5827065.0], [2.1, 5125667.0], [2.175, 4446310.0], [2.25, 3971920.0], [2.325, 3471160.0], [2.4, 3101345.0], [2.475, 2760570.0], [2.55, 2427281.0], [2.625, 1609006.0], [2.7, 2004470.0], [2.775, 1790026.0], [2.85, 1633050.0], [2.925, 1479076.0], [3.0, 1344561.0], [3.075, 1224620.0], [3.15, 1116860.0], [3.225, 1023290.0], [3.3, 916223.0]]}, "6600": {"teff_k": 6600, "family": "BT-NextGen", "file": "lte066-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [100874400.0, 219112700.0, 160177300.0, 121899000.0, 80538000.0, 28183800.0, 12104320.0, 4683330.0], "curve": [[0.3, 58394550.0], [0.375, 59625840.0], [0.45, 213393800.0], [0.525, 175178100.0], [0.6, 142469100.0], [0.675, 112870300.0], [0.75, 92172280.0], [0.825, 74817000.0], [0.9, 59640360.0], [0.975, 51123440.0], [1.05, 42364300.0], [1.125, 35892200.0], [1.2, 30255420.0], [1.275, 25614740.0], [1.35, 21638170.0], [1.425, 19299040.0], [1.5, 16533500.0], [1.575, 13621330.0], [1.65, 12606800.0], [1.725, 10636020.0], [1.8, 9219444.0], [1.875, 4303804.0], [1.95, 6760830.0], [2.025, 6045750.0], [2.1, 5296640.0], [2.175, 4591980.0], [2.25, 4102040.0], [2.325, 3601424.0], [2.4, 3210331.0], [2.475, 2857590.0], [2.55, 2523713.0], [2.625, 1609974.0], [2.7, 2070140.0], [2.775, 1849479.0], [2.85, 1690440.0], [2.925, 1527570.0], [3.0, 1389960.0], [3.075, 1264730.0], [3.15, 1153450.0], [3.225, 1056820.0], [3.3, 939722.0]]}, "6700": {"teff_k": 6700, "family": "BT-NextGen", "file": "lte067-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [112103300.0, 235976200.0, 170663300.0, 128233000.0, 84139600.0, 29040200.0, 12342380.0, 4748483.0], "curve": [[0.3, 62057610.0], [0.375, 63973450.0], [0.45, 229692500.0], [0.525, 186844300.0], [0.6, 150661000.0], [0.675, 119305000.0], [0.75, 96516280.0], [0.825, 77983000.0], [0.9, 62021170.0], [0.975, 53164250.0], [1.05, 43954100.0], [1.125, 37068100.0], [1.2, 31245240.0], [1.275, 26302700.0], [1.35, 22293600.0], [1.425, 19748530.0], [1.5, 16844330.0], [1.575, 13984300.0], [1.65, 12823300.0], [1.725, 10833780.0], [1.8, 9389991.0], [1.875, 4327633.0], [1.95, 6854880.0], [2.025, 6143983.0], [2.1, 5382700.0], [2.175, 4664174.0], [2.25, 4168700.0], [2.325, 3659952.0], [2.4, 3256110.0], [2.475, 2904020.0], [2.55, 2564726.0], [2.625, 1622520.0], [2.7, 2103780.0], [2.775, 1883865.0], [2.85, 1713960.0], [2.925, 1552390.0], [3.0, 1411174.0], [3.075, 1285290.0], [3.15, 1172190.0], [3.225, 1072384.0], [3.3, 952797.0]]}, "6900": {"teff_k": 6900, "family": "BT-NextGen", "file": "lte069-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [136319800.0, 269717500.0, 192167700.0, 140929000.0, 91201400.0, 30690200.0, 12773820.0, 4875280.0], "curve": [[0.3, 68162200.0], [0.375, 73323710.0], [0.45, 262183600.0], [0.525, 210610600.0], [0.6, 167109000.0], [0.675, 130894500.0], [0.75, 105099100.0], [0.825, 84333800.0], [0.9, 66680700.0], [0.975, 57279600.0], [1.05, 47097800.0], [1.125, 39536600.0], [1.2, 32996680.0], [1.275, 27669400.0], [1.35, 23557010.0], [1.425, 20584250.0], [1.5, 17388670.0], [1.575, 14652090.0], [1.65, 13213000.0], [1.725, 11172480.0], [1.8, 9667223.0], [1.875, 4401195.0], [1.95, 7046930.0], [2.025, 6334687.0], [2.1, 5555842.0], [2.175, 4797340.0], [2.25, 4295360.0], [2.325, 3779857.0], [2.4, 3356211.0], [2.475, 2992260.0], [2.55, 2654610.0], [2.625, 1650284.0], [2.7, 2172700.0], [2.775, 1941960.0], [2.85, 1770110.0], [2.925, 1603250.0], [3.0, 1455460.0], [3.075, 1327390.0], [3.15, 1210600.0], [3.225, 1106620.0], [3.3, 977235.0]]}, "7000": {"teff_k": 7000, "family": "BT-NextGen", "file": "lte070-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [144165400.0, 293732800.0, 204965200.0, 147911000.0, 94842000.0, 31550100.0, 13041230.0, 4931730.0], "curve": [[0.3, 70524540.0], [0.375, 77019330.0], [0.45, 285272700.0], [0.525, 225673700.0], [0.6, 177011000.0], [0.675, 137063100.0], [0.75, 109547100.0], [0.825, 87498600.0], [0.9, 68548800.0], [0.975, 59377280.0], [1.05, 48752800.0], [1.125, 40738000.0], [1.2, 33942590.0], [1.275, 28379200.0], [1.35, 24188540.0], [1.425, 21063730.0], [1.5, 17825240.0], [1.575, 14958880.0], [1.65, 13458600.0], [1.725, 11380190.0], [1.8, 9854645.0], [1.875, 4502425.0], [1.95, 7128530.0], [2.025, 6448370.0], [2.1, 5636380.0], [2.175, 4852890.0], [2.25, 4365160.0], [2.325, 3833979.0], [2.4, 3401738.0], [2.475, 3033890.0], [2.55, 2691530.0], [2.625, 1675101.0], [2.7, 2197860.0], [2.775, 1968972.0], [2.85, 1790600.0], [2.925, 1625503.0], [3.0, 1472310.0], [3.075, 1342770.0], [3.15, 1224620.0], [3.225, 1119440.0], [3.3, 986283.0]]}, "7200": {"teff_k": 7200, "family": "BT-NextGen", "file": "lte072-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [173491700.0, 331131000.0, 228960000.0, 162181000.0, 102565000.0, 33265900.0, 13466060.0, 5069900.0], "curve": [[0.3, 82224140.0], [0.375, 87248220.0], [0.45, 322300000.0], [0.525, 251466700.0], [0.6, 195434000.0], [0.675, 150404200.0], [0.75, 119124000.0], [0.825, 94188700.0], [0.9, 73620700.0], [0.975, 63826400.0], [1.05, 52119500.0], [1.125, 43302730.0], [1.2, 35909550.0], [1.275, 29785100.0], [1.35, 25384570.0], [1.425, 21877600.0], [1.5, 18323100.0], [1.575, 15607030.0], [1.65, 13835700.0], [1.725, 11735960.0], [1.8, 10153520.0], [1.875, 4659061.0], [1.95, 7328240.0], [2.025, 6648519.0], [2.1, 5821030.0], [2.175, 5009276.0], [2.25, 4497800.0], [2.325, 3959589.0], [2.4, 3506308.0], [2.475, 3126080.0], [2.55, 2785863.0], [2.625, 1710173.0], [2.7, 2269870.0], [2.775, 2034369.0], [2.85, 1849270.0], [2.925, 1678810.0], [3.0, 1524050.0], [3.075, 1386760.0], [3.15, 1264730.0], [3.225, 1156110.0], [3.3, 1011580.0]]}, "7600": {"teff_k": 7600, "family": "BT-NextGen", "file": "lte076-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [229245100.0, 439541000.0, 289934600.0, 194536000.0, 118851000.0, 36897800.0, 14393300.0, 5308840.0], "curve": [[0.3, 116830500.0], [0.375, 106306800.0], [0.45, 429793400.0], [0.525, 321721500.0], [0.6, 240991000.0], [0.675, 180834000.0], [0.75, 139829500.0], [0.825, 108143000.0], [0.9, 82224200.0], [0.975, 73620700.0], [1.05, 59429300.0], [1.125, 48752800.0], [1.2, 40099600.0], [1.275, 32508800.0], [1.35, 27895210.0], [1.425, 23659200.0], [1.5, 19610910.0], [1.575, 16717070.0], [1.65, 14689300.0], [1.725, 12481290.0], [1.8, 10802910.0], [1.875, 5140997.0], [1.95, 7673620.0], [2.025, 7058708.0], [2.1, 6165950.0], [2.175, 5260170.0], [2.25, 4753350.0], [2.325, 4186251.0], [2.4, 3697004.0], [2.475, 3288520.0], [2.55, 2943878.0], [2.625, 1770270.0], [2.7, 2398830.0], [2.775, 2145951.0], [2.85, 1949850.0], [2.925, 1774149.0], [3.0, 1606940.0], [3.075, 1462180.0], [3.15, 1333520.0], [3.225, 1218990.0], [3.3, 1049540.0]]}, "7800": {"teff_k": 7800, "family": "BT-NextGen", "file": "lte078-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [260963500.0, 486407000.0, 317570200.0, 209894000.0, 126765000.0, 38547800.0, 14820030.0, 5445020.0], "curve": [[0.3, 156139900.0], [0.375, 117977900.0], [0.45, 476716200.0], [0.525, 352958200.0], [0.6, 261819000.0], [0.675, 194966900.0], [0.75, 149624000.0], [0.825, 115080000.0], [0.9, 86896200.0], [0.975, 78343000.0], [1.05, 62950600.0], [1.125, 51286200.0], [1.2, 42018140.0], [1.275, 33884400.0], [1.35, 28974760.0], [1.425, 24434300.0], [1.5, 20391070.0], [1.575, 17241710.0], [1.65, 15100800.0], [1.725, 12849610.0], [1.8, 11117300.0], [1.875, 5363101.0], [1.95, 7888600.0], [2.025, 7256464.0], [2.1, 6338700.0], [2.175, 5407540.0], [2.25, 4886530.0], [2.325, 4311713.0], [2.4, 3793150.0], [2.475, 3380650.0], [2.55, 3033331.0], [2.625, 1822968.0], [2.7, 2470469.0], [2.775, 2211164.0], [2.85, 2004470.0], [2.925, 1823890.0], [3.0, 1655770.0], [3.075, 1506610.0], [3.15, 1374040.0], [3.225, 1256030.0], [3.3, 1073990.0]]}, "8200": {"teff_k": 8200, "family": "BT-NextGen", "file": "lte082-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [324847800.0, 606736000.0, 383159800.0, 242103000.0, 142233000.0, 41687000.0, 15606690.0, 5688530.0], "curve": [[0.3, 222403900.0], [0.375, 147668000.0], [0.45, 599791000.0], [0.525, 428292400.0], [0.6, 309030000.0], [0.675, 225933700.0], [0.75, 169825000.0], [0.825, 127057000.0], [0.9, 95161490.0], [0.975, 88105000.0], [1.05, 69823300.0], [1.125, 56363800.0], [1.2, 45716200.0], [1.275, 36391500.0], [1.35, 31010590.0], [1.425, 25882100.0], [1.5, 21254000.0], [1.575, 18113400.0], [1.65, 15812400.0], [1.725, 13497690.0], [1.8, 11675860.0], [1.875, 5793415.0], [1.95, 8241360.0], [2.025, 7603260.0], [2.1, 6637430.0], [2.175, 5662390.0], [2.25, 5128620.0], [2.325, 4508170.0], [2.4, 3962780.0], [2.475, 3539970.0], [2.55, 3183907.0], [2.625, 1919334.0], [2.7, 2594180.0], [2.775, 2321723.0], [2.85, 2108630.0], [2.925, 1918670.0], [3.0, 1737800.0], [3.075, 1581240.0], [3.15, 1445440.0], [3.225, 1318260.0], [3.3, 1119440.0]]}, "8400": {"teff_k": 8400, "family": "BT-NextGen", "file": "lte084-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [356681100.0, 671429000.0, 415834300.0, 257632000.0, 149279000.0, 43151900.0, 15978590.0, 5813595.0], "curve": [[0.3, 283253400.0], [0.375, 165469800.0], [0.45, 665671500.0], [0.525, 466379800.0], [0.6, 331895000.0], [0.675, 240613700.0], [0.75, 179060000.0], [0.825, 132434000.0], [0.9, 98960100.0], [0.975, 92601990.0], [1.05, 73113900.0], [1.125, 58748900.0], [1.2, 47431820.0], [1.275, 37497300.0], [1.35, 31952870.0], [1.425, 26546100.0], [1.5, 21677100.0], [1.575, 18517400.0], [1.65, 16180800.0], [1.725, 13792060.0], [1.8, 11939900.0], [1.875, 6061957.0], [1.95, 8413960.0], [2.025, 7775443.0], [2.1, 6776410.0], [2.175, 5780960.0], [2.25, 5236010.0], [2.325, 4602560.0], [2.4, 4045760.0], [2.475, 3614100.0], [2.55, 3250880.0], [2.625, 1964039.0], [2.7, 2648500.0], [2.775, 2375802.0], [2.85, 2152790.0], [2.925, 1963360.0], [3.0, 1778280.0], [3.075, 1618080.0], [3.15, 1479110.0], [3.225, 1348970.0], [3.3, 1143038.0]]}, "8600": {"teff_k": 8600, "family": "BT-NextGen", "file": "lte086-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [385337000.0, 729457000.0, 443526600.0, 269774000.0, 154882000.0, 44258800.0, 16238210.0, 5929250.0], "curve": [[0.3, 343966000.0], [0.375, 183442300.0], [0.45, 727780000.0], [0.525, 498586300.0], [0.6, 350752000.0], [0.675, 252150600.0], [0.75, 186209000.0], [0.825, 136459000.0], [0.9, 102202000.0], [0.975, 96161400.0], [1.05, 75683300.0], [1.125, 60394800.0], [1.2, 48700640.0], [1.275, 38370700.0], [1.35, 32621930.0], [1.425, 27039500.0], [1.5, 22029300.0], [1.575, 18836500.0], [1.65, 16443700.0], [1.725, 14048540.0], [1.8, 12133900.0], [1.875, 6333564.0], [1.95, 8570410.0], [2.025, 7906790.0], [2.1, 6902400.0], [2.175, 5888440.0], [2.25, 5321080.0], [2.325, 4677350.0], [2.4, 4120980.0], [2.475, 3672830.0], [2.55, 3311310.0], [2.625, 2003452.0], [2.7, 2703950.0], [2.775, 2421030.0], [2.85, 2197860.0], [2.925, 1999860.0], [3.0, 1813757.0], [3.075, 1651960.0], [3.15, 1506610.0], [3.225, 1377210.0], [3.3, 1169500.0]]}, "8800": {"teff_k": 8800, "family": "BT-NextGen", "file": "lte088-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [417965300.0, 799833000.0, 474154400.0, 283792000.0, 161065000.0, 45498800.0, 16587110.0, 6053410.0], "curve": [[0.3, 411474800.0], [0.375, 203841900.0], [0.45, 803526000.0], [0.525, 535797000.0], [0.6, 371535000.0], [0.675, 264850000.0], [0.75, 194536000.0], [0.825, 141254000.0], [0.9, 105926000.0], [0.975, 100000000.0], [1.05, 78343000.0], [1.125, 62373500.0], [1.2, 50065100.0], [1.275, 39355000.0], [1.35, 33419500.0], [1.425, 27669400.0], [1.5, 22482640.0], [1.575, 19230900.0], [1.65, 16749500.0], [1.725, 14321900.0], [1.8, 12388000.0], [1.875, 6597230.0], [1.95, 8749860.0], [2.025, 8053800.0], [2.1, 7030730.0], [2.175, 6011740.0], [2.25, 5432500.0], [2.325, 4775290.0], [2.4, 4197590.0], [2.475, 3749730.0], [2.55, 3380650.0], [2.625, 2050124.0], [2.7, 2755624.0], [2.775, 2471720.0], [2.85, 2238720.0], [2.925, 2041740.0], [3.0, 1849270.0], [3.075, 1682670.0], [3.15, 1538150.0], [3.225, 1406050.0], [3.3, 1194155.0]]}, "9000": {"teff_k": 9000, "family": "BT-NextGen", "file": "lte090-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [448931700.0, 872973000.0, 503407400.0, 295801000.0, 166342000.0, 46451500.0, 16856650.0, 6165950.0], "curve": [[0.3, 473995300.0], [0.375, 222688300.0], [0.45, 876999000.0], [0.525, 571478000.0], [0.6, 389942000.0], [0.675, 275841300.0], [0.75, 201372000.0], [0.825, 145546000.0], [0.9, 108893000.0], [0.975, 103276000.0], [1.05, 80723400.0], [1.125, 63973400.0], [1.2, 51349350.0], [1.275, 40271700.0], [1.35, 34080860.0], [1.425, 28183800.0], [1.5, 22879170.0], [1.575, 19543400.0], [1.65, 17060900.0], [1.725, 14575700.0], [1.8, 12589200.0], [1.875, 6887610.0], [1.95, 8912520.0], [2.025, 8203480.0], [2.1, 7144970.0], [2.175, 6120329.0], [2.25, 5520770.0], [2.325, 4852890.0], [2.4, 4275630.0], [2.475, 3810650.0], [2.55, 3443183.0], [2.625, 2088763.0], [2.7, 2805430.0], [2.775, 2516579.0], [2.85, 2280340.0], [2.925, 2079690.0], [3.0, 1883650.0], [3.075, 1713960.0], [3.15, 1566750.0], [3.225, 1428890.0], [3.3, 1218990.0]]}, "9400": {"teff_k": 9400, "family": "BT-NextGen", "file": "lte094-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [517249500.0, 1005685000.0, 560350500.0, 323594000.0, 178649000.0, 48865300.0, 17538800.0, 6367960.0], "curve": [[0.3, 600942800.0], [0.375, 257452600.0], [0.45, 1000000000.0], [0.525, 639734000.0], [0.6, 430527000.0], [0.675, 300608000.0], [0.75, 217270000.0], [0.825, 155596000.0], [0.9, 115467300.0], [0.975, 110408000.0], [1.05, 85704100.0], [1.125, 67608300.0], [1.2, 54017560.0], [1.275, 42259000.0], [1.35, 35645100.0], [1.425, 29376500.0], [1.5, 23823200.0], [1.575, 20323600.0], [1.65, 17741900.0], [1.725, 15135600.0], [1.8, 13091800.0], [1.875, 7363349.0], [1.95, 9225730.0], [2.025, 8491790.0], [2.1, 7413100.0], [2.175, 6324120.0], [2.25, 5714780.0], [2.325, 5023420.0], [2.4, 4415710.0], [2.475, 3935500.0], [2.55, 3556310.0], [2.625, 2141065.0], [2.7, 2897340.0], [2.775, 2594180.0], [2.85, 2355050.0], [2.925, 2142890.0], [3.0, 1945360.0], [3.075, 1770110.0], [3.15, 1614360.0], [3.225, 1475710.0], [3.3, 1253140.0]]}, "9600": {"teff_k": 9600, "family": "BT-NextGen", "file": "lte096-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [557468000.0, 1067725000.0, 588111900.0, 337288000.0, 184501000.0, 50003500.0, 17896540.0, 6486340.0], "curve": [[0.3, 662264400.0], [0.375, 280132300.0], [0.45, 1054390000.0], [0.525, 671429000.0], [0.6, 449780000.0], [0.675, 311889000.0], [0.75, 224906000.0], [0.825, 160694000.0], [0.9, 118976500.0], [0.975, 113762000.0], [1.05, 88105000.0], [1.125, 69502400.0], [1.2, 55403230.0], [1.275, 43251400.0], [1.35, 36475400.0], [1.425, 29991600.0], [1.5, 24322100.0], [1.575, 20749100.0], [1.65, 18071700.0], [1.725, 15452500.0], [1.8, 13335200.0], [1.875, 7581478.0], [1.95, 9397220.0], [2.025, 8649670.0], [2.1, 7550920.0], [2.175, 6441690.0], [2.25, 5821030.0], [2.325, 5116820.0], [2.4, 4497800.0], [2.475, 4008670.0], [2.55, 3614100.0], [2.625, 2184590.0], [2.7, 2951210.0], [2.775, 2642410.0], [2.85, 2393320.0], [2.925, 2182730.0], [3.0, 1976970.0], [3.075, 1798870.0], [3.15, 1644370.0], [3.225, 1499690.0], [3.3, 1273500.0]]}, "10000": {"teff_k": 10000, "family": "BT-NextGen", "file": "lte100-4.5-0.0a+0.0.BT-NextGen.7.dat.xml", "band_flux": [646367700.0, 1191240000.0, 640412500.0, 365595000.0, 197242000.0, 52480700.0, 18620900.0, 6729760.0], "curve": [[0.3, 808473100.0], [0.375, 315355600.0], [0.45, 1164120000.0], [0.525, 734514000.0], [0.6, 487528000.0], [0.675, 336512000.0], [0.75, 241546000.0], [0.825, 171396000.0], [0.9, 126473000.0], [0.975, 120503000.0], [1.05, 93110400.0], [1.125, 73113900.0], [1.2, 58148000.0], [1.275, 45394200.0], [1.35, 38151300.0], [1.425, 31366400.0], [1.5, 25351300.0], [1.575, 21627200.0], [1.65, 18836500.0], [1.725, 16069400.0], [1.8, 13867600.0], [1.875, 8062432.0], [1.95, 9772350.0], [2.025, 8974270.0], [2.1, 7834300.0], [2.175, 6683440.0], [2.25, 6025600.0], [2.325, 5296640.0], [2.4, 4655860.0], [2.475, 4149540.0], [2.55, 3741100.0], [2.625, 2249631.0], [2.7, 3047900.0], [2.775, 2728970.0], [2.85, 2477420.0], [2.925, 2254240.0], [3.0, 2041740.0], [3.075, 1857810.0], [3.15, 1694340.0], [3.225, 1548820.0], [3.3, 1297359.0]]}}};
+// The solar radius and the parsec, m, for the radius the fit
+// derives from the parallax (astropy constants).
+var SED_R_SUN_M = 6.957e8;
+var SED_PC_M = 3.085677581e16;
+// The effective-temperature range per main-sequence spectral
+// class, K (Wikipedia "Spectral classification", read 2026-11-28);
+// specTeffK interpolates a subtype linearly across the class and
+// takes the midpoint for a class without one.
+var SED_SPEC_CLASS_TEFF = {
+  O: [50000, 33000], B: [33000, 10000], A: [10000, 7300],
+  F: [7300, 6000], G: [6000, 5300], K: [5300, 3900],
+  M: [3900, 2300]
+};
+
 /**
  * The Vega zero-point flux per band, in W m^-2 um^-1.
  *
@@ -4563,6 +4599,268 @@ function sedBands(fluxes) {
   return out;
 }
 
+/**
+ * Parse a Simbad spectral-type string.
+ *
+ * Accepts a main-sequence class letter (O, B, A, F, G, K, or M), an
+ * optional one-digit subtype, and an optional luminosity class (a
+ * run of I, V, or X letters), in that order with optional
+ * whitespace between the parts ("A0V", "G 2", "M").
+ *
+ * @param {*} spec - The spectral type from a Simbad record
+ *     (obj.spec).
+ * @returns {?{letter: string, sub: ?number, lum: ?string}} The
+ *     letter, the subtype as an integer (null when absent), and the
+ *     luminosity letters (null when absent); null when the input is
+ *     not a string matching the pattern.
+ */
+function parseSpecType(spec) {
+  if (typeof spec !== "string") return null;
+  var m = spec.match(/^\s*([OBAFGKM])\s*(\d)?\s*([IVX]+)?\s*$/);
+  if (!m) return null;
+  return { letter: m[1],
+           sub: (m[2] != null) ? parseInt(m[2], 10) : null,
+           lum: m[3] || null };
+}
+
+/**
+ * The mean effective temperature of a spectral type.
+ *
+ * Linear across the class: the subtype s (0-9, the class midpoint
+ * 4.5 for a class without one) maps from the class's hot end to its
+ * cool end in SED_SPEC_CLASS_TEFF.
+ *
+ * @param {string} specStr - A string parseSpecType accepts.
+ * @returns {?number} The temperature in K, or null when the string
+ *     does not parse.
+ */
+function specTeffK(specStr) {
+  var p = parseSpecType(specStr);
+  if (!p) return null;
+  var rng = SED_SPEC_CLASS_TEFF[p.letter];
+  var s = (p.sub == null) ? 4.5 : p.sub;
+  return rng[0] + (rng[1] - rng[0]) * s / 9;
+}
+
+/**
+ * The model grid key nearest a temperature.
+ *
+ * The key of the SED_MODEL_GRID model with the closest effective
+ * temperature (a tie goes to the cooler model); null for a
+ * non-finite input or outside 2300-10000 K.
+ *
+ * @param {number} teffK - Effective temperature in K.
+ * @returns {?string} The grid key (the model's temperature in K as
+ *     a string), or null when no model is usable.
+ */
+function sedModelFor(teffK) {
+  if (typeof teffK !== "number" || !isFinite(teffK)) return null;
+  if (teffK < 2300 || teffK > 10000) return null;
+  var keys = Object.keys(SED_MODEL_GRID.models).sort(function (a, b) {
+    return parseInt(a, 10) - parseInt(b, 10);
+  });
+  var best = null, bestD = Infinity;
+  keys.forEach(function (k) {
+    var d = Math.abs(parseInt(k, 10) - teffK);
+    if (d < bestD) { bestD = d; best = k; }
+  });
+  return best;
+}
+
+/**
+ * Fit a scaled model spectrum to a target's U-K photometry.
+ *
+ * For a usable spectral type, the model is the grid model nearest
+ * the type's mean temperature (sedModelFor), with its flux per unit
+ * stellar surface area M; the fit finds the one scaling
+ * N = (R/d)^2 minimizing chi^2 = sum w (F - N M)^2 over the
+ * target's U-K bands with stated positive magnitude errors, with the
+ * observed band flux F the band's Vega zero point (sedFluxZeroUm)
+ * scaled by 10^(-0.4 * mag) and the weight w = 1/sigma_F^2,
+ * sigma_F = ln(10) * 0.4 * F * sigma_mag. With a stated parallax
+ * the distance d = 1000/plx (pc) and the stellar radius
+ * R = d sqrt(N) are derived, the radius error combining the N and
+ * distance errors.
+ *
+ * @param {string} spec - The target's spectral type (obj.spec).
+ * @param {Array} bands - Rows from sedBands.
+ * @param {?number} plxMas - The parallax in mas (obj.plx), or null.
+ * @param {?number} plxErrMas - The parallax error in mas
+ *     (obj.plxErr), or null.
+ * @returns {{ok: boolean, ...}} ok true with the fit: key, family,
+ *     bandsUsed (band letters, wavelength order), dof (n-1), N and
+ *     sigmaN, chi2, and dPc (pc) plus sigmaDPc, rSun (solar radii)
+ *     plus sigmaRSun, each null where no parallax / no parallax
+ *     error is stated; ok false with the explanation text
+ *     otherwise (no usable spectral type; a mean temperature
+ *     outside the grid; fewer than two U-K magnitudes with stated
+ *     errors).
+ */
+function sedModelFit(spec, bands, plxMas, plxErrMas) {
+  if (!parseSpecType(spec))
+    return { ok: false, text: "No usable spectral type." };
+  var teff = specTeffK(spec);
+  var key = sedModelFor(teff);
+  if (key == null)
+    return { ok: false,
+             text: "Teff " + Math.round(teff) +
+                   " K is outside the model grid "
+                   + "(2300\u201310000 K)." };
+  var model = SED_MODEL_GRID.models[key];
+  var usable = bands.filter(function (b) {
+    return "UBVRIJHK".indexOf(b.band) >= 0 &&
+      b.err != null && isFinite(b.err) && b.err > 0 &&
+      isFinite(b.mag);
+  }).sort(function (a, b) { return a.um - b.um; });
+  if (usable.length === 0)
+    return { ok: false,
+             text: "No photometry with stated errors in "
+                   + "U\u2013K; no fit." };
+  if (usable.length === 1)
+    return { ok: false,
+             text: "Only one U\u2013K magnitude with a stated "
+                   + "error; need at least two for a fit." };
+  var nF = 0, nM = 0;
+  usable.forEach(function (b) {
+    var f = sedFluxZeroUm(b.band) * Math.pow(10, -0.4 * b.mag);
+    var m = model.band_flux["UBVRIJHK".indexOf(b.band)];
+    var sf = Math.LN10 * 0.4 * f * b.err;
+    var w = 1 / (sf * sf);
+    nF += w * f * m; nM += w * m * m;
+  });
+  var n = nF / nM, sigmaN = Math.sqrt(1 / nM);
+  var chi2 = 0;
+  usable.forEach(function (b) {
+    var f = sedFluxZeroUm(b.band) * Math.pow(10, -0.4 * b.mag);
+    var m = model.band_flux["UBVRIJHK".indexOf(b.band)];
+    var sf = Math.LN10 * 0.4 * f * b.err;
+    var w = 1 / (sf * sf);
+    chi2 += w * Math.pow(f - n * m, 2);
+  });
+  var out = { ok: true, key: key, family: model.family,
+              bandsUsed: usable.map(function (b) { return b.band; }),
+              dof: usable.length - 1,
+              N: n, sigmaN: sigmaN, chi2: chi2 };
+  if (isFinite(plxMas) && plxMas > 0) {
+    var dPc = 1000 / plxMas;
+    var sigmaDPc = (isFinite(plxErrMas) && plxErrMas > 0)
+        ? dPc * plxErrMas / plxMas : null;
+    var rSun = dPc * SED_PC_M * Math.sqrt(n) / SED_R_SUN_M;
+    var varR = 0.25 * Math.pow(sigmaN / n, 2);
+    if (sigmaDPc != null) varR += Math.pow(sigmaDPc / dPc, 2);
+    out.dPc = dPc;
+    out.sigmaDPc = sigmaDPc;
+    out.rSun = rSun;
+    out.sigmaRSun = rSun * Math.sqrt(varR);
+  }
+  return out;
+}
+
+/**
+ * The fitted model spectrum of one target, or null.
+ *
+ * The fit (sedModelFit) on the target's stored record and the
+ * model's flux curve; null when the target has no spectral type or
+ * the fit is unavailable.
+ *
+ * @param {Object} obj - A state target (spec, fluxes, plx,
+ *     plxErr).
+ * @returns {?{fit: Object, curve: Array}} The fit result and the
+ *     model curve (41 [um, flux] pairs), or null.
+ */
+function sedModelForObj(obj) {
+  if (!obj || !obj.spec) return null;
+  var fit = sedModelFit(obj.spec, sedBands(obj.fluxes),
+                        obj.plx, obj.plxErr);
+  if (!fit.ok) return null;
+  return { fit: fit, curve: SED_MODEL_GRID.models[fit.key].curve };
+}
+
+/**
+ * The fitted model curve of one target, or null.
+ *
+ * Convenience wrapper over sedModelForObj for callers that only
+ * draw the curve.
+ *
+ * @param {Object} obj - A state target (spec, fluxes, plx,
+ *     plxErr).
+ * @returns {?Array} The model curve ([um, flux] pairs; um in um,
+ *     flux in W m^-2 um^-1 per unit stellar surface area), or null.
+ */
+function sedModelCurve(obj) {
+  var m = sedModelForObj(obj);
+  return m ? m.curve : null;
+}
+
+/**
+ * The one-line status of the model fit for the SED panel.
+ *
+ * ok false gives the fit's explanation. ok true names the model and
+ * the fit (chi^2/dof, the bands used, N) and, where a parallax was
+ * used, the derived radius with its error and the distance; in the
+ * magnitude units it appends the note that the model curve plots in
+ * the flux units.
+ *
+ * @param {Object} fit - A sedModelFit result.
+ * @param {string} units - "mag", "flux", or "fluxlam"
+ *     (state.options.sedUnits).
+ * @returns {string} The status line.
+ */
+function sedModelStatusText(fit, units) {
+  if (!fit.ok) return fit.text;
+  var t = "Model spectrum: " + fit.family + " " + fit.key +
+      " K (log g 4.5, [Fe/H] 0.0); \u03c7\u00b2/dof " +
+      (fit.chi2 / fit.dof).toFixed(2) + "/" + fit.dof +
+      " over " + fit.bandsUsed.join(", ") +
+      "; N = (R/d)\u00b2 = " + fit.N.toExponential(3);
+  if (fit.rSun != null) {
+    t += "; R = " + fit.rSun.toFixed(2) + " \u00b1 " +
+        fit.sigmaRSun.toFixed(2) + " R\u2299 (d = " +
+        fit.dPc.toFixed(2) +
+        (fit.sigmaDPc != null
+           ? " \u00b1 " + fit.sigmaDPc.toFixed(2) : "") +
+        " pc)";
+  }
+  if (units === "mag") t += " The model curve plots in the flux units.";
+  return t;
+}
+
+/**
+ * The target-detail rows the model fit adds after the SpT row.
+ *
+ * No spectral type: no rows. A failed fit: one Model row with the
+ * explanation. A fit: Model (the grid model) and Fit (chi^2/dof and
+ * the bands used) rows, plus a Radius (model) row with the derived
+ * radius and distance where a parallax was used.
+ *
+ * @param {Object} obj - A state target (spec, fluxes, plx,
+ *     plxErr).
+ * @returns {Array} One [label, text] row per entry.
+ */
+function sedModelDetailRows(obj) {
+  if (!obj || !obj.spec) return [];
+  var fit = sedModelFit(obj.spec, sedBands(obj.fluxes),
+                        obj.plx, obj.plxErr);
+  if (!fit.ok) return [["Model", fit.text]];
+  var rows = [
+    ["Model", fit.family + " " + fit.key +
+              " K (log g 4.5, [Fe/H] 0.0)"],
+    ["Fit", "\u03c7\u00b2/dof = " +
+      (fit.chi2 / fit.dof).toFixed(2) + "/" + fit.dof +
+      " over " + fit.bandsUsed.join(", ")]
+  ];
+  if (fit.rSun != null) {
+    rows.push(["Radius (model)",
+      fit.rSun.toFixed(2) + " \u00b1 " +
+      fit.sigmaRSun.toFixed(2) + " R\u2299 (d = " +
+      fit.dPc.toFixed(2) +
+      (fit.sigmaDPc != null
+         ? " \u00b1 " + fit.sigmaDPc.toFixed(2) : "") +
+      " pc)"]);
+  }
+  return rows;
+}
+
 // Manual height of the SED canvas in px; null means the
 // proportional height (half the canvas width, clamped), mirroring
 // the airmass plot's chartSizeH and proportional height.
@@ -4634,12 +4932,17 @@ function sedResizeBase() {
  *     rows from sedBands.
  * @param {string} [units] - "mag" (the default), "flux", or
  *     "fluxlam".
+ * @param {Array} [modelSeries] - Fitted model curves, one {curve,
+ *     N} per target (curve the model's [um, flux] pairs, N the
+ *     fitted scaling); in the flux units their y values (N times the
+ *     flux, times um for "fluxlam") extend the y bounds before the
+ *     padding, while the wavelength bounds stay data-based.
  * @returns {{umin: number, umax: number, gmin: number,
  *            gmax: number}|null} Wavelength bounds in um and y
  *     bounds (magnitude or flux) with the padding above; null in the
  *     flux units when no band has a Vega zero point.
  */
-function sedPlotRange(plot, units) {
+function sedPlotRange(plot, units, modelSeries) {
   units = units || "mag";
   if (units !== "mag")
     plot = plot.filter(function (b) {
@@ -4651,6 +4954,15 @@ function sedPlotRange(plot, units) {
     var y = (units === "mag") ? b.mag : sedYVal(b, units);
     gmin = Math.min(gmin, y); gmax = Math.max(gmax, y);
   });
+  if (units !== "mag" && modelSeries) {
+    modelSeries.forEach(function (ms) {
+      ms.curve.forEach(function (pt) {
+        var y = (units === "fluxlam") ? ms.N * pt[1] * pt[0]
+                                       : ms.N * pt[1];
+        gmin = Math.min(gmin, y); gmax = Math.max(gmax, y);
+      });
+    });
+  }
   umin *= 0.8; umax *= 1.2;
   if (units === "mag") {
     var span = gmax - gmin;
@@ -4782,7 +5094,9 @@ function sedAxes(ctx, w, h, m, r, yLabel, logY) {
  * (state.options.sedUnits "flux" or "fluxlam") only the
  * Vega-calibrated bands (U, B, V, R, I, J, H, K) plot, on the
  * logarithmic axis, and a band set without one shows the note
- * naming the eight.
+ * naming the eight; where the target carries a fitted model
+ * spectrum (model), the scaled model curve plots as a faint solid
+ * line under the points.
  *
  * The plotted points' canvas coordinates are recorded on the canvas
  * as __sedPts (an empty array when nothing plots), where the point
@@ -4794,12 +5108,18 @@ function sedAxes(ctx, w, h, m, r, yLabel, logY) {
  * @param {string} color - CSS color of the selected target.
  * @param {CanvasElement} [canvas] - The canvas to draw on; defaults
  *     to #sed-chart.
+ * @param {{fit: Object, curve: Array}|null} [model] - The target's
+ *     sedModelForObj result (or null); in the flux units its scaled
+ *     model curve (N times the model flux per unit surface area)
+ *     plots as a solid line at 45% opacity in the target's color,
+ *     under the points, clipped to the plot rectangle (the model is
+ *     not added to __sedPts).
  * @returns {number} The number of points drawn; 0 when no band has
  *     a known effective wavelength (the canvas then shows a note
  *     when the bands exist but none plots, nothing when they are
  *     empty).
  */
-function drawSedCanvas(bands, color, canvas) {
+function drawSedCanvas(bands, color, canvas, model) {
   canvas = canvas || $("sed-chart");
   var ctx = sizeSedCanvas(canvas);
   var w = canvas.clientWidth || 600, h = canvas.clientHeight || 200;
@@ -4809,6 +5129,7 @@ function drawSedCanvas(bands, color, canvas) {
     return b.um != null &&
       (!fluxMode || sedFluxZeroUm(b.band) != null);
   });
+  var modelSeries = (fluxMode && model) ? [{ curve: model.curve, N: model.fit.N }] : null;
   var m = { l: 46, r: 14, t: 12, b: 34 };
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   ctx.font = "11px sans-serif";
@@ -4825,8 +5146,28 @@ function drawSedCanvas(bands, color, canvas) {
     }
     return 0;
   }
-  var a = sedAxes(ctx, w, h, m, sedPlotRange(plot, units),
+  var a = sedAxes(ctx, w, h, m,
+      sedPlotRange(plot, units, modelSeries),
       sedUnitsYLabel(units), fluxMode);
+  if (modelSeries) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.l, m.t, pw, ph);
+    ctx.clip();
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    modelSeries[0].curve.forEach(function (pt, i) {
+      var yv = (units === "fluxlam")
+          ? modelSeries[0].N * pt[1] * pt[0]
+          : modelSeries[0].N * pt[1];
+      if (i) ctx.lineTo(a.X(pt[0]), a.Y(yv));
+      else ctx.moveTo(a.X(pt[0]), a.Y(yv));
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
   if (state.options.sedLines && plot.length >= 2) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
@@ -4883,7 +5224,9 @@ function drawSedCanvas(bands, color, canvas) {
  * A legend lists each series' label with a color swatch at the top
  * right of the plot. In the flux units (state.options.sedUnits
  * "flux" or "fluxlam") only the Vega-calibrated bands (U, B, V, R,
- * I, J, H, K) plot, on the logarithmic axis.
+ * I, J, H, K) plot, on the logarithmic axis, and each series'
+ * fitted model curve (modelCurve) plots as a faint solid line under
+ * the points.
  *
  * The plotted points' canvas coordinates are recorded on the canvas
  * as __sedPts (each record carrying its series' label, which the
@@ -4892,8 +5235,11 @@ function drawSedCanvas(bands, color, canvas) {
  *
  * Outputs: the plot on the canvas, and the canvas's __sedPts.
  *
- * @param {Array} series - One {bands, color, label} per target;
- *     bands are rows from sedBands.
+ * @param {Array} series - One {bands, color, label, modelCurve} per
+ *     target; bands are rows from sedBands; modelCurve the target's
+ *     sedModelForObj result (null where unavailable), whose scaled
+ *     model curve plots under the points at 45% opacity in the flux
+ *     units only.
  * @returns {number} The number of points drawn; 0 when no band has
  *     a known effective wavelength (the canvas then shows a note).
  */
@@ -4914,6 +5260,13 @@ function drawSedMulti(series) {
         plot.push({ b: b, color: sr.color, label: sr.label });
     });
   });
+  var modelPlot = [];
+  series.forEach(function (sr) {
+    if (sr.modelCurve)
+      modelPlot.push({ curve: sr.modelCurve.curve,
+                       N: sr.modelCurve.fit.N, color: sr.color });
+  });
+  modelPlot = (fluxMode && modelPlot.length) ? modelPlot : null;
   canvas.__sedPts = [];
   if (plot.length === 0) {
     ctx.fillStyle = THEME.fg_dim;
@@ -4926,8 +5279,29 @@ function drawSedMulti(series) {
     return 0;
   }
   var a = sedAxes(ctx, w, h, m,
-      sedPlotRange(plot.map(function (p) { return p.b; }), units),
+      sedPlotRange(plot.map(function (p) { return p.b; }), units,
+                   modelPlot),
       sedUnitsYLabel(units), fluxMode);
+  if (modelPlot) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.l, m.t, pw, ph);
+    ctx.clip();
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.5;
+    modelPlot.forEach(function (ms) {
+      ctx.strokeStyle = ms.color;
+      ctx.beginPath();
+      ms.curve.forEach(function (pt, i) {
+        var yv = (units === "fluxlam")
+            ? ms.N * pt[1] * pt[0] : ms.N * pt[1];
+        if (i) ctx.lineTo(a.X(pt[0]), a.Y(yv));
+        else ctx.moveTo(a.X(pt[0]), a.Y(yv));
+      });
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
   if (state.options.sedLines) {
     series.forEach(function (sr) {
       var pts = sr.bands.filter(function (b) { return b.um != null; });
@@ -5173,18 +5547,17 @@ function refreshSedTargets() {
 }
 
 /**
- * Look up a target's photometry from CDS Simbad, once per name.
+ * Look up a target's full Simbad record, once per name.
  *
  * Serves a stored record from sedRecordCache when one exists (a
  * success, or a remembered failure); otherwise looks the name up
- * with simbadLookup and caches the outcome. A record with no
- * photometry resolves to null.
+ * with simbadLookup and caches the outcome.
  *
  * @param {string} name - The Simbad name to look up.
- * @returns {Promise} The record's fluxes object, or null when it has
- *     none; rejects when the lookup fails.
+ * @returns {Promise} A simbadParseRecord result; rejects when the
+ *     lookup fails.
  */
-function sedFetchFluxes(name) {
+function sedFetchRecord(name) {
   var cached = sedRecordCache[name];
   var promise;
   if (cached && cached.ok) {
@@ -5200,10 +5573,49 @@ function sedFetchFluxes(name) {
       throw error;
     });
   }
-  return promise.then(function (record) {
+  return promise;
+}
+
+/**
+ * Look up a target's photometry from CDS Simbad, once per name.
+ *
+ * A thin wrapper over sedFetchRecord: a record with no photometry
+ * resolves to null.
+ *
+ * @param {string} name - The Simbad name to look up.
+ * @returns {Promise} The record's fluxes object, or null when it has
+ *     none; rejects when the lookup fails.
+ */
+function sedFetchFluxes(name) {
+  return sedFetchRecord(name).then(function (record) {
     var fluxes = record.fluxes;
     return (fluxes && Object.keys(fluxes).length) ? fluxes : null;
   });
+}
+
+/**
+ * Store a fetched record's metadata on a target.
+ *
+ * Set-or-delete semantics (mirroring the row's Simbad refresh
+ * button): the spectral type and the parallax with its error are
+ * taken from the record, each deleted where the record lacks it.
+ *
+ * Outputs: obj.spec, obj.plx, obj.plxErr.
+ *
+ * @param {Object} obj - A state target.
+ * @param {Object} record - A simbadParseRecord result.
+ */
+function sedStoreRecordMeta(obj, record) {
+  if (record.spec) obj.spec = record.spec;
+  else delete obj.spec;
+  if (isFinite(record.plx)) {
+    obj.plx = record.plx;
+    if (isFinite(record.plxErr)) obj.plxErr = record.plxErr;
+    else delete obj.plxErr;
+  } else {
+    delete obj.plx;
+    delete obj.plxErr;
+  }
 }
 
 /**
@@ -5234,16 +5646,19 @@ function sedTargetSection(label) {
  *
  * A no-op while the SED checkbox is off. A single numeric target is
  * drawn from its stored photometry; a named target without is looked
- * up in CDS Simbad once per name (sedFetchFluxes) and its fluxes
- * stored on the target (saveState); a nameless target, a record with
- * no photometry, or a failed lookup leaves an explanatory status
- * line and clears the plot and table. The All targets choices route
- * to updateSedTogether (every target on the one main canvas with a
- * legend) or updateSedSeparate (a canvas and table per target, the
- * main canvas hidden). In the flux units (state.options.sedUnits)
- * the status line instead shows sedUnitsNote's note naming the
- * bands without a Vega zero point. Any hover tooltip over the plot is
- * hidden first.
+ * up in CDS Simbad once per name (sedFetchRecord) and its photometry
+ * and record metadata (the spectral type and parallax the
+ * model-spectrum fit uses, sedStoreRecordMeta) stored on the target
+ * (saveState); a nameless target, a record with no photometry, or a
+ * failed lookup leaves an explanatory status line and clears the plot
+ * and table. The All targets choices route to updateSedTogether
+ * (every target on the one main canvas with a legend) or
+ * updateSedSeparate (a canvas and table per target, the main canvas
+ * hidden). In the flux units (state.options.sedUnits) the status
+ * line also shows sedUnitsNote's note naming the bands without a
+ * Vega zero point, and where the record states a spectral type the
+ * model-spectrum fit's status (sedModelStatusText) joins it. Any
+ * hover tooltip over the plot is hidden first.
  */
 function updateSedPanel() {
   if (sedTooltip) sedTooltip.style.display = "none";
@@ -5268,8 +5683,13 @@ function updateSedPanel() {
   var draw = function () {
     var bands = sedBands(obj.fluxes);
     renderSedTable(bands, obj.name);
-    drawSedCanvas(bands, color);
-    $("sed-status").textContent = sedUnitsNote(bands);
+    var model = sedModelForObj(obj);
+    drawSedCanvas(bands, color, null, model);
+    $("sed-status").textContent = [
+      sedUnitsNote(bands),
+      model ? sedModelStatusText(model.fit, state.options.sedUnits
+                                 || "mag") : ""
+    ].filter(Boolean).join(" ");
   };
   var clear = function () {
     renderSedTable([]);
@@ -5288,10 +5708,13 @@ function updateSedPanel() {
   $("sed-status").textContent =
     "Querying Simbad for photometry of \u201c" + label + "\u201d\u2026";
   var seq = ++sedSeq;
-  sedFetchFluxes(obj.name).then(function (fluxes) {
+  sedFetchRecord(obj.name).then(function (record) {
     if (seq !== sedSeq) return;
+    var fluxes = (record.fluxes && Object.keys(record.fluxes).length)
+        ? record.fluxes : null;
     if (fluxes) {
       obj.fluxes = fluxes;
+      sedStoreRecordMeta(obj, record);
       saveState();
       draw();
     } else {
@@ -5319,7 +5742,9 @@ function updateSedPanel() {
  * while any lookup is in flight. In the flux units
  * (state.options.sedUnits) the per-section notes and the main
  * status line name the bands without a Vega zero point
- * (sedUnitsNote).
+ * (sedUnitsNote), and where a target's record states a spectral
+ * type its section also carries the model-spectrum fit's status
+ * (sedModelStatusText).
  */
 function updateSedTogether() {
   var seq = ++sedSeq;
@@ -5343,9 +5768,12 @@ function updateSedTogether() {
       });
     } else {
       querying++;
-      ready = sedFetchFluxes(obj.name).then(function (fluxes) {
+      ready = sedFetchRecord(obj.name).then(function (record) {
+        var fluxes = (record.fluxes && Object.keys(record.fluxes).length)
+            ? record.fluxes : null;
         if (fluxes) {
           obj.fluxes = fluxes;
+          sedStoreRecordMeta(obj, record);
           saveState();
           return { fluxes: fluxes, note: "" };
         }
@@ -5359,9 +5787,15 @@ function updateSedTogether() {
     ready.then(function (res) {
       if (seq !== sedSeq) return;
       var bands = res.fluxes ? sedBands(res.fluxes) : [];
-      sec.status.textContent = res.note || sedUnitsNote(bands);
+      var model = sedModelForObj(obj);
+      sec.status.textContent = res.note || [
+        sedUnitsNote(bands),
+        model ? sedModelStatusText(model.fit, state.options.sedUnits
+                                   || "mag") : ""
+      ].filter(Boolean).join(" ");
       if (res.fluxes) {
-        series.push({ bands: bands, color: color, label: label });
+        series.push({ bands: bands, color: color, label: label,
+                      modelCurve: model });
         sec.el.appendChild(sedTableEl(bands, obj.name));
       }
       wrap.appendChild(sec.el);
@@ -5389,7 +5823,9 @@ function updateSedTogether() {
  * on the target (saveState); a nameless target, a record with no
  * photometry, or a failed lookup leaves a note in its section
  * instead. In the flux units (state.options.sedUnits) a section's
- * note names the bands without a Vega zero point (sedUnitsNote). Each
+ * note names the bands without a Vega zero point (sedUnitsNote), and
+ * where the target's record states a spectral type its section also
+ * carries the model-spectrum fit's status (sedModelStatusText). Each
  * per-target canvas also receives the point tooltip's hover and
  * leave handlers (sedCanvasHover, sedCanvasLeave).
  *
@@ -5413,7 +5849,7 @@ function updateSedSeparate() {
     canvas.addEventListener("mouseleave", sedCanvasLeave);
     sec.el.appendChild(canvas);
     var s = { el: sec.el, status: sec.status, canvas: canvas,
-              color: color, bands: [] };
+              color: color, bands: [], obj: obj };
     var ready;
     if (obj.fluxes && Object.keys(obj.fluxes).length) {
       ready = Promise.resolve({ fluxes: obj.fluxes, note: "" });
@@ -5426,9 +5862,12 @@ function updateSedSeparate() {
     } else {
       sec.status.textContent =
         "Querying Simbad for photometry of \u201c" + label + "\u201d\u2026";
-      ready = sedFetchFluxes(obj.name).then(function (fluxes) {
+      ready = sedFetchRecord(obj.name).then(function (record) {
+        var fluxes = (record.fluxes && Object.keys(record.fluxes).length)
+            ? record.fluxes : null;
         if (fluxes) {
           obj.fluxes = fluxes;
+          sedStoreRecordMeta(obj, record);
           saveState();
           return { fluxes: fluxes, note: "" };
         }
@@ -5442,9 +5881,14 @@ function updateSedSeparate() {
     ready.then(function (res) {
       if (seq !== sedSeq) return;
       s.bands = res.fluxes ? sedBands(res.fluxes) : [];
-      s.status.textContent = res.note || sedUnitsNote(s.bands);
+      var model = sedModelForObj(obj);
+      s.status.textContent = res.note || [
+        sedUnitsNote(s.bands),
+        model ? sedModelStatusText(model.fit, state.options.sedUnits
+                                   || "mag") : ""
+      ].filter(Boolean).join(" ");
       if (s.bands.length) sec.el.appendChild(sedTableEl(s.bands, obj.name));
-      drawSedCanvas(s.bands, s.color, canvas);
+      drawSedCanvas(s.bands, s.color, canvas, model);
       wrap.appendChild(sec.el);
     });
     secs.push(s);
@@ -5462,8 +5906,10 @@ function updateSedSeparate() {
  * fluxes; the All targets (separate) choice resizes and redraws each
  * per-target canvas from its stored bands; the All targets
  * (together) choice redraws the main canvas with every target that
- * has stored fluxes. No Simbad lookup is ever issued (an empty plot
- * when nothing is stored). A no-op while the SED checkbox is off.
+ * has stored fluxes. Where a target's stored record states a
+ * spectral type, its fitted model curve (sedModelForObj) plots with
+ * the bands. No Simbad lookup is ever issued (an empty plot when
+ * nothing is stored). A no-op while the SED checkbox is off.
  *
  * The point hover tooltip is hidden on entry, since the canvases'
  * points move with the new layout.
@@ -5480,7 +5926,7 @@ function redrawSedCanvas() {
                              ["separate", "together"]);
   if (sel === "separate") {
     sedSeparateSections.forEach(function (s) {
-      drawSedCanvas(s.bands, s.color, s.canvas);
+      drawSedCanvas(s.bands, s.color, s.canvas, sedModelForObj(s.obj));
     });
     return;
   }
@@ -5489,7 +5935,8 @@ function redrawSedCanvas() {
       return {
         bands: obj.fluxes ? sedBands(obj.fluxes) : [],
         color: obj.color || PALETTE[i % PALETTE.length],
-        label: obj.name || "Target " + (i + 1)
+        label: obj.name || "Target " + (i + 1),
+        modelCurve: sedModelForObj(obj)
       };
     }));
     return;
@@ -5498,7 +5945,7 @@ function redrawSedCanvas() {
   var obj = state.objects[idx] || null;
   var color = obj ? (obj.color || PALETTE[idx % PALETTE.length]) : PALETTE[0];
   var bands = obj && obj.fluxes ? sedBands(obj.fluxes) : [];
-  drawSedCanvas(bands, color);
+  drawSedCanvas(bands, color, null, obj ? sedModelForObj(obj) : null);
 }
 
 /**

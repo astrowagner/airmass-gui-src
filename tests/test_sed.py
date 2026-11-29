@@ -637,13 +637,23 @@ class TestSedLive(unittest.TestCase):
         return json.loads(self.interp.evaljs("JSON.stringify(__probe)"))
 
     def test_sed_panel_vega(self):
-        """First use looks Vega up once, plots all 8 bands, and exports CSV."""
+        """First use looks Vega up once, plots all 8 bands, and exports CSV.
+
+        The status line carries the model-spectrum fit (the record's
+        A0V type and 130.23 +/- 0.36 mas parallax fit the 10000 K
+        model over J, H, K and derive the radius).
+        """
         info = self._driver_result()
         self.assertEqual(info["noTargetsStatus"],
                          "Add a target to plot its SED.")
         self.assertTrue(info["queryingShown"],
                         "no 'Querying' status while the lookup is in flight")
-        self.assertEqual(info["status"], "")
+        self.assertIn("Model spectrum: BT-NextGen 10000 K",
+                      info["status"])
+        self.assertIn("J, H, K", info["status"])
+        self.assertIn("R = ", info["status"])
+        self.assertIn("The model curve plots in the flux units.",
+                      info["status"])
         self.assertEqual(info["rows"], [
             "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
             "U|0.3597|0.03|-|2002yCat.2237....0D",
@@ -877,7 +887,10 @@ class TestSedLive(unittest.TestCase):
         legend names each target in order; the table area holds a
         section per target (9 + 3 + 9 + 9 table rows); and the
         photometry-less target (Sirius) is looked up exactly once and
-        stored on the target.
+        stored on the target. The sections of the three targets
+        whose records state a spectral type carry the
+        model-spectrum fit in their status; the 'Other' target
+        (stored fluxes, no record) leaves its status empty.
         """
         info = self._driver_result()
         self.assertTrue(info["togetherQuerying"],
@@ -891,7 +904,9 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual([s["name"] for s in secs],
                          ["Vega", "Other", "Vega", "Sirius"])
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
-        self.assertTrue(all(s["status"] == "" for s in secs))
+        self.assertEqual(secs[1]["status"], "")
+        self.assertTrue(all("Model spectrum" in secs[i]["status"]
+                            for i in (0, 2, 3)))
         self.assertFalse(any(s["canvas"] for s in secs))
         self.assertEqual(info["togetherSimbad"], 2)
         self.assertEqual(info["siriusStored"], info["stored"])
@@ -902,7 +917,10 @@ class TestSedLive(unittest.TestCase):
         The main chart is hidden; each of the four targets gets a
         section with a canvas (the proportional 300 px height with no
         manual height set) and a table (9 + 3 + 9 + 9 rows), and the
-        total plotted bands across the sections is 25.
+        total plotted bands across the sections is 25. The sections
+        of the three targets whose records state a spectral type
+        carry the model-spectrum fit in their status; the 'Other'
+        target (stored fluxes, no record) leaves its status empty.
         """
         info = self._driver_result()
         self.assertTrue(info["sepChartHidden"])
@@ -912,7 +930,9 @@ class TestSedLive(unittest.TestCase):
         self.assertTrue(all(s["canvas"] for s in secs))
         self.assertTrue(all(s["canvasH"] == "300px" for s in secs))
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
-        self.assertTrue(all(s["status"] == "" for s in secs))
+        self.assertEqual(secs[1]["status"], "")
+        self.assertTrue(all("Model spectrum" in secs[i]["status"]
+                            for i in (0, 2, 3)))
         self.assertEqual(info["sepArcs"], 25)
 
     def test_sed_all_targets_csv(self):
@@ -1046,15 +1066,19 @@ class TestSedLive(unittest.TestCase):
 
         The archived Vega record has all eight
         Vega-calibrated bands, so in flux mode it plots eight
-        points with the flux axis title and leaves the status
-        empty. A record whose bands all lack a Vega zero point
+        points with the flux axis title; the status carries the
+        model-spectrum fit without the flux-units note. A record
+        whose bands all lack a Vega zero point
         (FluxT, F606W/F814W) plots nothing, the canvas shows an
         explanatory note, and the status line names the
         Vega-calibrated bands.
         """
         info = self._driver_result()
         self.assertEqual(info["vegaFluxPlotted"], 8)
-        self.assertEqual(info["vegaFluxStatus"], "")
+        self.assertIn("Model spectrum: BT-NextGen 10000 K",
+                      info["vegaFluxStatus"])
+        self.assertNotIn("The model curve plots in the flux units.",
+                         info["vegaFluxStatus"])
         self.assertTrue(any("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"
                             in n for n in info["vegaFluxNote"]))
         self.assertEqual(info["fluxPlotted"], 0)
