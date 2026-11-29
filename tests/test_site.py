@@ -5486,5 +5486,69 @@ class SedUnitsNoteTests(unittest.TestCase):
                          self.interp.evaljs("$('sed-status').textContent"))
 
 
+class StickyHeaderTests(unittest.TestCase):
+    """The header bar stays pinned at the top of the page while it
+    scrolls, with a Top button that smooth-scrolls back to the
+    very top.
+
+    The header carries the title and the theme switch; with
+    position: sticky it stays put while the panels scroll past it,
+    so the controls are reachable from anywhere on the page. Its
+    Top button scrolls the page back to the very top, smoothly.
+    In the PDF export the header prints in place instead.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+            script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+            all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+            obs = json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1))
+            tz_table = {"UTC": 0, "America/Phoenix": -7}
+            for o in obs:
+                tz_table.setdefault(o["timezone"], -7)
+            stubs = (STUBS
+                     .replace("__ALL_IDS__", json.dumps(all_ids))
+                     .replace("__TZ_TABLE__", json.dumps(tz_table))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+            cls.interp = dukpy.JSInterpreter()
+            cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+            cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def test_header_is_sticky(self):
+        """The header CSS pins the bar to the top of the viewport,
+        and the print rules release it so it prints in place."""
+        self.assertIn(
+            "header { position: sticky; top: 0; z-index: 20;"
+            " background: var(--bg);", self.page)
+        self.assertIn("header { position: static; }", self.page)
+
+    def test_top_button_sits_in_the_header(self):
+        """The header row carries the Top button, after the theme
+        switch."""
+        btn = '<button id="top-btn" type="button">Top</button>'
+        self.assertIn(btn, self.page)
+        self.assertLess(self.page.index("<header>"), self.page.index(btn))
+        self.assertLess(self.page.index(btn), self.page.index("</header>"))
+
+    def test_top_button_smooths_back_to_the_top(self):
+        """Clicking the Top button calls window.scrollTo with the
+        top and the smooth behavior."""
+        self.interp.evaljs(
+            "var __scrolls = [];"
+            " window.scrollTo = function (o) { __scrolls.push(o); }; 0")
+        self.interp.evaljs("$('top-btn').click(); 0")
+        got = json.loads(self.interp.evaljs("JSON.stringify(__scrolls)"))
+        self.assertEqual(got, [{"top": 0, "behavior": "smooth"}])
+
+
 if __name__ == "__main__":
     unittest.main()

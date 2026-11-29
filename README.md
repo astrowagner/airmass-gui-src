@@ -144,7 +144,7 @@ control row expands the time range symmetrically about the
 current time, the red now marker, so that it sits exactly at the
 range's center: the longer of the before-now and after-now
 portions is mirrored onto the shorter side, and the range grows
-until the current time is contained when it is not. A **Theme** switch in the header
+until the current time is contained when it is not. The header bar stays pinned at the top of the page as it scrolls, and its **Top** button smooth-scrolls back to the very top. A **Theme** switch in the header
 offers Dark, Light, and Red (night) — the red mode shifts every color on
 the page into a red family for night vision and dims the twilight bands;
 the choice persists in the browser and never enters the shared link.
