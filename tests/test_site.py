@@ -1087,6 +1087,228 @@ class UsableBandsToggleTests(unittest.TestCase):
                          "bands are still drawn with options.bands = false")
 
 
+class AstroGridCacheTests(unittest.TestCase):
+    """The chart's astronomy is computed once per state and cached.
+
+    ensureAstroGrid precomputes each target's altitude and azimuth,
+    the Moon's altitude and azimuth, and the Sun's 0/-6/-12/-18 deg
+    crossings over the full time range; draw() and summaryData() read
+    the grid instead of recomputing the astronomy on every redraw, so
+    a redraw after a view change costs almost nothing. The grid is
+    rebuilt only when its key (range, observatory, targets) changes.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.loads(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps(om_body))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+        cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def _set_state(self, days=3.0, start="2026-11-20T00:00"):
+        """Three targets at the LBT preset over the given range."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix', preset: 'Mount Graham (LBT)' },"
+            " objects: " + json.dumps([
+                {"name": "Vega", "ra": "18:36:56.3", "dec": "38:47:01.5"},
+                {"name": "Sirius", "ra": "06:45:08.9",
+                 "dec": "-16:42:58.0"},
+                {"name": "M31", "ra": "00:42:44.3", "dec": "+41:16:07.5"},
+            ]) + ","
+            " options: { windows: true, bands: true, moon: true,"
+            ' weather: false, curve: "airmass" },'
+            " time_range: { start: '" + start + "', days: "
+            + repr(days) + " } });"
+        )
+        self.interp.evaljs(code)
+
+    def _instrument(self):
+        """Count objCoords and moonTopocentric calls.
+
+        The dukpy interpreter is shared across this class's tests, so
+        the wrap is applied once and then no-ops.
+        """
+        self.interp.evaljs(
+            "if (typeof __calls === 'undefined') {"
+            "  var __calls = { objCoords: 0, moonTopocentric: 0 };"
+            "  var __oc = objCoords, __mt = moonTopocentric;"
+            "  objCoords = function () {"
+            "    __calls.objCoords++; return __oc.apply(null, arguments); };"
+            "  moonTopocentric = function () {"
+            "    __calls.moonTopocentric++; return __mt.apply(null,"
+            "    arguments); };"
+            " } 0")
+
+    def _calls(self):
+        return json.loads(self.interp.evaljs("JSON.stringify(__calls)"))
+
+    def test_redraw_reuses_the_grid(self):
+        """A second draw at the same state recomputes almost nothing.
+
+        The first draw is a full draw and builds the grid; the second
+        is the fast pan path that drawNow uses, which skips the
+        summary and calendar, so the only objCoords calls are the
+        per-target transit ticks and there are no moonTopocentric
+        calls at all.
+        """
+        self._instrument()
+        self._set_state()
+        self.interp.evaljs("draw(); 0")
+        base = self._calls()
+        self.interp.evaljs("draw(true); 0")
+        after = self._calls()
+        self.assertLessEqual(after["objCoords"] - base["objCoords"], 3,
+                             "second draw should use at most the transit "
+                             "tick's per-target objCoords calls")
+        self.assertEqual(after["moonTopocentric"] - base["moonTopocentric"],
+                         0, "second draw should take the Moon curve from "
+                            "the grid")
+
+    def test_state_change_rebuilds_the_grid(self):
+        """Changing the time range invalidates the grid."""
+        self._instrument()
+        self._set_state()
+        self.interp.evaljs("draw(); 0")
+        base = self._calls()
+        self._set_state(days=2.0)
+        self.interp.evaljs("draw(); 0")
+        after = self._calls()
+        self.assertGreater(after["objCoords"] - base["objCoords"], 3,
+                           "a new range must rebuild the target grid")
+        self.assertGreater(
+            after["moonTopocentric"] - base["moonTopocentric"], 0,
+            "a new range must rebuild the Moon grid")
+
+    def test_grid_sample_matches_exact_astronomy(self):
+        """gridArrSample agrees with the exact altitude at grid times."""
+        self._set_state()
+        self.interp.evaljs("ensureAstroGrid(); 0")
+        pairs = json.loads(self.interp.evaljs(
+            "JSON.stringify((function () {"
+            "  var grid = astroGrid, obs = state.observatory, out = [];"
+            "  for (var i = 0; i < 5; i++) {"
+            "    var k = Math.floor(i * grid.n / 5), ms = grid.t[k];"
+            "    var jd = jdFromUtcMs(ms);"
+            "    var c = objCoords(state.objects[0], ms);"
+            "    var tt = precessIcrsToTete(c.raDeg, c.dec, jd);"
+            "    out.push([gridArrSample(grid, grid.targets[0].alt, ms),"
+            "              horizonCoords(tt.raDeg / 15, tt.dec, jd, obs.lat,"
+            "              obs.lon).alt]);"
+            "  }"
+            "  return out;"
+            "})())"))
+        for approx, exact in pairs:
+            self.assertAlmostEqual(approx, exact, delta=0.01)
+
+    def test_grid_sun_matches_core(self):
+        """Grid sun shading and twilight agree with the core within 2 s."""
+        self._set_state()
+        self.interp.evaljs("draw(); 0")
+        res = json.loads(self.interp.evaljs(
+            "JSON.stringify((function () {"
+            "  var vr = viewRange(), obs = state.observatory;"
+            "  return {"
+            "    gsh: gridSunShading(vr.t0, vr.t1)"
+            "      .map(function (r) { return [r[0], r[2]]; }),"
+            "    csh: sunShading(vr.t0, vr.t1, obs.lat, obs.lon)"
+            "      .map(function (r) { return [r[0], r[2]]; }),"
+            "    gtw: gridTwilightEvents(vr.t0, vr.t1, -6),"
+            "    ctw: twilightEvents(vr.t0, vr.t1, obs.lat, obs.lon, -6)"
+            "  };"
+            "})())"))
+        self.assertEqual(len(res["gsh"]), len(res["csh"]))
+        for g, c in zip(res["gsh"], res["csh"]):
+            self.assertEqual(g[1], c[1])
+            self.assertAlmostEqual(g[0], c[0], delta=2000)
+        self.assertEqual(len(res["gtw"]), len(res["ctw"]))
+        for g, c in zip(res["gtw"], res["ctw"]):
+            self.assertAlmostEqual(g, c, delta=2000)
+
+    def test_grid_moon_rise_set_matches_core(self):
+        """gridMoonRiseSet agrees with moonRiseSet over three days."""
+        self._set_state()
+        self.interp.evaljs("ensureAstroGrid(); 0")
+        rows = json.loads(self.interp.evaljs(
+            "JSON.stringify((function () {"
+            "  var obs = state.observatory, out = [];"
+            "  var s = startUtcMs(), e = endUtcMs();"
+            "  for (var day = 0; day < 3; day++) {"
+            "    var d0 = s + day * 86400000, d1 = d0 + 86400000;"
+            "    if (d1 > e) d1 = e;"
+            "    out.push([gridMoonRiseSet(d0, d1),"
+            "              moonRiseSet(d0, d1, obs.lat, obs.lon,"
+            "              obs.elevation_m)]);"
+            "  }"
+            "  return out;"
+            "})())"))
+        saw_crossing = False
+        for g, c in rows:
+            for key in ("rise", "set"):
+                if c[key] is None:
+                    self.assertIsNone(g[key])
+                else:
+                    saw_crossing = True
+                    self.assertIsNotNone(g[key])
+                    self.assertAlmostEqual(g[key], c[key], delta=2000)
+            self.assertEqual(g["upAll"], c["upAll"])
+            self.assertEqual(g["downAll"], c["downAll"])
+        self.assertTrue(saw_crossing,
+                        "the test days should include a Moon rise or set")
+
+    def test_summary_data_is_memoized(self):
+        """summaryData recomputes only when its state changes.
+
+        A second call at the same state returns the stored object and
+        recomputes no astronomy; a changed range invalidates the memo
+        and the data is recomputed.
+        """
+        self._instrument()
+        self._set_state(days=365.0)
+        self.interp.evaljs("var s0 = summaryData(); 0")
+        base = self._calls()
+        self.interp.evaljs("var s1 = summaryData(); 0")
+        after = self._calls()
+        self.assertTrue(self.interp.evaljs("s1 === s0"),
+                        "the unchanged state must return the stored "
+                        "summary data")
+        self.assertEqual(after["objCoords"] - base["objCoords"], 0,
+                         "the stored summary must not re-sample the sky")
+        self._set_state(days=364.0)
+        self.interp.evaljs("var s2 = summaryData(); 0")
+        final = self._calls()
+        self.assertFalse(self.interp.evaljs("s2 === s0"),
+                         "a changed range must recompute the summary")
+        self.assertGreater(final["objCoords"] - after["objCoords"], 0,
+                           "the recomputed summary must sample the sky")
+
+
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class PanelTargetSelectTests(unittest.TestCase):
     """The observing-windows, annual-calendar and finding-chart panels
