@@ -114,6 +114,10 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 togetherHoverPts: 0, togetherHoverText: null,
                 fluxHoverPts: 0, fluxHoverText: null,
                 selWidths: null,
+                modelChkDefault: null, sedModelDefault: null,
+                sedModelAfterToggle: null, sedModelAfterRevert: null,
+                modelCurveFluxOn: 0, modelCurveFluxOff: 0,
+                noSpecNote: "", decSpecFit: null,
                 refCell: null, refCell2: null };
 
 function __simbadCount() {
@@ -243,6 +247,42 @@ async function __main() {
       .call($("sed-lines-chk"), { type: "change" });
   __probe.sedLinesAfterRevert = state.options.sedLines;
 
+  // ---- model fit checkbox ----
+  __probe.modelChkDefault = !!$("sed-model-chk").checked;
+  __probe.sedModelDefault = state.options.sedModel;
+  var __ga;
+  var __alphaLog = [];
+  Object.defineProperty(__ctx, "globalAlpha", {
+    get: function () { return __ga; },
+    set: function (v) { __ga = v; __alphaLog.push(v); }
+  });
+  state.options.sedUnits = "flux";
+  __alphaLog.length = 0;
+  drawSedCanvas(sedBands(state.objects[0].fluxes),
+               state.objects[0].color, null,
+               sedModelForObj(state.objects[0]));
+  __probe.modelCurveFluxOn = __alphaLog
+      .filter(function (v) { return v === 0.45; }).length;
+  $("sed-model-chk").checked = false;
+  $("sed-model-chk").__handlers.change
+      .call($("sed-model-chk"), { type: "change" });
+  __probe.sedModelAfterToggle = state.options.sedModel;
+  __alphaLog.length = 0;
+  drawSedCanvas(sedBands(state.objects[0].fluxes),
+               state.objects[0].color, null,
+               sedModelForObj(state.objects[0]));
+  __probe.modelCurveFluxOff = __alphaLog
+      .filter(function (v) { return v === 0.45; }).length;
+  $("sed-model-chk").checked = true;
+  $("sed-model-chk").__handlers.change
+      .call($("sed-model-chk"), { type: "change" });
+  __probe.sedModelAfterRevert = state.options.sedModel;
+  state.options.sedUnits = "mag";
+  __probe.decSpecFit = sedModelForObj({ spec: "G2V",
+                                        fluxes: state.objects[0].fluxes,
+                                        plx: 130.23, plxErr: 0.36 })
+      ? "ok" : "null";
+
   __probe.csv = sedCsv(state.objects[0], 0);
   __blobs.length = 0;
   $("sed-csv-btn").click();
@@ -263,6 +303,7 @@ async function __main() {
   __probe.plotted2 = drawSedCanvas(
       sedBands(state.objects[1].fluxes), state.objects[1].color);
   __probe.csv2 = sedCsv(state.objects[1], 1);
+  __probe.noSpecNote = $("sed-status").textContent;
 
   state.objects.push({
     name: "Vega", ra: "18 36 56.34", dec: "+38 47 01.28",
@@ -890,7 +931,8 @@ class TestSedLive(unittest.TestCase):
         stored on the target. The sections of the three targets
         whose records state a spectral type carry the
         model-spectrum fit in their status; the 'Other' target
-        (stored fluxes, no record) leaves its status empty.
+        (stored fluxes, no record) carries the no-spectral-type
+        note in its status.
         """
         info = self._driver_result()
         self.assertTrue(info["togetherQuerying"],
@@ -904,12 +946,51 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual([s["name"] for s in secs],
                          ["Vega", "Other", "Vega", "Sirius"])
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
-        self.assertEqual(secs[1]["status"], "")
+        self.assertEqual(secs[1]["status"],
+                         "No spectral type for this target; no "
+                         "model fit.")
         self.assertTrue(all("Model spectrum" in secs[i]["status"]
                             for i in (0, 2, 3)))
         self.assertFalse(any(s["canvas"] for s in secs))
         self.assertEqual(info["togetherSimbad"], 2)
         self.assertEqual(info["siriusStored"], info["stored"])
+
+    def test_sed_model_fit_checkbox(self):
+        """The Model fit checkbox toggles the model-spectrum curve.
+
+        It is checked by default (state.options.sedModel true); in
+        the flux units the fitted curve (the 45% opacity stroke)
+        draws while the option is on and is absent once the checkbox
+        is unchecked, and the change handler updates
+        state.options.sedModel.
+        """
+        info = self._driver_result()
+        self.assertTrue(info["modelChkDefault"])
+        self.assertTrue(info["sedModelDefault"])
+        self.assertFalse(info["sedModelAfterToggle"])
+        self.assertTrue(info["sedModelAfterRevert"])
+        self.assertEqual(info["modelCurveFluxOn"], 1)
+        self.assertEqual(info["modelCurveFluxOff"], 0)
+
+    def test_sed_fit_status_per_target(self):
+        """Every target with photometry says how it got no fit.
+
+        The single-target view and each All targets section of a
+        target with photometry but no stated spectral type carry the
+        no-spectral-type note in its status; a record's decimal
+        spectral subtype (G2V) still parses and fits.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["noSpecNote"],
+                         "No spectral type for this target; no "
+                         "model fit.")
+        self.assertEqual(info["decSpecFit"], "ok")
+        for secs in (info["togetherSections"], info["sepSections"]):
+            self.assertEqual(secs[1]["status"],
+                             "No spectral type for this target; no "
+                             "model fit.")
+            self.assertTrue(all("Model spectrum" in secs[i]["status"]
+                                for i in (0, 2, 3)))
 
     def test_sed_all_targets_separate(self):
         """The separate choice gives each target its own canvas and table.
@@ -920,7 +1001,8 @@ class TestSedLive(unittest.TestCase):
         total plotted bands across the sections is 25. The sections
         of the three targets whose records state a spectral type
         carry the model-spectrum fit in their status; the 'Other'
-        target (stored fluxes, no record) leaves its status empty.
+        target (stored fluxes, no record) carries the
+        no-spectral-type note in its status.
         """
         info = self._driver_result()
         self.assertTrue(info["sepChartHidden"])
@@ -930,7 +1012,9 @@ class TestSedLive(unittest.TestCase):
         self.assertTrue(all(s["canvas"] for s in secs))
         self.assertTrue(all(s["canvasH"] == "300px" for s in secs))
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
-        self.assertEqual(secs[1]["status"], "")
+        self.assertEqual(secs[1]["status"],
+                         "No spectral type for this target; no "
+                         "model fit.")
         self.assertTrue(all("Model spectrum" in secs[i]["status"]
                             for i in (0, 2, 3)))
         self.assertEqual(info["sepArcs"], 25)
@@ -1071,7 +1155,8 @@ class TestSedLive(unittest.TestCase):
         whose bands all lack a Vega zero point
         (FluxT, F606W/F814W) plots nothing, the canvas shows an
         explanatory note, and the status line names the
-        Vega-calibrated bands.
+        Vega-calibrated bands and carries the no-spectral-type
+        model note.
         """
         info = self._driver_result()
         self.assertEqual(info["vegaFluxPlotted"], 8)
@@ -1084,7 +1169,8 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["fluxPlotted"], 0)
         self.assertEqual(info["fluxStatus"],
             "No Vega-calibrated bands (U, B, V, R, I, J, H, K) to "
-            "plot; the bands stay in the table and the CSV export.")
+            "plot; the bands stay in the table and the CSV export. "
+            "No spectral type for this target; no model fit.")
         self.assertEqual(info["fluxLabels"],
             ["No Vega-calibrated bands (U, B, V, R, I, J, H, K) "
              "to plot"])

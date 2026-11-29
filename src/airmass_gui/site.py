@@ -545,6 +545,7 @@ footer li { margin-bottom: 0.2rem; }
       <label class="field"><span>Units</span>
         <select id="sed-units" title="Plotted quantity per band"></select></label>
       <label class="field"><span>Lines</span><input id="sed-lines-chk" type="checkbox" checked title="Connect the plotted points with dashed lines"></label>
+      <label class="field"><span>Model fit</span><input id="sed-model-chk" type="checkbox" checked title="Plot the fitted model-spectrum curve (in the flux units)"></label>
       <button id="sed-csv-btn" title="Download the target's photometry as CSV">SED CSV</button>
     </div>
     <div class="status" id="sed-status"></div>
@@ -587,7 +588,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the Vega-calibrated bands U, B, V, R, I, J, H, K plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference (each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page, opening in a new tab, the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature (the SVO grid, log g 4.5, [Fe/H] 0.0, 2300–10000 K; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A), over the U&ndash;K magnitudes with stated errors, plots the scaled model as a faint solid curve in the flux units only, and &mdash; with a stated parallax &mdash; lists the fitted radius R = d&radic;N with its error and the distance in the status line and the Target details window. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on, and the fitted model&rsquo;s faint curve in the flux units while the panel&rsquo;s Model fit checkbox is on (the default); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the Vega-calibrated bands U, B, V, R, I, J, H, K plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference (each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page, opening in a new tab, the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature (the SVO grid, log g 4.5, [Fe/H] 0.0, 2300–10000 K; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A), over the U&ndash;K magnitudes with stated errors, plots the scaled model as a faint solid curve in the flux units only, and &mdash; with a stated parallax &mdash; lists the fitted radius R = d&radic;N with its error and the distance in the status line and the Target details window; a target with photometry but no stated spectral type, or whose record gives no usable fit, carries the fit&rsquo;s one-line status note instead. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
 Hovering within 8 px of a plotted point shows a tooltip anchored 12
 px below it with the band (the target&rsquo;s name first in the All
 targets (together) view), the effective wavelength in &micro;m, and
@@ -619,7 +620,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference, with a dash where the record lacks a value; each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page (new tab), the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; minimizing &chi;&sup2; = &sum; w (F &minus; NM)&sup2; over the U&ndash;K magnitudes with stated errors (F the band&rsquo;s Vega zero-point flux scaled by 10^(&minus;0.4 &times; magnitude), M the model flux per unit stellar surface area at the band, w = 1/sigma&sup2; with sigma the magnitude error propagated through the zero-point flux) to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature &mdash; linear across the class&rsquo;s temperature range (Wikipedia &ldquo;Spectral classification&rdquo;, read 2026-11-28; the class midpoint when the record states no subtype) &mdash; from the 46-model grid (2300–10000 K, log g 4.5, [Fe/H] 0.0, alpha 0; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A, embedded from the hover2pi/btsettl mirror of the SVO VOTables, read 2026-11-28; fluxes in W m&minus;&sup2; &micro;m&minus;&sup1; per unit stellar surface area), and plots the scaled model as a faint solid curve in the flux units only, under the points; with a stated parallax it lists the fitted radius R = d&radic;N with its error and the distance d = 1000/plx with its error in the status line and the Target details window. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its Vega zero point &mdash; a per-band f&nu;(0) at the band&rsquo;s pivot wavelength &mdash; scaled by 10^(&minus;0.4 &times; magnitude); the page assumes the record&rsquo;s magnitudes are Vega-system, so the U&ndash;I zero points come from Bessell &amp; Murphy 2011&rsquo;s AB&nu; offsets (U +0.771, B &minus;0.138, V &minus;0.023, R +0.160, I +0.402; Table 3, read 2026-11-28) applied to the AB anchor 3631 Jy (the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1) with V(Vega) = 0.03, at the Table 5 pivots 0.3597&ndash;0.7981 &micro;m, and J, H, K use the synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at 1.235, 1.662, 2.159 &micro;m (Cohen, Wheaton &amp; Megeath 2003, Table 2, read 2026-11-28; cross-checked against Ma&iacutec; Apellaniz &amp; Pantaleoni Gonz&aacute;lez 2021&rsquo;s Vega 2MASS zero points within ~0.05 mag); F&lambda; = f&nu; c/&lambda;&sup2; at the pivot and &lambda;F&lambda; = F&lambda; &times; &lambda;; in the flux units the other bands (no sourced Vega zero point) stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), the scaled model&rsquo;s faint solid curve in the flux units while the panel&rsquo;s Model fit checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, uncertainty, and reference, with a dash where the record lacks a value; each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page (new tab), the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). For a target whose record states a spectral type, the panel fits the one scaling N = (R/d)&sup2; minimizing &chi;&sup2; = &sum; w (F &minus; NM)&sup2; over the U&ndash;K magnitudes with stated errors (F the band&rsquo;s Vega zero-point flux scaled by 10^(&minus;0.4 &times; magnitude), M the model flux per unit stellar surface area at the band, w = 1/sigma&sup2; with sigma the magnitude error propagated through the zero-point flux) to the BT-Settl / BT-NextGen model spectrum at the class&rsquo;s mean effective temperature &mdash; linear across the class&rsquo;s temperature range (Wikipedia &ldquo;Spectral classification&rdquo;, read 2026-11-28; the class midpoint when the record states no subtype) &mdash; from the 46-model grid (2300–10000 K, log g 4.5, [Fe/H] 0.0, alpha 0; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A, embedded from the hover2pi/btsettl mirror of the SVO VOTables, read 2026-11-28; fluxes in W m&minus;&sup2; &micro;m&minus;&sup1; per unit stellar surface area), and plots the scaled model as a faint solid curve in the flux units only, under the points, while the panel&rsquo;s Model fit checkbox is on; with a stated parallax it lists the fitted radius R = d&radic;N with its error and the distance d = 1000/plx with its error in the status line and the Target details window; a target with photometry but no stated spectral type, or whose record gives no usable fit, carries the fit&rsquo;s one-line status note instead. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its Vega zero point &mdash; a per-band f&nu;(0) at the band&rsquo;s pivot wavelength &mdash; scaled by 10^(&minus;0.4 &times; magnitude); the page assumes the record&rsquo;s magnitudes are Vega-system, so the U&ndash;I zero points come from Bessell &amp; Murphy 2011&rsquo;s AB&nu; offsets (U +0.771, B &minus;0.138, V &minus;0.023, R +0.160, I +0.402; Table 3, read 2026-11-28) applied to the AB anchor 3631 Jy (the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1) with V(Vega) = 0.03, at the Table 5 pivots 0.3597&ndash;0.7981 &micro;m, and J, H, K use the synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at 1.235, 1.662, 2.159 &micro;m (Cohen, Wheaton &amp; Megeath 2003, Table 2, read 2026-11-28; cross-checked against Ma&iacutec; Apellaniz &amp; Pantaleoni Gonz&aacute;lez 2021&rsquo;s Vega 2MASS zero points within ~0.05 mag); F&lambda; = f&nu; c/&lambda;&sup2; at the pivot and &lambda;F&lambda; = F&lambda; &times; &lambda;; in the flux units the other bands (no sourced Vega zero point) stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
 Hovering within 8 px of a plotted point raises a tooltip anchored
 12 px below the point (flipped to the point&rsquo;s left side when it
 would overflow the panel&rsquo;s right edge) with the band (the
@@ -2899,8 +2900,9 @@ function clampPanelTarget(v, nobj, sentinels) {
  *     "airmass". The windowsTarget, calendarTarget, and sedTarget
  *     options are clamped to the target list (clampPanelTarget);
  *     sedTarget additionally keeps its "separate" and "together"
- *     All targets choices, the sedLines option is kept only as a
- *     boolean (true when absent or not a boolean), and sedUnits is
+ *     All targets choices, the sedLines and sedModel options are
+ *     kept only as booleans (true when absent or not a boolean), and
+ *     sedUnits is
  *     validated against the three choices, falling back to "mag".
  * @returns {Object} The same state object.
  */
@@ -2943,6 +2945,7 @@ function normalizeState(s) {
     finding: false,
     sed: false,
     sedLines: true,
+    sedModel: true,
     sedUnits: "mag",
     windowsTarget: "0",
     calendarTarget: "0",
@@ -2959,6 +2962,7 @@ function normalizeState(s) {
   opts.sedTarget = clampPanelTarget(opts.sedTarget, nobj,
                                     ["separate", "together"]);
   opts.sedLines = opts.sedLines === true;
+  opts.sedModel = opts.sedModel === true;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
     opts.sedUnits = "mag";
   s.options = opts;
@@ -3363,6 +3367,7 @@ function syncAllControls() {
   $("finding-panel").style.display = state.options.finding ? "" : "none";
   $("sed-chk").checked = !!state.options.sed;
   $("sed-lines-chk").checked = !!state.options.sedLines;
+  $("sed-model-chk").checked = !!state.options.sedModel;
   $("sed-units").value = state.options.sedUnits;
   $("sed-panel").style.display = state.options.sed ? "" : "none";
   renderTargets();
@@ -4752,23 +4757,24 @@ function sedBands(fluxes) {
  * Parse a Simbad spectral-type string.
  *
  * Accepts a main-sequence class letter (O, B, A, F, G, K, or M), an
- * optional one-digit subtype, and an optional luminosity class (a
- * run of I, V, or X letters), in that order with optional
- * whitespace between the parts ("A0V", "G 2", "M").
+ * optional subtype (an integer or decimal, as Simbad states it,
+ * "B0.5"), and an optional luminosity class (a run of I, V, or X
+ * letters), in that order with optional whitespace between the
+ * parts ("A0V", "G 2", "B0.5V", "M").
  *
  * @param {*} spec - The spectral type from a Simbad record
  *     (obj.spec).
  * @returns {?{letter: string, sub: ?number, lum: ?string}} The
- *     letter, the subtype as an integer (null when absent), and the
+ *     letter, the subtype as a number (null when absent), and the
  *     luminosity letters (null when absent); null when the input is
  *     not a string matching the pattern.
  */
 function parseSpecType(spec) {
   if (typeof spec !== "string") return null;
-  var m = spec.match(/^\s*([OBAFGKM])\s*(\d)?\s*([IVX]+)?\s*$/);
+  var m = spec.match(/^\s*([OBAFGKM])\s*(\d+(?:\.\d+)?)?\s*([IVX]+)?\s*$/);
   if (!m) return null;
   return { letter: m[1],
-           sub: (m[2] != null) ? parseInt(m[2], 10) : null,
+           sub: (m[2] != null) ? parseFloat(m[2]) : null,
            lum: m[3] || null };
 }
 
@@ -4776,8 +4782,9 @@ function parseSpecType(spec) {
  * The mean effective temperature of a spectral type.
  *
  * Linear across the class: the subtype s (0-9, the class midpoint
- * 4.5 for a class without one) maps from the class's hot end to its
- * cool end in SED_SPEC_CLASS_TEFF.
+ * 4.5 for a class without one; a decimal subtype interpolates at its
+ * stated value) maps from the class's hot end to its cool end in
+ * SED_SPEC_CLASS_TEFF.
  *
  * @param {string} specStr - A string parseSpecType accepts.
  * @returns {?number} The temperature in K, or null when the string
@@ -4939,6 +4946,28 @@ function sedModelForObj(obj) {
 function sedModelCurve(obj) {
   var m = sedModelForObj(obj);
   return m ? m.curve : null;
+}
+
+/**
+ * The one-line reason a target with photometry carries no model
+ * curve.
+ *
+ * Empty when the target has no stored photometry or its fit is
+ * available (sedModelForObj); with a stored spectral type
+ * (obj.spec) the fit's own explanation (sedModelFit); without, the
+ * note that no spectral type is stated for the target.
+ *
+ * @param {Object} obj - A state target (spec, fluxes, plx, plxErr).
+ * @returns {string} The note, or "" when nothing to say.
+ */
+function sedModelNoteForObj(obj) {
+  if (!obj || !(obj.fluxes && Object.keys(obj.fluxes).length))
+    return "";
+  if (sedModelForObj(obj)) return "";
+  if (obj.spec)
+    return sedModelFit(obj.spec, sedBands(obj.fluxes), obj.plx,
+                       obj.plxErr).text;
+  return "No spectral type for this target; no model fit.";
 }
 
 /**
@@ -5244,8 +5273,9 @@ function sedAxes(ctx, w, h, m, r, yLabel, logY) {
  * Vega-calibrated bands (U, B, V, R, I, J, H, K) plot, on the
  * logarithmic axis, and a band set without one shows the note
  * naming the eight; where the target carries a fitted model
- * spectrum (model), the scaled model curve plots as a faint solid
- * line under the points.
+ * spectrum (model) and the Model fit option (state.options.sedModel)
+ * is on, the scaled model curve plots as a faint solid line under
+ * the points.
  *
  * The plotted points' canvas coordinates are recorded on the canvas
  * as __sedPts (an empty array when nothing plots), where the point
@@ -5261,7 +5291,8 @@ function sedAxes(ctx, w, h, m, r, yLabel, logY) {
  *     sedModelForObj result (or null); in the flux units its scaled
  *     model curve (N times the model flux per unit surface area)
  *     plots as a solid line at 45% opacity in the target's color,
- *     under the points, clipped to the plot rectangle (the model is
+ *     under the points, clipped to the plot rectangle, while the
+ *     Model fit option (state.options.sedModel) is on (the model is
  *     not added to __sedPts).
  * @returns {number} The number of points drawn; 0 when no band has
  *     a known effective wavelength (the canvas then shows a note
@@ -5278,7 +5309,8 @@ function drawSedCanvas(bands, color, canvas, model) {
     return b.um != null &&
       (!fluxMode || sedFluxZeroUm(b.band) != null);
   });
-  var modelSeries = (fluxMode && model) ? [{ curve: model.curve, N: model.fit.N }] : null;
+  var modelSeries = (fluxMode && model && state.options.sedModel)
+      ? [{ curve: model.curve, N: model.fit.N }] : null;
   var m = { l: 46, r: 14, t: 12, b: 34 };
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   ctx.font = "11px sans-serif";
@@ -5375,7 +5407,8 @@ function drawSedCanvas(bands, color, canvas, model) {
  * "flux" or "fluxlam") only the Vega-calibrated bands (U, B, V, R,
  * I, J, H, K) plot, on the logarithmic axis, and each series'
  * fitted model curve (modelCurve) plots as a faint solid line under
- * the points.
+ * the points while the Model fit option (state.options.sedModel)
+ * is on.
  *
  * The plotted points' canvas coordinates are recorded on the canvas
  * as __sedPts (each record carrying its series' label, which the
@@ -5388,7 +5421,8 @@ function drawSedCanvas(bands, color, canvas, model) {
  *     target; bands are rows from sedBands; modelCurve the target's
  *     sedModelForObj result (null where unavailable), whose scaled
  *     model curve plots under the points at 45% opacity in the flux
- *     units only.
+ *     units only while the Model fit option (state.options.sedModel)
+ *     is on.
  * @returns {number} The number of points drawn; 0 when no band has
  *     a known effective wavelength (the canvas then shows a note).
  */
@@ -5415,7 +5449,8 @@ function drawSedMulti(series) {
       modelPlot.push({ curve: sr.modelCurve.curve,
                        N: sr.modelCurve.fit.N, color: sr.color });
   });
-  modelPlot = (fluxMode && modelPlot.length) ? modelPlot : null;
+  modelPlot = (fluxMode && modelPlot.length && state.options.sedModel)
+      ? modelPlot : null;
   canvas.__sedPts = [];
   if (plot.length === 0) {
     ctx.fillStyle = THEME.fg_dim;
@@ -5806,8 +5841,10 @@ function sedTargetSection(label) {
  * hidden). In the flux units (state.options.sedUnits) the status
  * line also shows sedUnitsNote's note naming the bands without a
  * Vega zero point, and where the record states a spectral type the
- * model-spectrum fit's status (sedModelStatusText) joins it. Any
- * hover tooltip over the plot is hidden first.
+ * model-spectrum fit's status (sedModelStatusText) joins it, while
+ * a target with photometry but no stated spectral type, or whose
+ * record gives no usable fit, carries sedModelNoteForObj's note
+ * instead. Any hover tooltip over the plot is hidden first.
  */
 function updateSedPanel() {
   if (sedTooltip) sedTooltip.style.display = "none";
@@ -5837,7 +5874,8 @@ function updateSedPanel() {
     $("sed-status").textContent = [
       sedUnitsNote(bands),
       model ? sedModelStatusText(model.fit, state.options.sedUnits
-                                 || "mag") : ""
+                                 || "mag")
+            : sedModelNoteForObj(obj)
     ].filter(Boolean).join(" ");
   };
   var clear = function () {
@@ -5891,9 +5929,11 @@ function updateSedPanel() {
  * while any lookup is in flight. In the flux units
  * (state.options.sedUnits) the per-section notes and the main
  * status line name the bands without a Vega zero point
- * (sedUnitsNote), and where a target's record states a spectral
- * type its section also carries the model-spectrum fit's status
- * (sedModelStatusText).
+ * (sedUnitsNote); where a target's record states a spectral type
+ * its section also carries the model-spectrum fit's status
+ * (sedModelStatusText), and a target with photometry but no stated
+ * spectral type, or whose record gives no usable fit, carries
+ * sedModelNoteForObj's note instead.
  */
 function updateSedTogether() {
   var seq = ++sedSeq;
@@ -5940,7 +5980,8 @@ function updateSedTogether() {
       sec.status.textContent = res.note || [
         sedUnitsNote(bands),
         model ? sedModelStatusText(model.fit, state.options.sedUnits
-                                   || "mag") : ""
+                                   || "mag")
+              : sedModelNoteForObj(obj)
       ].filter(Boolean).join(" ");
       if (res.fluxes) {
         series.push({ bands: bands, color: color, label: label,
@@ -5974,9 +6015,12 @@ function updateSedTogether() {
  * instead. In the flux units (state.options.sedUnits) a section's
  * note names the bands without a Vega zero point (sedUnitsNote), and
  * where the target's record states a spectral type its section also
- * carries the model-spectrum fit's status (sedModelStatusText). Each
- * per-target canvas also receives the point tooltip's hover and
- * leave handlers (sedCanvasHover, sedCanvasLeave).
+ * carries the model-spectrum fit's status (sedModelStatusText), and
+ * a target with photometry but no stated spectral type, or whose
+ * record gives no usable fit, carries sedModelNoteForObj's note
+ * instead. Each per-target canvas also receives the point
+ * tooltip's hover and leave handlers (sedCanvasHover,
+ * sedCanvasLeave).
  *
  * Outputs: sedSeparateSections, the per-target sections the live
  *     resize redraws (redrawSedCanvas).
@@ -6034,7 +6078,8 @@ function updateSedSeparate() {
       s.status.textContent = res.note || [
         sedUnitsNote(s.bands),
         model ? sedModelStatusText(model.fit, state.options.sedUnits
-                                   || "mag") : ""
+                                   || "mag")
+              : sedModelNoteForObj(obj)
       ].filter(Boolean).join(" ");
       if (s.bands.length) sec.el.appendChild(sedTableEl(s.bands, obj.name));
       drawSedCanvas(s.bands, s.color, canvas, model);
@@ -9531,6 +9576,11 @@ $("sed-target").addEventListener("change", function () {
 });
 $("sed-lines-chk").addEventListener("change", function () {
   state.options.sedLines = this.checked;
+  saveState();
+  redrawSedCanvas();
+});
+$("sed-model-chk").addEventListener("change", function () {
+  state.options.sedModel = this.checked;
   saveState();
   redrawSedCanvas();
 });

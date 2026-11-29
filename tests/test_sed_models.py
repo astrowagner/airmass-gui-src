@@ -289,16 +289,20 @@ if dukpy is not None:
             return self.interp.evaljs(expr)
 
         def test_parse_spec_type(self):
-            """O-B-A-F-G-K letters, an optional subtype, luminosity."""
+            """O-B-A-F-G-K letters, an optional (decimal) subtype,
+            luminosity."""
             cases = {
                 "A0V": {"letter": "A", "sub": 0, "lum": "V"},
                 "F5III": {"letter": "F", "sub": 5, "lum": "III"},
+                "B0.5V": {"letter": "B", "sub": 0.5, "lum": "V"},
+                "G2.5III": {"letter": "G", "sub": 2.5, "lum": "III"},
                 "M": {"letter": "M", "sub": None, "lum": None},
                 "G 2": {"letter": "G", "sub": 2, "lum": None},
                 "B9": {"letter": "B", "sub": 9, "lum": None},
                 "XYZ": None,
                 "": None,
                 "A0Vjunk": None,
+                "G.5": None,
             }
             for spec, expected in cases.items():
                 got = self._js("JSON.stringify(parseSpecType(%s))"
@@ -310,6 +314,8 @@ if dukpy is not None:
             cases = {
                 "A0": 10000.0,
                 "A5": 8500.0,
+                "G2.5": 6000.0 + (5300.0 - 6000.0) * 2.5 / 9,
+                "B0.5": 33000.0 + (10000.0 - 33000.0) * 0.5 / 9,
                 "A V": 8650.0,
                 "F0": 7300.0,
                 "F5III": 7300.0 + (6000.0 - 7300.0) * 5 / 9,
