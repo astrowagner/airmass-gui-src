@@ -2,9 +2,10 @@
 the generated site, and the user's filesystem.
 
 The workspace is a JSON object with keys version, created, modified,
-observatory, objects, and time_range. Objects are target entries
-(name, ra, dec, color, plus optional extra fields such as magnitude,
-spectral type, or an ephemeris).
+observatory, objects, time_range, and notes. Objects are target
+entries (name, ra, dec, color, plus optional extra fields such as
+magnitude, spectral type, or an ephemeris); notes is free user text
+for the workspace, blank in a fresh one.
 """
 from __future__ import annotations
 
@@ -41,13 +42,14 @@ def default_path() -> Path:
 def new_workspace() -> dict:
     """Create a fresh workspace document centered on the default preset.
 
-    The time range starts at today's local 12:00 and spans one day.
+    The time range starts at today's local 12:00 and spans one day;
+    the notes are blank.
 
     Returns
     -------
     dict
-        A complete workspace with version, created, modified, observatory,
-        objects, and time_range keys.
+        A complete workspace with version, created, modified,
+        observatory, objects, time_range, and notes keys.
     """
     now = datetime.now().replace(microsecond=0)
     return {
@@ -60,6 +62,7 @@ def new_workspace() -> dict:
             "start": now.replace(hour=12, minute=0, second=0).isoformat(timespec="minutes"),
             "days": 1.0,
         },
+        "notes": "",
     }
 
 

@@ -218,6 +218,13 @@ input, select {
   flex: 1; min-width: 0;
 }
 input:focus, select:focus { outline: none; border-color: var(--accent); }
+#notes {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.24rem 0.4rem; font: inherit; font-size: 0.83rem;
+  width: 100%; box-sizing: border-box; resize: vertical;
+}
+#notes:focus { outline: none; border-color: var(--accent); }
+#notes-print { display: none; white-space: pre-wrap; font: inherit; font-size: 0.83rem; }
 input[type="color"] { padding: 0; width: 30px; height: 26px; flex: none; }
 button {
   background: var(--button); color: var(--fg); border: 1px solid var(--border);
@@ -398,6 +405,8 @@ footer li { margin-bottom: 0.2rem; }
   .target-row .rm, #simbad-btn, #add-btn, #copylink-btn, #import-btn,
   #png-btn, #pdf-btn, #export-btn, #reset-btn, #csv-btn,
   .panel h2 .pu, .panel h2 .pd, footer details { display: none !important; }
+  #notes { display: none !important; }
+  #notes-print { display: block !important; }
 }
 </style>
 </head>
@@ -577,6 +586,14 @@ footer li { margin-bottom: 0.2rem; }
     </div>
     <div id="calendar"></div>
   </div>
+  <div class="panel" id="notes-panel">
+    <h2>Notes</h2>
+    <textarea id="notes" rows="4" placeholder="Notes for this workspace &mdash; saved with it and printed in PDFs."></textarea>
+    <pre id="notes-print"></pre>
+    <div class="actions">
+      <button id="notes-txt-btn" title="Download the notes as a text file">Text</button>
+    </div>
+  </div>
 </main>
 </div>
 <footer>
@@ -591,6 +608,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
+<li><b>Notes</b>: free text saved with the workspace state (the browser's storage, the shared link, and the exported JSON) and printed in PDFs; the Text button downloads it as a notes.txt file.</li>
 <li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on, and the fitted model&rsquo;s faint diamonds at the plotted bands&rsquo; model magnitudes (joined by a dashed connector) in the magnitudes units, or its scaled curve in the flux units, while the panel&rsquo;s Model fit checkbox is on (the default); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the Vega-calibrated bands U, B, V, R, I, J, H, K plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked, each chart sized to the window&rsquo;s width like the single-target plot, each section carrying its own Lines and Model fit checkboxes (defaulting to the panel&rsquo;s) and a drag strip under its plot that resizes only that plot; a table below the plot lists band, wavelength in &micro;m, magnitude, model magnitude (the fitted model&rsquo;s synthetic photometry per band, a dash where no usable fit exists), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;) and &lambda;F&lambda; (W m&minus;&sup2;) (the record&rsquo;s fluxes in the Vega system, a dash where the band has no sourced zero point, or no effective wavelength for &lambda;F&lambda;), model F&lambda; and model &lambda;F&lambda; (the fit scaling times the model&rsquo;s per-band flux, a dash where no usable fit exists), uncertainty, and reference (each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page, opening in a new tab, the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash), and the SED CSV button downloads the same data, with model_magnitude, flux_wm2_um, model_flux_wm2_um, fluxlam_wm2, and model_fluxlam_wm2 columns (empty where no usable fit exists or the band has no sourced zero point) and a &ldquo;# Model:&rdquo; header line naming the fitted model and its statistics when a fit was made, as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The panel fits the one scaling N = (R/d)&sup2; over the U&ndash;K magnitudes with stated errors to the minimum-&chi;&sup2; model of the embedded grid (the SVO BT-Settl / BT-NextGen grid, 2300&ndash;10000 K at log g 4.0, 4.5, 5.0, and log g 5.5 to 5000 K, [Fe/H] 0.0; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A; the status prefix &ldquo;Model spectrum (Teff, log g fitted):&rdquo;), and plots the model faint under the points in the panel&rsquo;s units &mdash; diamonds at the plotted bands&rsquo; model magnitudes (joined by a dashed connector) in the magnitudes units, the scaled curve in the flux units &mdash; and &mdash; with a stated parallax &mdash; lists the fitted radius R = d&radic;N with its error and the distance in the status line and the Target details window; a target whose photometry gives no usable fit (fewer than two U&ndash;K magnitudes with stated errors) carries the fit&rsquo;s one-line status note instead. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
 Hovering within 8 px of a plotted point shows a tooltip anchored 12
 px below it with the band (the target&rsquo;s name first in the All
@@ -618,6 +636,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li>Annual calendar: for the target chosen in its Target dropdown (the first by default, any target, or All targets for every one), twelve months of coverage &mdash; usable hours, usable nights (distinct days with at least one usable hour), usable hours per night, the span of usable days, and the local time and airmass of the month&rsquo;s lowest-airmass sample above the horizon. An hour is usable while the target is below the threshold and the sky is dark (sun at or below &minus;12&deg;); sampling is one hour, so windows shorter than about an hour may be missed.</li>
+<li>Notes: free text saved with the workspace state (the browser's storage, the shared URL, and the exported JSON) and printed in PDFs &mdash; on screen the text field is shown, and in print a plain-text copy takes its place (browsers clip textarea content to the visible box); the Text button downloads it as a notes.txt file, and an empty field reports that there is nothing to export. It starts blank for a fresh workspace.</li>
 <li>Weather (hidden by default; enable it with the Weather checkbox in the Display panel): the cloud band fills the plot with the hourly cloud cover; a rain drop along the top marks hours with precipitation or at least a 40% rain chance and a lightning bolt marks thunderstorm hours (WMO weather codes 95/96/99); each per-night list adds the day's maximum hourly rain chance and the average clear-sky fraction. The forecast runs from about 16 days back to about 15 days ahead (needs internet).</li>
 <li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight \u2014 with links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and cached for one hour; the links open in new tabs).</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
@@ -2895,7 +2914,9 @@ function clampPanelTarget(v, nobj, sentinels) {
  * Target colors are sanitised too: a color that is not a six-digit hex
  * (a workspace can arrive in a #w= link or an imported file) is
  * replaced with the palette color for that row, so only a palette hex
- * ever reaches the chart or the legend.
+ * ever reaches the chart or the legend. The notes are kept only as a
+ * string; an absent or non-string notes field becomes the empty string,
+ * so the Notes field starts blank for a fresh workspace.
  *
  * @param {Object} s - Workspace state; its options object is completed
  *     in place with defaults for every display option. The curve option
@@ -2910,6 +2931,7 @@ function clampPanelTarget(v, nobj, sentinels) {
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
+  s.notes = (typeof s.notes === "string") ? s.notes : "";
   if (s && s.observatory) {
     var obs = s.observatory;
     if (PRESET_RENAMES[obs.preset]) obs.preset = PRESET_RENAMES[obs.preset];
@@ -3373,6 +3395,8 @@ function syncAllControls() {
   $("sed-model-chk").checked = !!state.options.sedModel;
   $("sed-units").value = state.options.sedUnits;
   $("sed-panel").style.display = state.options.sed ? "" : "none";
+  $("notes").value = state.notes;
+  $("notes-print").textContent = state.notes;
   renderTargets();
   if (state.options.finding) updateFindingChart();
   if (state.options.sed) updateSedPanel();
@@ -3826,6 +3850,8 @@ function loadWorkspaceDoc(s, sourceLabel) {
 
 /**
  * Download the state as a JSON workspace file.
+ *
+ * The document keeps the desktop-app file shape, including the notes.
  */
 function exportWorkspace() {
   var doc = {
@@ -3835,6 +3861,7 @@ function exportWorkspace() {
     observatory: state.observatory,
     objects: state.objects,
     time_range: state.time_range,
+    notes: state.notes,
   };
   var blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
   var a = document.createElement("a");
@@ -10230,6 +10257,32 @@ $("csv-btn").addEventListener("click", function () {
   a.remove();
   URL.revokeObjectURL(url);
   setStatus("Windows CSV downloaded.");
+});
+// Notes: free text saved with the workspace state; the hidden copy in
+// #notes-print takes the textarea's place in print (browsers clip
+// textarea content to the visible box).
+$("notes").addEventListener("input", function () {
+  state.notes = this.value;
+  $("notes-print").textContent = this.value;
+  saveState();
+});
+// Notes: download the notes as a text file.
+$("notes-txt-btn").addEventListener("click", function () {
+  var text = $("notes").value;
+  if (text === "") {
+    setStatus("No notes to export.");
+    return;
+  }
+  var blob = new Blob([text], { type: "text/plain" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "notes.txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  setStatus("Notes downloaded.");
 });
 // Reset: clear the saved state and return to the embedded workspace,
 // recentering its range on tonight's local midnight.

@@ -78,7 +78,10 @@ coordinates/time zone), the start time and duration, and the target list,
 pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
-their headers, with the chart re-rendering live. The finding chart's
+their headers, with the chart re-rendering live. The Notes panel is
+free text saved with the workspace state (the browser's storage, the
+shared link, and the exported JSON), printed in PDFs, and downloadable
+as notes.txt from its Text button. The finding chart's
 Target dropdown adds an All targets option, which shows one finding
 chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
 Simbad record (fetched once per name, then stored with the target)

@@ -5120,5 +5120,166 @@ class SimbadLinkTests(unittest.TestCase):
         self.assertNotIn(".finding-link", self.page)
 
 
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class NotesPanelTests(unittest.TestCase):
+    """The Notes panel: free text saved with the workspace, printed, and downloaded.
+
+    The field starts blank for a fresh workspace. Typing stores the text
+    in the state (the browser's storage and the shared link), a hidden
+    copy in a <pre> takes the textarea's place in print (browsers clip
+    textarea content to the visible box), and the Text button downloads
+    the notes as notes.txt. The exported JSON workspace carries the
+    notes too.
+    """
+
+    OBS = (" observatory: { name: 'Mount Graham (LBT)', lat: 32.70131,"
+           " lon: -109.88906, elevation_m: 3221.0,"
+           " timezone: 'America/Phoenix',"
+           " preset: 'Mount Graham (LBT)' },"
+           " objects: [], options: {}, time_range: { start: "
+           "'2026-11-20T12:00', days: 1.0 },")
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        obs = json.loads(
+            re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                      script, re.S).group(1))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in obs:
+            tz_table.setdefault(o["timezone"], -7)
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps({}))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+        cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def test_page_has_notes_controls_and_print_rules(self):
+        """The built page carries the panel, field, print copy, and print CSS."""
+        for marker in ('id="notes-panel"', 'id="notes"',
+                       'id="notes-txt-btn"', 'id="notes-print"'):
+            self.assertIn(marker, self.page)
+        self.assertIn("#notes-print { display: none;", self.page)
+        m = re.search(r"@media print \{(.*?)\n}", self.page, re.S)
+        self.assertIsNotNone(m, "no @media print block")
+        block = m.group(1)
+        self.assertIn("#notes { display: none", block)
+        self.assertIn("#notes-print { display: block", block)
+
+    def test_normalize_state_defaults_notes(self):
+        """Absent notes become the blank string; strings keep; non-strings reset."""
+        self.interp.evaljs("state = normalizeState({ %s }); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.notes"), "")
+        self.interp.evaljs(
+            "state = normalizeState({ %s notes: 'line one\\nline two' }); 0"
+            % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.notes"),
+                         "line one\nline two")
+        self.interp.evaljs("state.notes = 42; normalizeState(state); 0")
+        self.assertEqual(self.interp.evaljs("state.notes"), "")
+
+    def test_load_state_shows_notes_in_field(self):
+        """A loaded state with notes fills the field and the print copy."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s notes: 'stored notes' });"
+            " syncAllControls(); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("$('notes').value"),
+                         "stored notes")
+        self.assertEqual(self.interp.evaljs("$('notes-print').textContent"),
+                         "stored notes")
+
+    def test_typing_updates_state_and_storage(self):
+        """Typing the field stores the text in the state, the print copy, and storage."""
+        self.interp.evaljs(
+            "$('notes').value = 'M31 best after 21:00 local.';"
+            " $('notes').dispatchEvent({ type: 'input' }); 0")
+        self.assertEqual(self.interp.evaljs("state.notes"),
+                         "M31 best after 21:00 local.")
+        self.assertEqual(self.interp.evaljs("$('notes-print').textContent"),
+                         "M31 best after 21:00 local.")
+        stored = json.loads(self.interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertEqual(stored["notes"], "M31 best after 21:00 local.")
+
+    def test_text_button_downloads_notes(self):
+        """The Text button downloads the notes as notes.txt; empty notes report it."""
+        self.interp.evaljs(
+            "$('notes').value = 'M31 best after 21:00 local.';"
+            " $('notes').dispatchEvent({ type: 'input' }); 0")
+        self.interp.evaljs(r"""
+          __blobs.length = 0;
+          var __lastAnchor = null;
+          var __bAppend = document.body.appendChild.bind(document.body);
+          document.body.appendChild = function (el) {
+            if (el.tagName === "A") __lastAnchor = el;
+            return __bAppend(el);
+          };
+          $("notes-txt-btn").click();
+          window.__notesText = __blobs.length ? __blobs[0].text : null;
+          window.__notesBlobType = __blobs.length ? __blobs[0].type : null;
+          window.__notesName =
+              __lastAnchor ? String(__lastAnchor.download) : null;
+          document.body.appendChild = __bAppend; 0""")
+        self.assertEqual(self.interp.evaljs("window.__notesText"),
+                         "M31 best after 21:00 local.")
+        self.assertEqual(self.interp.evaljs("window.__notesBlobType"),
+                         "text/plain")
+        self.assertEqual(self.interp.evaljs("window.__notesName"),
+                         "notes.txt")
+        self.interp.evaljs(
+            "$('notes').value = '';"
+            " $('notes').dispatchEvent({ type: 'input' });"
+            " __blobs.length = 0;"
+            " window.__emptyAnchor = null;"
+            " var __bAppend2 = document.body.appendChild.bind(document.body);"
+            " document.body.appendChild = function (el) {"
+            '   if (el.tagName === "A") __emptyAnchor = el;'
+            "   return __bAppend2(el);"
+            " };"
+            " $('notes-txt-btn').click();"
+            " window.__emptyStatus = String($('status').textContent);"
+            " window.__emptyBlobs = __blobs.length;"
+            " document.body.appendChild = __bAppend2; 0")
+        self.assertIsNone(self.interp.evaljs("window.__emptyAnchor"))
+        self.assertEqual(self.interp.evaljs("window.__emptyBlobs"), 0)
+        self.assertEqual(self.interp.evaljs("window.__emptyStatus"),
+                         "No notes to export.")
+
+    def test_export_workspace_carries_notes(self):
+        """The exported JSON workspace file carries the notes."""
+        self.interp.evaljs(
+            "$('notes').value = 'M31 best after 21:00 local.';"
+            " $('notes').dispatchEvent({ type: 'input' }); 0")
+        self.interp.evaljs(r"""
+          __blobs.length = 0;
+          var __lastAnchor = null;
+          var __bAppend = document.body.appendChild.bind(document.body);
+          document.body.appendChild = function (el) {
+            if (el.tagName === "A") __lastAnchor = el;
+            return __bAppend(el);
+          };
+          exportWorkspace();
+          window.__wsJson = __blobs.length
+              ? JSON.parse(__blobs[0].text) : null;
+          window.__wsName =
+              __lastAnchor ? String(__lastAnchor.download) : null;
+          document.body.appendChild = __bAppend; 0""")
+        ws = json.loads(self.interp.evaljs(
+            "JSON.stringify(window.__wsJson)"))
+        self.assertEqual(ws["notes"], "M31 best after 21:00 local.")
+        self.assertEqual(self.interp.evaljs("window.__wsName"),
+                         "airmass-workspace.json")
+
+
 if __name__ == "__main__":
     unittest.main()

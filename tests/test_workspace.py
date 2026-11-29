@@ -34,6 +34,22 @@ class WorkspaceTest(unittest.TestCase):
             self.assertIn("observatory", data)
             self.assertIn("time_range", data)
 
+    def test_new_workspace_notes_blank(self):
+        """A fresh workspace carries a blank notes field."""
+        self.assertEqual(new_workspace()["notes"], "")
+
+    def test_load_keeps_saved_notes(self):
+        """Saved notes survive the load merge; unknown keys are still dropped."""
+        ws = new_workspace()
+        ws["notes"] = "M31 best after 21:00 local."
+        ws["bogus"] = "drop me"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "workspace.json"
+            save(path, ws)
+            data = load(path)
+        self.assertEqual(data["notes"], "M31 best after 21:00 local.")
+        self.assertNotIn("bogus", data)
+
     def test_load_migrates_renamed_preset(self):
         """Old preset display names are rewritten to the current names on load."""
         ws = new_workspace()
