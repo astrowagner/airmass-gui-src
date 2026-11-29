@@ -551,27 +551,35 @@ class TestSedLive(unittest.TestCase):
                         "no 'Querying' status while the lookup is in flight")
         self.assertEqual(info["status"], "")
         self.assertEqual(info["rows"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty",
-            "U|0.365|0.03|-",
-            "B|0.445|0.03|-",
-            "V|0.55|0.03|-",
-            "R|0.658|0.07|-",
-            "I|0.794|0.1|-",
-            "J|1.235|-0.177|0.206",
-            "H|1.662|-0.029|0.146",
-            "K|2.159|0.129|0.186",
+            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
+            "U|0.365|0.03|-|2002yCat.2237....0D",
+            "B|0.445|0.03|-|2002yCat.2237....0D",
+            "V|0.55|0.03|-|2002yCat.2237....0D",
+            "R|0.658|0.07|-|2002yCat.2237....0D",
+            "I|0.794|0.1|-|2002yCat.2237....0D",
+            "J|1.235|-0.177|0.206|2003yCat.2246....0C",
+            "H|1.662|-0.029|0.146|2003yCat.2246....0C",
+            "K|2.159|0.129|0.186|2003yCat.2246....0C",
         ])
         self.assertEqual(info["simbad"], 1,
                          "expected exactly one Simbad fetch")
         self.assertEqual(info["stored"], {
-            "U": {"value": 0.03, "err": None},
-            "B": {"value": 0.03, "err": None},
-            "V": {"value": 0.03, "err": None},
-            "R": {"value": 0.07, "err": None},
-            "I": {"value": 0.1, "err": None},
-            "J": {"value": -0.177, "err": 0.206},
-            "H": {"value": -0.029, "err": 0.146},
-            "K": {"value": 0.129, "err": 0.186},
+            "U": {"value": 0.03, "err": None,
+                  "ref": "2002yCat.2237....0D"},
+            "B": {"value": 0.03, "err": None,
+                  "ref": "2002yCat.2237....0D"},
+            "V": {"value": 0.03, "err": None,
+                  "ref": "2002yCat.2237....0D"},
+            "R": {"value": 0.07, "err": None,
+                  "ref": "2002yCat.2237....0D"},
+            "I": {"value": 0.1, "err": None,
+                  "ref": "2002yCat.2237....0D"},
+            "J": {"value": -0.177, "err": 0.206,
+                  "ref": "2003yCat.2246....0C"},
+            "H": {"value": -0.029, "err": 0.146,
+                  "ref": "2003yCat.2246....0C"},
+            "K": {"value": 0.129, "err": 0.186,
+                  "ref": "2003yCat.2246....0C"},
         })
         self.assertEqual(info["plotted"], 8)
         for token in (
@@ -592,9 +600,9 @@ class TestSedLive(unittest.TestCase):
         # a band without a known effective wavelength sorts last and
         # is kept in the table and the CSV but not plotted.
         self.assertEqual(info["rows2"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty",
-            "V|0.55|0.03|0.02",
-            "XX|-|1.5|-",
+            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
+            "V|0.55|0.03|0.02|-",
+            "XX|-|1.5|-|-",
         ])
         self.assertEqual(info["simbad2"], 1)
         self.assertEqual(info["plotted2"], 1)
@@ -660,14 +668,34 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["hoverShown"], "block")
         self.assertEqual(
             info["hoverText"],
-            "U\n\u03bb = 0.365 \u00b5m\nmag = 0.03")
+            "U\n\u03bb = 0.365 \u00b5m\nmag = 0.03\n"
+            "ref = 2002yCat.2237....0D")
         self.assertEqual(info["hoverTopDelta"], 12)
         self.assertEqual(info["hoverMissShown"], "none")
         self.assertEqual(info["hoverAfterLeave"], "none")
         self.assertEqual(info["togetherHoverPts"], 25)
         self.assertEqual(
             info["togetherHoverText"],
-            "Vega  U\n\u03bb = 0.365 \u00b5m\nmag = 0.03")
+            "Vega  U\n\u03bb = 0.365 \u00b5m\nmag = 0.03\n"
+            "ref = 2002yCat.2237....0D")
+
+    def test_sed_reference_column(self):
+        """The table lists each band's reference; the tooltip shows it.
+
+        A Simbad flux line's bibliography code (after the error
+        brackets and the quality letter) is stored with the flux,
+        listed in the table's Reference column (a dash where the
+        record lacks one, as for hand-set photometry), and added to
+        the point hover tooltip.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["rows"][0],
+            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference")
+        self.assertEqual(info["rows"][6],
+            "J|1.235|-0.177|0.206|2003yCat.2246....0C")
+        self.assertEqual(info["rows2"][1], "V|0.55|0.03|0.02|-")
+        self.assertEqual(info["stored"]["U"]["ref"],
+                         "2002yCat.2237....0D")
 
     def test_sed_canvas_themed(self):
         """A theme switch refills the SED canvas with the theme colors.
