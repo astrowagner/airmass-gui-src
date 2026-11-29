@@ -500,6 +500,7 @@ class SitePageTests(unittest.TestCase):
         self.assertIn('id="sed-csv-btn"', self.page)
         self.assertIn('<canvas id="sed-chart"></canvas>', self.page)
         self.assertIn('id="sed-table-wrap"', self.page)
+        self.assertIn('id="sed-units-note"', self.page)
         self.assertIn('"sed-panel"', self.page)
         self.assertIn("sed: false", self.page)
         self.assertIn('sedTarget: "0"', self.page)
@@ -5337,6 +5338,141 @@ class NotesPanelTests(unittest.TestCase):
         self.assertEqual(ws["notes"], "M31 best after 21:00 local.")
         self.assertEqual(self.interp.evaljs("window.__wsName"),
                          "airmass-workspace.json")
+
+
+
+class SedUnitsNoteTests(unittest.TestCase):
+    """The SED panel's units note: the flux-unit bands that do not
+    plot, named at the panel's bottom, each with its target.
+
+    In the flux units, the bands with no sourced Vega zero point
+    (the page plots U, B, V, R, I, J, H, K) do not plot; the line
+    below the panel's table area (id sed-units-note) names them, and
+    in the All targets (together) and (separate) choices the
+    target's name follows each band in parentheses. The top status
+    line (id sed-status) keeps the lookup messages and the
+    model-spectrum fit status only.
+    """
+
+    OBS = (" observatory: { name: 'Mount Graham (LBT)', lat: 32.70131,"
+           " lon: -109.88906, elevation_m: 3221.0,"
+           " timezone: 'America/Phoenix',"
+           " preset: 'Mount Graham (LBT)' },"
+           " time_range: { start: '2026-11-20T12:00', days: 1.0 },")
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+            script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+            all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+            obs = json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1))
+            tz_table = {"UTC": 0, "America/Phoenix": -7}
+            for o in obs:
+                tz_table.setdefault(o["timezone"], -7)
+            stubs = (STUBS
+                     .replace("__ALL_IDS__", json.dumps(all_ids))
+                     .replace("__TZ_TABLE__", json.dumps(tz_table))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+            cls.interp = dukpy.JSInterpreter()
+            cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+            cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def setUp(self):
+        # The page's static sed-chart canvas comes out of the id
+        # list as a stubbed div, which lacks getContext; the live
+        # draw path (updateSedPanel to drawSedCanvas) needs the
+        # shared mock context it uses for every canvas.
+        self.interp.evaljs(
+            "$('sed-chart').getContext = function () "
+            "{ return __ctx; }; 0")
+
+    def _state(self, objects, options):
+        """Load a normalized state with the given targets and options."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s objects: %s, options: %s }); 0"
+            % (self.OBS, json.dumps(objects), json.dumps(options)))
+
+    def test_units_note_line_sits_below_table(self):
+        """The built page carries the units-note line below the table
+        area, at the SED panel's bottom."""
+        self.assertIn('id="sed-units-note"', self.page)
+        self.assertGreater(
+            self.page.index('id="sed-units-note"'),
+            self.page.index('id="sed-table-wrap"'))
+
+    def test_units_note_labels_omitted_bands_with_targets(self):
+        """sedUnitsNote appends each omitted band's target label from
+        the parallel labels array; without labels the bands are bare."""
+        self._state([], {"sedUnits": "flux"})
+        note = self.interp.evaljs(
+            "JSON.stringify(sedUnitsNote([{band:'G'},{band:'V'},"
+            " {band:'BP'}], ['Vega','Vega','Sirius']))")
+        self.assertEqual(json.loads(note),
+                         "No Vega zero point for G (Vega), BP (Sirius).")
+        note = self.interp.evaljs(
+            "JSON.stringify(sedUnitsNote([{band:'G'},{band:'V'}]))")
+        self.assertEqual(json.loads(note), "No Vega zero point for G.")
+
+    def test_single_target_note_goes_to_bottom_line(self):
+        """A single target's omitted bands land in the bottom line,
+        labeled with the target; the status line carries no note."""
+        self._state(
+            [{"name": "Vega", "ra": "279.2347", "dec": "38.7837",
+              "fluxes": {"G": {"value": 1.9, "err": None},
+                         "V": {"value": 0.03, "err": None}}}],
+            {"sed": True, "sedUnits": "flux"})
+        self.interp.evaljs("updateSedPanel(); 0")
+        self.assertEqual(
+            self.interp.evaljs("$('sed-units-note').textContent"),
+            "No Vega zero point for G (Vega).")
+        self.assertNotIn("No Vega zero point",
+                         self.interp.evaljs("$('sed-status').textContent"))
+
+    def _two_targets(self, options):
+        """Load a two-target state with stored G and V photometry."""
+        self._state(
+            [{"name": "Vega", "ra": "279.2347", "dec": "38.7837",
+              "fluxes": {"G": {"value": 1.9, "err": None},
+                         "V": {"value": 0.03, "err": None}}},
+             {"name": "Sirius", "ra": "101.2872", "dec": "-16.7161",
+              "fluxes": {"G": {"value": 9.83, "err": None},
+                         "V": {"value": -1.46, "err": None}}}],
+            options)
+
+    def test_together_note_labels_each_target(self):
+        """All targets (together): the bottom note lists every
+        target's omitted bands, each labeled with its target; the
+        status line carries no note."""
+        self._two_targets({"sed": True, "sedUnits": "flux",
+                           "sedTarget": "together"})
+        self.interp.evaljs("updateSedPanel(); 0")
+        self.interp.evaljs("Promise.resolve(); 0")
+        self.assertEqual(
+            self.interp.evaljs("$('sed-units-note').textContent"),
+            "No Vega zero point for G (Vega), G (Sirius).")
+        self.assertNotIn("No Vega zero point",
+                         self.interp.evaljs("$('sed-status').textContent"))
+
+    def test_separate_note_labels_each_target(self):
+        """All targets (separate): the bottom note lists every
+        target's omitted bands, each labeled with its target."""
+        self._two_targets({"sed": True, "sedUnits": "flux",
+                           "sedTarget": "separate"})
+        self.interp.evaljs("updateSedPanel(); 0")
+        self.interp.evaljs("Promise.resolve(); 0")
+        self.assertEqual(
+            self.interp.evaljs("$('sed-units-note').textContent"),
+            "No Vega zero point for G (Vega), G (Sirius).")
+        self.assertNotIn("No Vega zero point",
+                         self.interp.evaljs("$('sed-status').textContent"))
 
 
 if __name__ == "__main__":

@@ -369,7 +369,7 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 zpV: null, zpJ: null, zpK: null,
                 yvalFlux: null, yvalFluxLam: null, rangeFluxNull: null,
                 fluxPlotted: null, fluxRange: null, fluxStatus: "",
-                fluxLabels: [], vegaFluxPlotted: null,
+                fluxUnitsNote: "", fluxLabels: [], vegaFluxPlotted: null,
                 vegaFluxStatus: "", vegaFluxNote: [],
                 unitsAfterToggle: null, unitsAfterRevert: null,
                 edgeHasHandler: null, edgeKind: null, edgeH0: null,
@@ -908,6 +908,7 @@ async function __main() {
     __probe.fluxRange = sedPlotRange(
         sedBands(state.objects[0].fluxes), "flux");
     __probe.fluxStatus = $("sed-status").textContent;
+    __probe.fluxUnitsNote = $("sed-units-note").textContent;
     __ftLog.length = 0;
     drawSedCanvas(__fb, state.objects[__fi].color);
     __probe.fluxLabels = __ftLog.slice();
@@ -1701,8 +1702,8 @@ class TestSedLive(unittest.TestCase):
         model-spectrum fit without the flux-units note. A record
         whose bands all lack a Vega zero point
         (FluxT, F606W/F814W) plots nothing, the canvas shows an
-        explanatory note, and the status line names the
-        Vega-calibrated bands and carries the
+        explanatory note, the line at the panel's bottom names the
+        Vega-calibrated bands, and the status line carries the
         no-usable-photometry model note.
         """
         mags, n, chi2, meta, flux = _vega_model_mags()
@@ -1719,9 +1720,10 @@ class TestSedLive(unittest.TestCase):
                             in n for n in info["vegaFluxNote"]))
         self.assertEqual(info["fluxPlotted"], 0)
         self.assertEqual(info["fluxStatus"],
-            "No Vega-calibrated bands (U, B, V, R, I, J, H, K) to "
-            "plot; the bands stay in the table and the CSV export. "
             "No photometry with stated errors in U\u2013K; no fit.")
+        self.assertEqual(info["fluxUnitsNote"],
+            "No Vega-calibrated bands (U, B, V, R, I, J, H, K) to "
+            "plot; the bands stay in the table and the CSV export.")
         self.assertEqual(info["fluxLabels"],
             ["No Vega-calibrated bands (U, B, V, R, I, J, H, K) "
              "to plot"])
