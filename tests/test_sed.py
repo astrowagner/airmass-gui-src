@@ -43,6 +43,12 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 togetherSimbad: 0, togetherChartShown: false,
                 siriusStored: null,
                 sepChartHidden: false, sepSections: [], sepArcs: 0,
+                rangeUmin: null, rangeUmax: null, rangeGmin: null,
+                rangeGmax: null, linesChkDefault: null,
+                sedLinesDefault: null, lineDashOn: [], lineToOn: 0,
+                lineToOff: 0, dashOnOff: null,
+                sedLinesAfterToggle: null, sedLinesAfterRevert: null,
+                togetherLineOn: 0, togetherLineOff: 0,
                 allCsv: "", allCsvName: null };
 
 function __simbadCount() {
@@ -80,6 +86,19 @@ async function __main() {
     __fr0(a, b, c, d);
   };
 
+  var __dashLog = [];
+  var __sl0 = __ctx.setLineDash;
+  __ctx.setLineDash = function (d) {
+    __dashLog.push(d ? d.length : 0);
+    return __sl0.apply(__ctx, arguments);
+  };
+  var __ltLog = [];
+  var __lt0 = __ctx.lineTo;
+  __ctx.lineTo = function (x, y) {
+    __ltLog.push([x, y]);
+    return __lt0(x, y);
+  };
+
   __fetchLog.length = 0;
   sedRecordCache = {};
   state.objects.length = 0;
@@ -104,6 +123,41 @@ async function __main() {
   __probe.stored = state.objects[0].fluxes;
   __probe.plotted = drawSedCanvas(
       sedBands(state.objects[0].fluxes), state.objects[0].color);
+
+  // ---- axis padding + dashed connector lines ----
+  __probe.linesChkDefault = !!$("sed-lines-chk").checked;
+  __probe.sedLinesDefault = state.options.sedLines;
+  var __vb = sedBands(state.objects[0].fluxes)
+      .filter(function (b) { return b.um != null; });
+  var __vr = sedPlotRange(__vb);
+  __probe.rangeUmin = __vr.umin;
+  __probe.rangeUmax = __vr.umax;
+  __probe.rangeGmin = __vr.gmin;
+  __probe.rangeGmax = __vr.gmax;
+
+  __dashLog.length = 0;
+  __ltLog.length = 0;
+  drawSedCanvas(__vb, state.objects[0].color);
+  __probe.lineDashOn = __dashLog.slice();
+  __probe.lineToOn = __ltLog.length;
+
+  __dashLog.length = 0;
+  __ltLog.length = 0;
+  state.options.sedLines = false;
+  drawSedCanvas(__vb, state.objects[0].color);
+  __probe.lineToOff = __ltLog.length;
+  __probe.dashOnOff = __dashLog.length;
+  state.options.sedLines = true;
+
+  $("sed-lines-chk").checked = false;
+  $("sed-lines-chk").__handlers.change
+      .call($("sed-lines-chk"), { type: "change" });
+  __probe.sedLinesAfterToggle = state.options.sedLines;
+  $("sed-lines-chk").checked = true;
+  $("sed-lines-chk").__handlers.change
+      .call($("sed-lines-chk"), { type: "change" });
+  __probe.sedLinesAfterRevert = state.options.sedLines;
+
   __probe.csv = sedCsv(state.objects[0], 0);
   __blobs.length = 0;
   $("sed-csv-btn").click();
@@ -245,6 +299,23 @@ async function __main() {
   __probe.togetherSimbad = __simbadCount();
   __probe.togetherChartShown = $("sed-chart").style.display !== "none";
   __probe.siriusStored = state.objects[3].fluxes;
+
+  // together connector lines: each series connects its own points
+  // (7 + 0 + 7 + 7 for Vega, Other, Vega, Sirius).
+  state.options.sedLines = false;
+  __arcLog.length = 0;
+  __ltLog.length = 0;
+  updateSedPanel();
+  for (var t4 = 0; t4 < 100 && __arcLog.length < 25; t4++)
+    await Promise.resolve();
+  __probe.togetherLineOff = __ltLog.length;
+  state.options.sedLines = true;
+  __arcLog.length = 0;
+  __ltLog.length = 0;
+  updateSedPanel();
+  for (var t5 = 0; t5 < 100 && __arcLog.length < 25; t5++)
+    await Promise.resolve();
+  __probe.togetherLineOn = __ltLog.length;
 
   // separate: one canvas and table per target; the main chart is
   // hidden. With no manual height, each per-target canvas is the
@@ -486,3 +557,51 @@ class TestSedLive(unittest.TestCase):
             self.assertIn(token, info["allCsv"])
         self.assertEqual(info["allCsv"].count("# Target: Vega"), 2)
         self.assertIn("\n\n# Target: Other", info["allCsv"])
+
+    def test_sed_axis_padding(self):
+        """The SED axes give the data 20% headroom on each side.
+
+        The wavelength (log) range runs from 0.8x to 1.2x of the
+        plotted bands' wavelengths, and the magnitude range is
+        widened by a fifth of its span on each side (the span is
+        first widened to 0.5 mag when it is narrower, so a single
+        point still has room).
+        """
+        info = self._driver_result()
+        self.assertAlmostEqual(info["rangeUmin"], 0.365 * 0.8, places=9)
+        self.assertAlmostEqual(info["rangeUmax"], 2.159 * 1.2, places=9)
+        self.assertAlmostEqual(info["rangeGmin"], -0.177 - 0.2 * 0.5,
+                               places=9)
+        self.assertAlmostEqual(info["rangeGmax"], 0.129 + 0.2 * 0.5,
+                               places=9)
+
+    def test_sed_connector_lines(self):
+        """Dashed lines connect the plotted points; the panel
+        checkbox toggles them.
+
+        With Vega's 8 plotted bands the connector adds one line
+        segment per additional point (7 lineTo calls) and a
+        setLineDash on/off pair; with the option off, no dash
+        pattern is set and no connector segments are drawn. The
+        checkbox defaults to on, and its change handler updates the
+        stored option.
+        """
+        info = self._driver_result()
+        self.assertTrue(info["linesChkDefault"])
+        self.assertTrue(info["sedLinesDefault"])
+        self.assertEqual(info["lineDashOn"], [2, 0])
+        self.assertEqual(info["lineToOn"] - info["lineToOff"], 7)
+        self.assertEqual(info["dashOnOff"], 0)
+        self.assertFalse(info["sedLinesAfterToggle"])
+        self.assertTrue(info["sedLinesAfterRevert"])
+
+    def test_sed_connector_lines_multi(self):
+        """In the together choice each series draws its own connector.
+
+        The four targets plot 8, 1, 8 and 8 bands, so the connectors
+        add 7 + 0 + 7 + 7 = 21 line segments compared with the
+        lines-off draw of the same chart.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["togetherLineOn"] - info["togetherLineOff"],
+                         21)
