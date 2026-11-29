@@ -40,7 +40,8 @@ html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-32deg)
                  border-radius: 4px; }
 #sidebar-strip:hover { background: var(--accent); opacity: 0.3; }
 @media (max-width: 900px) { #sidebar-strip { display: none; } }
-.panel { background: var(--bg-alt); border: 1px solid var(--border);
+.panel { position: relative; background: var(--bg-alt);
+         border: 1px solid var(--border);
          border-radius: 10px; padding: 0.75rem 0.9rem; margin-bottom: 0.9rem;
          overflow: auto; }
 .panel h2 { font-size: 0.75rem; color: var(--accent); margin: 0 0 0.4rem;
@@ -117,6 +118,12 @@ input[type="checkbox"] { flex: none; }
                   margin-top: 0.3rem; }
 #sed-chart { width: 100%; height: 200px; display: block; }
 #sed-edge { height: 6px; cursor: ns-resize; }
+.sed-tooltip { position: absolute; display: none; pointer-events: none;
+               z-index: 10; background: var(--bg-alt);
+               border: 1px solid var(--border); border-radius: 6px;
+               padding: 0.3rem 0.5rem; font: 0.72rem/1.5
+               ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+               white-space: pre; color: var(--fg); }
 .sed-table { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.8rem; }
 .sed-table th, .sed-table td { border: 1px solid var(--border);
                                padding: 0.15rem 0.5rem; text-align: right; }
@@ -431,7 +438,13 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time, top UTC. Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
-<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the AB-calibrated bands F606W and F814W plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.</li>
+<li><b>SED</b>: with the SED checkbox in the Display panel, a target SED window plots the selected target&rsquo;s photometry from its CDS Simbad record as magnitude points in the target&rsquo;s color at each band&rsquo;s effective wavelength (logarithmic wavelength axis, brighter magnitudes up, vertical error bars for stated uncertainties, dashed connector lines between the plotted points when the panel&rsquo;s Lines checkbox is on); the Units dropdown chooses magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), or &lambda;F&lambda; (W m&minus;&sup2;), and in the flux units only the AB-calibrated bands F606W and F814W plot (on a logarithmic axis), the others staying in the table and the CSV; the Target dropdown picks a target, or All targets (together) &mdash; every target on the one chart, each in its own color with a legend and a table section per target &mdash; or All targets (separate) &mdash; each target with its own chart and table, stacked; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty (a dash where the record lacks a value), and the SED CSV button downloads the same data as a CSV file (one block per target with photometry in the All targets choices). The record is fetched once per target name (needs internet) and stored with the target afterwards. The plot resizes like the airmass chart: dragging the window&rsquo;s bottom edge or corner, or the thin strip directly under the plot (which resizes only the plot, not the window), sets a manual height, and without one its height is half its width (both clamped); it follows the page theme; the axis ranges give the plotted data 20% headroom on each side.
+Hovering within 8 px of a plotted point shows a tooltip anchored 12
+px below it with the band (the target&rsquo;s name first in the All
+targets (together) view), the effective wavelength in &micro;m, and
+the magnitude with its uncertainty when stated (plus the plotted
+value in the flux units); it hides when the pointer moves off the
+point or off the plot.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -444,7 +457,7 @@ footer li { margin-bottom: 0.2rem; }
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
 <li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local, the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T17:52:16; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-28T18:01:57; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages; Export JSON keeps the desktop-app file shape).</li>
@@ -456,7 +469,17 @@ footer li { margin-bottom: 0.2rem; }
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in red/night), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
-<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its AB zero point, the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1 giving 3631 Jy (the HST ACS Instrument Handbook v3.3 glossary and the Wikipedia AB magnitude entry, both read 2026-11-28), scaled by 10^(&minus;0.4 &times; magnitude) at the band&rsquo;s ACS WFC pivot wavelength, 5921.9 &Aring; for F606W and 8045.5 &Aring; for F814W (the handbook&rsquo;s Table 9.1, read the same day); only F606W and F814W have a published AB zero point the page could verify from a source, so in the flux units the other bands stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.</li>
+<li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, and uncertainty, with a dash where the record lacks a value. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden; in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, and magnitude_err with a header comment carrying the target, its ICRS coordinates, the Simbad source, and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its AB zero point, the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1 giving 3631 Jy (the HST ACS Instrument Handbook v3.3 glossary and the Wikipedia AB magnitude entry, both read 2026-11-28), scaled by 10^(&minus;0.4 &times; magnitude) at the band&rsquo;s ACS WFC pivot wavelength, 5921.9 &Aring; for F606W and 8045.5 &Aring; for F814W (the handbook&rsquo;s Table 9.1, read the same day); only F606W and F814W have a published AB zero point the page could verify from a source, so in the flux units the other bands stay in the table and the CSV, the status line names the omitted bands, and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
+Hovering within 8 px of a plotted point raises a tooltip anchored
+12 px below the point (flipped to the point&rsquo;s left side when it
+would overflow the panel&rsquo;s right edge) with the band (the
+target&rsquo;s name plus two spaces in the together view), the
+effective wavelength in &micro;m to three decimals, the magnitude
+with its uncertainty when the record states one, and, in the flux
+units, the plotted value under the units&rsquo; axis label in
+three-decimal exponential notation; it hides when the pointer leaves
+the point or the canvas, when the panel updates or the canvases
+redraw, and while a panel or plot drag is in progress.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -4724,6 +4747,12 @@ function sedAxes(ctx, w, h, m, r, yLabel, logY) {
  * axis, and a band set without one shows the note naming the two
  * bands.
  *
+ * The plotted points' canvas coordinates are recorded on the canvas
+ * as __sedPts (an empty array when nothing plots), where the point
+ * hover tooltip (sedPointAt) reads them.
+ *
+ * Outputs: the plot on the canvas, and the canvas's __sedPts.
+ *
  * @param {Array} bands - Rows from sedBands.
  * @param {string} color - CSS color of the selected target.
  * @param {CanvasElement} [canvas] - The canvas to draw on; defaults
@@ -4746,6 +4775,7 @@ function drawSedCanvas(bands, color, canvas) {
   var m = { l: 46, r: 14, t: 12, b: 34 };
   var pw = w - m.l - m.r, ph = h - m.t - m.b;
   ctx.font = "11px sans-serif";
+  canvas.__sedPts = [];
   if (plot.length === 0) {
     if (bands.length) {
       ctx.fillStyle = THEME.fg_dim;
@@ -4773,6 +4803,7 @@ function drawSedCanvas(bands, color, canvas) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  var pts = [];
   plot.forEach(function (b) {
     var px = a.X(b.um), py = a.Y(sedYVal(b, units));
     if (b.err != null) {
@@ -4796,7 +4827,10 @@ function drawSedCanvas(bands, color, canvas) {
     ctx.fillStyle = THEME.fg;
     ctx.textAlign = "left";
     ctx.fillText(b.band, px + 6, py + 3);
+    pts.push({ x: px, y: py, band: b.band, um: b.um, mag: b.mag,
+               err: b.err, yval: sedYVal(b, units) });
   });
+  canvas.__sedPts = pts;
   return plot.length;
 }
 
@@ -4813,6 +4847,13 @@ function drawSedCanvas(bands, color, canvas) {
  * right of the plot. In the flux units (state.options.sedUnits
  * "flux" or "fluxlam") only the AB-calibrated bands (F606W, F814W)
  * plot, on the logarithmic axis.
+ *
+ * The plotted points' canvas coordinates are recorded on the canvas
+ * as __sedPts (each record carrying its series' label, which the
+ * tooltip shows before the band), where the point hover tooltip
+ * (sedPointAt) reads them.
+ *
+ * Outputs: the plot on the canvas, and the canvas's __sedPts.
  *
  * @param {Array} series - One {bands, color, label} per target;
  *     bands are rows from sedBands.
@@ -4833,9 +4874,10 @@ function drawSedMulti(series) {
     sr.bands.forEach(function (b) {
       if (b.um != null &&
           (!fluxMode || sedFluxZeroUm(b.band) != null))
-        plot.push({ b: b, color: sr.color });
+        plot.push({ b: b, color: sr.color, label: sr.label });
     });
   });
+  canvas.__sedPts = [];
   if (plot.length === 0) {
     ctx.fillStyle = THEME.fg_dim;
     ctx.textAlign = "center";
@@ -4866,6 +4908,7 @@ function drawSedMulti(series) {
     });
     ctx.setLineDash([]);
   }
+  var pts = [];
   plot.forEach(function (p) {
     var b = p.b, px = a.X(b.um), py = a.Y(sedYVal(b, units));
     if (b.err != null) {
@@ -4886,6 +4929,8 @@ function drawSedMulti(series) {
     ctx.beginPath();
     ctx.arc(px, py, 3.5, 0, 2 * Math.PI);
     ctx.fill();
+    pts.push({ x: px, y: py, band: b.band, um: b.um, mag: b.mag,
+               err: b.err, yval: sedYVal(b, units), label: p.label });
   });
   if (series.length > 1) {
     var lh = 14, sw = 10;
@@ -4908,6 +4953,7 @@ function drawSedMulti(series) {
       ctx.fillText(sr.label, bx + sw + 11, ly + 2 + 8);
     });
   }
+  canvas.__sedPts = pts;
   return plot.length;
 }
 
@@ -5135,9 +5181,11 @@ function sedTargetSection(label) {
  * legend) or updateSedSeparate (a canvas and table per target, the
  * main canvas hidden). In the flux units (state.options.sedUnits)
  * the status line instead shows sedUnitsNote's note naming the
- * bands without an AB zero point.
+ * bands without an AB zero point. Any hover tooltip over the plot is
+ * hidden first.
  */
 function updateSedPanel() {
+  if (sedTooltip) sedTooltip.style.display = "none";
   if (!state.options.sed) return;
   var nobj = state.objects.length;
   if (!nobj) {
@@ -5280,7 +5328,9 @@ function updateSedTogether() {
  * on the target (saveState); a nameless target, a record with no
  * photometry, or a failed lookup leaves a note in its section
  * instead. In the flux units (state.options.sedUnits) a section's
- * note names the bands without an AB zero point (sedUnitsNote).
+ * note names the bands without an AB zero point (sedUnitsNote). Each
+ * per-target canvas also receives the point tooltip's hover and
+ * leave handlers (sedCanvasHover, sedCanvasLeave).
  *
  * Outputs: sedSeparateSections, the per-target sections the live
  *     resize redraws (redrawSedCanvas).
@@ -5298,6 +5348,8 @@ function updateSedSeparate() {
     var sec = sedTargetSection(label);
     var canvas = document.createElement("canvas");
     canvas.className = "sed-target-chart";
+    canvas.addEventListener("mousemove", sedCanvasHover);
+    canvas.addEventListener("mouseleave", sedCanvasLeave);
     sec.el.appendChild(canvas);
     var s = { el: sec.el, status: sec.status, canvas: canvas,
               color: color, bands: [] };
@@ -5352,10 +5404,15 @@ function updateSedSeparate() {
  * has stored fluxes. No Simbad lookup is ever issued (an empty plot
  * when nothing is stored). A no-op while the SED checkbox is off.
  *
- * Outputs: the #sed-chart canvas, and the per-target canvases in
- *     sedSeparateSections (separate choice).
+ * The point hover tooltip is hidden on entry, since the canvases'
+ * points move with the new layout.
+ *
+ * Outputs: the #sed-chart canvas, the per-target canvases in
+ *     sedSeparateSections (separate choice), and the hover tooltip
+ *     (hidden).
  */
 function redrawSedCanvas() {
+  if (sedTooltip) sedTooltip.style.display = "none";
   if (!state.options.sed) return;
   var nobj = state.objects.length;
   var sel = clampPanelTarget(state.options.sedTarget, nobj,
@@ -6496,6 +6553,148 @@ $("sed-edge").addEventListener("mousedown", function (e) {
                 y0: e.clientY, h0: sedResizeBase().clientHeight };
   e.preventDefault();
 });
+
+// -------------------------------------------------- SED point hover
+// The canvases record their plotted points' canvas coordinates on
+// each draw (drawSedCanvas, drawSedMulti); hovering within 8 px of
+// a point shows a tooltip in the SED panel anchored 12 px below the
+// point with the band (and the target's name in the together view),
+// the effective wavelength, and the magnitude or the plotted flux
+// value with its error; it hides when the pointer moves away from
+// the point or leaves the canvas, when the panel updates or the
+// canvases redraw, and a drag in progress (dragState) never raises
+// it.
+var sedTooltip = null;
+
+/**
+ * Return the SED point tooltip element, creating it on first use.
+ *
+ * The tooltip is an absolutely-positioned child of the SED panel
+ * (the panel's position: relative anchors it) and stays hidden
+ * until a point is hovered.
+ *
+ * Outputs: the tooltip element as a child of the SED panel, on
+ *     first use.
+ *
+ * @returns {HTMLDivElement} The tooltip element.
+ */
+function sedTooltipEl() {
+  if (!sedTooltip) {
+    sedTooltip = document.createElement("div");
+    sedTooltip.className = "sed-tooltip";
+    $("sed-panel").appendChild(sedTooltip);
+  }
+  return sedTooltip;
+}
+
+/**
+ * Find the plotted point nearest a canvas position, within 8 px.
+ *
+ * The canvases record their points' canvas coordinates on each draw
+ * (drawSedCanvas, drawSedMulti); this returns the first recorded
+ * point within 8 px of (x, y), in plot order, or null when none is
+ * that close.
+ *
+ * @param {HTMLCanvasElement} canvas - The canvas holding __sedPts.
+ * @param {number} x - Position x in canvas coordinates, CSS px.
+ * @param {number} y - Position y in canvas coordinates, CSS px.
+ * @returns {Object|null} The nearest point record, or null.
+ */
+function sedPointAt(canvas, x, y) {
+  var pts = canvas.__sedPts || [];
+  for (var i = 0; i < pts.length; i++) {
+    var dx = pts[i].x - x, dy = pts[i].y - y;
+    if (dx * dx + dy * dy <= 64) return pts[i];
+  }
+  return null;
+}
+
+/**
+ * Build the tooltip text for one plotted point.
+ *
+ * The lines are the band (the target's name plus two spaces in the
+ * together view), the effective wavelength in micrometers to three
+ * decimals, and the magnitude with its error when the record states
+ * one; in the flux units a final line gives the plotted value under
+ * the units' axis label, in three-decimal exponential notation.
+ *
+ * @param {Object} pt - A point record from a canvas's __sedPts:
+ *     band, um, mag, err, yval, and label in the together view.
+ * @param {string} units - The SED units choice: "mag", "flux", or
+ *     "fluxlam".
+ * @returns {string} The tooltip text, lines joined with newlines.
+ */
+function sedTooltipText(pt, units) {
+  var lines = [(pt.label ? pt.label + "  " : "") + pt.band,
+               "\u03bb = " + pt.um.toFixed(3) + " \u00b5m",
+               "mag = " + pt.mag
+                 + (pt.err != null ? " \u00b1 " + pt.err : "")];
+  if (units !== "mag")
+    lines.push(sedUnitsYLabel(units) + " = " + pt.yval.toExponential(3));
+  return lines.join("\n");
+}
+
+/**
+ * Show the tooltip anchored 12 px below a plotted point, or hide it.
+ *
+ * The anchor is the point's canvas position translated into panel
+ * coordinates (the canvas rect minus the panel rect, so a per-target
+ * canvas in the separate view places the tooltip over that canvas);
+ * the tooltip's left edge is flipped to the point's left side when
+ * it would overflow the panel's right edge. A null point hides it.
+ *
+ * @param {HTMLCanvasElement} canvas - The canvas the point was on.
+ * @param {Object|null} pt - The point record, or null to hide.
+ *
+ * Outputs: the tooltip's text, position, and display.
+ */
+function showSedTooltip(canvas, pt) {
+  var tip = sedTooltipEl();
+  if (!pt) { tip.style.display = "none"; return; }
+  var cr = canvas.getBoundingClientRect(),
+      pr = $("sed-panel").getBoundingClientRect();
+  var base = cr.left - pr.left;
+  var left = base + pt.x;
+  var pw = $("sed-panel").clientWidth;
+  if (pw && left + (tip.offsetWidth || 0) > pw)
+    left = base + pt.x - (tip.offsetWidth || 0) - 4;
+  tip.style.left = left + "px";
+  tip.style.top = (cr.top - pr.top + pt.y + 12) + "px";
+  tip.textContent = sedTooltipText(pt, state.options.sedUnits);
+  tip.style.display = "block";
+}
+
+/**
+ * Hover handler for the SED canvases: show the hovered point's
+ * tooltip, or hide it when no point is within 8 px.
+ *
+ * A panel or plot drag in progress (dragState) is left alone, so a
+ * drag over the plot never raises the tooltip.
+ *
+ * @param {MouseEvent} e - The mousemove event; the pointer is
+ *     translated into the canvas's own coordinates.
+ */
+function sedCanvasHover(e) {
+  if (dragState) return;
+  var r = this.getBoundingClientRect();
+  showSedTooltip(this,
+      sedPointAt(this, e.clientX - r.left, e.clientY - r.top));
+}
+
+/**
+ * Hide the SED tooltip when the pointer leaves its canvas.
+ *
+ * @param {MouseEvent} e - The mouseleave event; the canvas itself is
+ *     the event target.
+ *
+ * Outputs: the tooltip's display (hidden).
+ */
+function sedCanvasLeave(e) {
+  showSedTooltip(this, null);
+}
+
+$("sed-chart").addEventListener("mousemove", sedCanvasHover);
+$("sed-chart").addEventListener("mouseleave", sedCanvasLeave);
 
 // ------------------------------------------------ sidebar column resize
 // Drag the strip at the right edge of the left column to resize the

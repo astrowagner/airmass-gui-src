@@ -71,7 +71,11 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 unitsAfterToggle: null, unitsAfterRevert: null,
                 edgeHasHandler: null, edgeKind: null, edgeH0: null,
                 edgeSedSizeH: null, edgeStyleH: "", edgeDragAfter: null,
-                edgeClampMin: null, edgeClampMax: null };
+                edgeClampMin: null, edgeClampMax: null,
+                hoverPts: 0, hoverShown: null, hoverText: null,
+                hoverTopDelta: null, hoverMissShown: "",
+                hoverAfterLeave: "",
+                togetherHoverPts: 0, togetherHoverText: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -290,6 +294,34 @@ async function __main() {
   __probe.redFg = sawFg;
   __probe.redRect = sawRect;
 
+  // ---- SED point hover tooltip ----
+  var __findTip = function () {
+    var kids = $("sed-panel").children, t = null;
+    for (var ti = 0; ti < kids.length; ti++)
+      if (kids[ti].className === "sed-tooltip") t = kids[ti];
+    return t;
+  };
+  var __pts = __sc.__sedPts || [];
+  __probe.hoverPts = __pts.length;
+  if (__pts.length && __sc.__handlers && __sc.__handlers.mousemove) {
+    var __hp = __pts[0];
+    __sc.__handlers.mousemove.call(__sc,
+        { clientX: __hp.x, clientY: __hp.y });
+    var __tip = __findTip();
+    __probe.hoverShown = __tip ? __tip.style.display : null;
+    __probe.hoverText = __tip ? __tip.textContent : null;
+    __probe.hoverTopDelta = (__tip && __tip.style.top !== ""
+        ? parseFloat(__tip.style.top) - __hp.y : null);
+    __sc.__handlers.mousemove.call(__sc,
+        { clientX: __hp.x + 200, clientY: __hp.y + 200 });
+    __tip = __findTip();
+    __probe.hoverMissShown = __tip ? __tip.style.display : "";
+    if (__sc.__handlers.mouseleave)
+      __sc.__handlers.mouseleave.call(__sc, {});
+    __tip = __findTip();
+    __probe.hoverAfterLeave = __tip ? __tip.style.display : "";
+  }
+
   // ---- All targets (together / separate) ----
   var __arcLog = [];
   __ctx.arc = function () { __arcLog.push(1); };
@@ -350,6 +382,20 @@ async function __main() {
   __probe.togetherSimbad = __simbadCount();
   __probe.togetherChartShown = $("sed-chart").style.display !== "none";
   __probe.siriusStored = state.objects[3].fluxes;
+
+  var __mpts = $("sed-chart").__sedPts || [];
+  __probe.togetherHoverPts = __mpts.length;
+  if (__mpts.length &&
+      $("sed-chart").__handlers && $("sed-chart").__handlers.mousemove) {
+    $("sed-chart").__handlers.mousemove.call($("sed-chart"),
+        { clientX: __mpts[0].x, clientY: __mpts[0].y });
+    var __tip2 = null;
+    var __kids2 = $("sed-panel").children;
+    for (var ti2 = 0; ti2 < __kids2.length; ti2++)
+      if (__kids2[ti2].className === "sed-tooltip")
+        __tip2 = __kids2[ti2];
+    __probe.togetherHoverText = __tip2 ? __tip2.textContent : null;
+  }
 
   // together connector lines: each series connects its own points
   // (7 + 0 + 7 + 7 for Vega, Other, Vega, Sirius).
@@ -599,6 +645,29 @@ class TestSedLive(unittest.TestCase):
                           "dragState still set after mouseup")
         self.assertEqual(info["edgeClampMin"], 160)
         self.assertEqual(info["edgeClampMax"], 560)
+
+    def test_sed_point_hover_tooltip(self):
+        """Hovering a plotted point shows its values; leaving hides them.
+
+        The tooltip is created on first hover and anchored 12 px below
+        the data point (not the cursor), listing the band, wavelength
+        in micrometers, and the magnitude with its error when stated;
+        in the All targets (together) view the target's name prefixes
+        the band.
+        """
+        info = self._driver_result()
+        self.assertEqual(info["hoverPts"], 8)
+        self.assertEqual(info["hoverShown"], "block")
+        self.assertEqual(
+            info["hoverText"],
+            "U\n\u03bb = 0.365 \u00b5m\nmag = 0.03")
+        self.assertEqual(info["hoverTopDelta"], 12)
+        self.assertEqual(info["hoverMissShown"], "none")
+        self.assertEqual(info["hoverAfterLeave"], "none")
+        self.assertEqual(info["togetherHoverPts"], 25)
+        self.assertEqual(
+            info["togetherHoverText"],
+            "Vega  U\n\u03bb = 0.365 \u00b5m\nmag = 0.03")
 
     def test_sed_canvas_themed(self):
         """A theme switch refills the SED canvas with the theme colors.
