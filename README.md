@@ -81,9 +81,9 @@ Target dropdown adds an All targets option, which shows one finding
 chart and sky image per workspace target, stacked in rows. The SED panel plots a target's photometry from its
 Simbad record (fetched once per name, then stored with the target)
 as magnitude points at each band's effective wavelength, or as
-flux densities for the AB-calibrated bands F606W and F814W (the
-Units dropdown, F_lambda or lambda F_lambda on a logarithmic axis;
-the other bands stay in the table and the CSV), with the axis
+flux densities for the Vega-calibrated bands U, B, V, R, I, J, H, K
+(the Units dropdown, F_lambda or lambda F_lambda on a logarithmic
+axis; the other bands stay in the table and the CSV), with the axis
 ranges giving the plotted data 20% headroom on each side, connected
 by dashed lines when the panel's Lines checkbox is on (default),
 with a table below the plot and a CSV download; its Target dropdown
@@ -95,7 +95,7 @@ concatenates one block per target with photometry; the plot resizes
 with its window like the airmass chart (a manual height from a
 bottom-edge or corner drag on the window, or from dragging the strip
 under the plot, otherwise half the width,
-both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; both flux values, F_lambda and lambda F_lambda, for the AB-calibrated bands F606W and F814W; the band's reference where the record states one) in a tooltip anchored below the point. The panel order is per-page only and is
+both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; both flux values, F_lambda and lambda F_lambda, for the Vega-calibrated bands U, B, V, R, I, J, H, K; the band's reference where the record states one) in a tooltip anchored below the point. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).

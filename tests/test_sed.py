@@ -27,15 +27,50 @@ from test_weather_live import STUBS
 
 VEGA_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "simbad_vega.txt"
 
-# Expected AB zero-point flux densities in W m^-2 um^-1, from the
-# definition ABMAG = -2.5 log(F_nu) - 48.60 with F_nu in erg cm^-2
-# s^-1 Hz^-1 (HST ACS Instrument Handbook v3.3 glossary; the
-# Wikipedia AB magnitude entry gives the same zero point as 3631 Jy)
-# and the ACS WFC pivot wavelengths 5921.9 A (F606W) and 8045.5 A
-# (F814W) from the handbook's Table 9.1 (all read 2026-11-28).
-AB_FLUX0 = 10 ** (-48.60 / 2.5) * 1e-3  # W m^-2 Hz^-1
-FL606W = AB_FLUX0 * const.c.value / (5921.9e-10) ** 2 * 1e-6
-FL814W = AB_FLUX0 * const.c.value / (8045.5e-10) ** 2 * 1e-6
+# Expected Vega zero-point flux densities in W m^-2 um^-1, computed
+# from the per-band Vega f_nu(0) and pivot wavelength. U-I:
+# Bessell & Murphy 2011 (arXiv:1112.2698, Table 3 and Table 5,
+# read 2026-11-28) give the AB_nu offsets U +0.771, B -0.138,
+# V -0.023, R +0.160, I +0.402, applied to the AB anchor 3631 Jy
+# (ABMAG = -2.5 log(F_nu) - 48.60, F_nu in erg cm^-2 s^-1 Hz^-1)
+# with their V(Vega) = 0.03, at the Table 5 pivots. J-H-K: the
+# synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at
+# 1.235, 1.662, 2.159 um (Cohen, Wheaton & Megeath 2003,
+# arXiv:astro-ph/0304350, Table 2, read 2026-11-28; cross-checked
+# against Maiz Apellaniz & Pantaleoni Gonzalez 2021's Vega 2MASS
+# zero points, arXiv:1807.11686, within ~0.05 mag). 1 Jy =
+# 1e-26 W m^-2 Hz^-1.
+_AB_ANCHOR_JY = 3631.0
+_VEGA_V_MAG = 0.03
+
+def _fl(jy, um):
+    """The zero-point F_lambda in W m^-2 um^-1 from f_nu in Jy."""
+    return jy * 1e-26 * const.c.value / (um * 1e-6) ** 2 * 1e-6
+
+FL = {
+    "U": _fl(_AB_ANCHOR_JY * 10 ** (-0.4 * (0.771 + _VEGA_V_MAG)),
+             0.3597),
+    "B": _fl(_AB_ANCHOR_JY * 10 ** (-0.4 * (-0.138 + _VEGA_V_MAG)),
+             0.4377),
+    "V": _fl(_AB_ANCHOR_JY * 10 ** (-0.4 * (-0.023 + _VEGA_V_MAG)),
+             0.5488),
+    "R": _fl(_AB_ANCHOR_JY * 10 ** (-0.4 * (0.160 + _VEGA_V_MAG)),
+             0.6515),
+    "I": _fl(_AB_ANCHOR_JY * 10 ** (-0.4 * (0.402 + _VEGA_V_MAG)),
+             0.7981),
+    "J": _fl(1594.0, 1.235),
+    "H": _fl(1024.0, 1.662),
+    "K": _fl(666.7, 2.159),
+}
+
+def _js_exp(v):
+    """Format v like JavaScript's toExponential(3).
+
+    Three digits after the decimal point, with the exponent
+    written with the fewest digits (3.914e-8, not 3.914e-08).
+    """
+    mantissa, exponent = ("%.3e" % v).split("e")
+    return mantissa + "e" + str(int(exponent))
 
 DRIVER = r"""
 var __driverDone = false;
@@ -63,7 +98,8 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 allCsv: "", allCsvName: null,
                 unitsOpts: [], unitsDefault: null,
                 nsUnitsJunk: null, nsUnitsFlux: null,
-                zpF606W: null, zpF814W: null, zpV: null,
+                zpF606W: null, zpF814W: null, zpU: null,
+                zpV: null, zpJ: null, zpK: null,
                 yvalFlux: null, yvalFluxLam: null, rangeFluxNull: null,
                 fluxPlotted: null, fluxRange: null, fluxStatus: "",
                 fluxLabels: [], vegaFluxPlotted: null,
@@ -480,11 +516,16 @@ async function __main() {
         .options.sedUnits;
     __probe.zpF606W = sedFluxZeroUm("F606W");
     __probe.zpF814W = sedFluxZeroUm("F814W");
+    __probe.zpU = sedFluxZeroUm("U");
     __probe.zpV = sedFluxZeroUm("V");
-    var __fl = { band: "F606W", um: 0.606, mag: 8.0, err: 0.05 };
+    __probe.zpJ = sedFluxZeroUm("J");
+    __probe.zpK = sedFluxZeroUm("K");
+    var __fl = { band: "V", um: 0.5488, mag: 8.0, err: 0.05 };
     __probe.yvalFlux = sedYVal(__fl, "flux");
     __probe.yvalFluxLam = sedYVal(__fl, "fluxlam");
-    __probe.rangeFluxNull = sedPlotRange(__vb, "flux");
+    __probe.rangeFluxNull = sedPlotRange(
+        [{ band: "W1", um: 3.35, mag: 10.0 },
+         { band: "F606W", um: 0.606, mag: 12.0 }], "flux");
     state.objects.push({
       name: "FluxT", ra: "00 00 00", dec: "+00 00 00",
       color: "#123456",
@@ -497,7 +538,8 @@ async function __main() {
     updateSedPanel();
     var __fb = sedBands(state.objects[__fi].fluxes);
     __probe.fluxPlotted = drawSedCanvas(__fb, state.objects[__fi].color);
-    __probe.fluxRange = sedPlotRange(__fb, "flux");
+    __probe.fluxRange = sedPlotRange(
+        sedBands(state.objects[0].fluxes), "flux");
     __probe.fluxStatus = $("sed-status").textContent;
     __ftLog.length = 0;
     drawSedCanvas(__fb, state.objects[__fi].color);
@@ -519,8 +561,8 @@ async function __main() {
     __us.__handlers.change.call(__us, { type: "change" });
     __probe.unitsAfterRevert = state.options.sedUnits;
 
-    // ---- all-units hover tooltip: the FluxT F606W point ----
-    state.options.sedTarget = String(__fi);
+    // ---- all-units hover tooltip: the Vega U point ----
+    state.options.sedTarget = "0";
     state.options.sedUnits = "mag";
     updateSedPanel();
     var __fh = __sc.__sedPts || [];
@@ -604,11 +646,11 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["status"], "")
         self.assertEqual(info["rows"], [
             "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
-            "U|0.365|0.03|-|2002yCat.2237....0D",
-            "B|0.445|0.03|-|2002yCat.2237....0D",
-            "V|0.55|0.03|-|2002yCat.2237....0D",
-            "R|0.658|0.07|-|2002yCat.2237....0D",
-            "I|0.794|0.1|-|2002yCat.2237....0D",
+            "U|0.3597|0.03|-|2002yCat.2237....0D",
+            "B|0.4377|0.03|-|2002yCat.2237....0D",
+            "V|0.5488|0.03|-|2002yCat.2237....0D",
+            "R|0.6515|0.07|-|2002yCat.2237....0D",
+            "I|0.7981|0.1|-|2002yCat.2237....0D",
             "J|1.235|-0.177|0.206|2003yCat.2246....0C",
             "H|1.662|-0.029|0.146|2003yCat.2246....0C",
             "K|2.159|0.129|0.186|2003yCat.2246....0C",
@@ -640,8 +682,8 @@ class TestSedLive(unittest.TestCase):
             "(ICRS J2000, or of date with a stored ephemeris)",
             "# Photometry: CDS Simbad (lookup for Vega)",
             "band,wavelength_um,magnitude,magnitude_err",
-            "U,0.365,0.03,",
-            "V,0.55,0.03,",
+            "U,0.3597,0.03,",
+            "V,0.5488,0.03,",
             "J,1.235,-0.177,0.206",
             "K,2.159,0.129,0.186",
         ):
@@ -653,13 +695,13 @@ class TestSedLive(unittest.TestCase):
         # is kept in the table and the CSV but not plotted.
         self.assertEqual(info["rows2"], [
             "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
-            "V|0.55|0.03|0.02|Simbad",
+            "V|0.5488|0.03|0.02|Simbad",
             "XX|-|1.5|-|Simbad",
         ])
         self.assertEqual(info["simbad2"], 1)
         self.assertEqual(info["plotted2"], 1)
         self.assertIn("XX,,1.5,", info["csv2"])
-        self.assertIn("V,0.55,0.03,0.02", info["csv2"])
+        self.assertIn("V,0.5488,0.03,0.02", info["csv2"])
 
     def test_sed_panel_repeat_served_from_cache(self):
         """A second lookup of the same name is served from the cache."""
@@ -712,43 +754,51 @@ class TestSedLive(unittest.TestCase):
         The tooltip is created on first hover and anchored 12 px below
         the data point (not the cursor), listing the band, wavelength
         in micrometers, and the magnitude with its error when stated;
-        in the All targets (together) view the target's name prefixes
+        for the Vega-calibrated bands it also lists both flux values.
+        In the All targets (together) view the target's name prefixes
         the band.
         """
         info = self._driver_result()
         self.assertEqual(info["hoverPts"], 8)
         self.assertEqual(info["hoverShown"], "block")
+        fu = FL["U"] * 10 ** (-0.4 * 0.03)
+        flux = ("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = "
+                + _js_exp(fu) + "\n"
+                + "\u03bbF\u03bb (W m\u207b\u00b2) = "
+                + _js_exp(fu * 0.3597) + "\n")
         self.assertEqual(
             info["hoverText"],
-            "U\n\u03bb = 0.365 \u00b5m\nmag = 0.03\n"
-            "ref = 2002yCat.2237....0D")
+            "U\n\u03bb = 0.360 \u00b5m\nmag = 0.03\n"
+            + flux + "ref = 2002yCat.2237....0D")
         self.assertEqual(info["hoverTopDelta"], 12)
         self.assertEqual(info["hoverMissShown"], "none")
         self.assertEqual(info["hoverAfterLeave"], "none")
         self.assertEqual(info["togetherHoverPts"], 25)
         self.assertEqual(
             info["togetherHoverText"],
-            "Vega  U\n\u03bb = 0.365 \u00b5m\nmag = 0.03\n"
-            "ref = 2002yCat.2237....0D")
+            "Vega  U\n\u03bb = 0.360 \u00b5m\nmag = 0.03\n"
+            + flux + "ref = 2002yCat.2237....0D")
 
     def test_sed_tooltip_all_units(self):
-        """The hover lists every brightness unit an AB band can give.
+        """The hover lists every brightness unit a Vega band gives.
 
-        For the AB-calibrated bands (F606W, F814W) the tooltip adds
-        both flux values, F_lambda and lambda F_lambda, in
-        three-decimal exponential notation, in the magnitudes mode as
-        in the flux modes, alongside the magnitude; other bands show
-        no flux lines.
+        For the Vega-calibrated bands (U, B, V, R, I, J, H, K) the
+        tooltip adds both flux values, F_lambda and lambda F_lambda,
+        in three-decimal exponential notation, in the magnitudes
+        mode as in the flux modes, alongside the magnitude; other
+        bands show no flux lines.
         """
         info = self._driver_result()
-        f6 = FL606W * 10 ** (-0.4 * 8.0)
-        self.assertEqual(info["fluxHoverPts"], 2)
+        fu = FL["U"] * 10 ** (-0.4 * 0.03)
+        self.assertEqual(info["fluxHoverPts"], 8)
         self.assertEqual(
             info["fluxHoverText"],
-            "F606W\n\u03bb = 0.606 \u00b5m\nmag = 8 \u00b1 0.05\n"
-            "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = %.3e\n"
-            "\u03bbF\u03bb (W m\u207b\u00b2) = %.3e"
-            % (f6, f6 * 0.606))
+            "U\n\u03bb = 0.360 \u00b5m\nmag = 0.03\n"
+            "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = "
+            + _js_exp(fu) + "\n"
+            + "\u03bbF\u03bb (W m\u207b\u00b2) = "
+            + _js_exp(fu * 0.3597) + "\n"
+            + "ref = 2002yCat.2237....0D")
 
     def test_target_select_widths(self):
         """The target dropdowns size to their longest option.
@@ -786,7 +836,7 @@ class TestSedLive(unittest.TestCase):
             "href": "https://simbad.cfa.harvard.edu/simbad/"
                     "sim-basic?Ident=Vega",
             "target": "_blank"})
-        self.assertEqual(info["rows2"][1], "V|0.55|0.03|0.02|Simbad")
+        self.assertEqual(info["rows2"][1], "V|0.5488|0.03|0.02|Simbad")
         self.assertEqual(info["refCell2"], {
             "text": "Simbad",
             "href": "https://simbad.cfa.harvard.edu/simbad/"
@@ -874,7 +924,7 @@ class TestSedLive(unittest.TestCase):
             "# Target: Vega",
             "# Target: Other",
             "# Target: Sirius",
-            "U,0.365,0.03,",
+            "U,0.3597,0.03,",
             "XX,,1.5,",
             "J,1.235,-0.177,0.206",
         ):
@@ -892,7 +942,7 @@ class TestSedLive(unittest.TestCase):
         point still has room).
         """
         info = self._driver_result()
-        self.assertAlmostEqual(info["rangeUmin"], 0.365 * 0.8, places=9)
+        self.assertAlmostEqual(info["rangeUmin"], 0.3597 * 0.8, places=9)
         self.assertAlmostEqual(info["rangeUmax"], 2.159 * 1.2, places=9)
         self.assertAlmostEqual(info["rangeGmin"], -0.177 - 0.2 * 0.5,
                                places=9)
@@ -946,56 +996,71 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["unitsAfterRevert"], "mag")
 
     def test_sed_flux_zero_points(self):
-        """The AB zero points match the ACS handbook pivots.
+        """The Vega zero points match the sourced per-band values.
 
-        F_lambda,0 = F_nu,0 c / lambda_p^2 with F_nu,0 the AB zero
-        point (3631 Jy) and lambda_p the handbook's WFC pivot
-        wavelengths; a band with no zero point (V) returns null.
+        U-I: Bessell & Murphy 2011's AB_nu offsets applied to the
+        AB anchor 3631 Jy with V(Vega) = 0.03, at the Table 5
+        pivots; J-H-K: the synthetic-Vega 2MASS zero points (Cohen,
+        Wheaton & Megeath 2003, Table 2); both read 2026-11-28.
+        F_lambda,0 = F_nu,0 c / lambda_p^2; a band with no Vega
+        zero point (F606W, F814W) returns null.
         """
         info = self._driver_result()
-        self.assertAlmostEqual(info["zpF606W"], FL606W,
-                               delta=FL606W * 1e-9)
-        self.assertAlmostEqual(info["zpF814W"], FL814W,
-                               delta=FL814W * 1e-9)
-        self.assertIsNone(info["zpV"])
+        self.assertIsNone(info["zpF606W"])
+        self.assertIsNone(info["zpF814W"])
+        self.assertAlmostEqual(info["zpU"], FL["U"],
+                               delta=FL["U"] * 1e-9)
+        self.assertAlmostEqual(info["zpV"], FL["V"],
+                               delta=FL["V"] * 1e-9)
+        self.assertAlmostEqual(info["zpJ"], FL["J"],
+                               delta=FL["J"] * 1e-9)
+        self.assertAlmostEqual(info["zpK"], FL["K"],
+                               delta=FL["K"] * 1e-9)
 
     def test_sed_flux_values(self):
         """Flux unit values and the 0.8x/1.2x flux range headroom.
 
-        The plotted flux is the AB zero point scaled by
+        The plotted flux is the band's Vega zero point scaled by
         10^(-0.4 * magnitude) (lambda F_lambda multiplied by the
-        effective wavelength), and the flux range gives the plotted
-        fluxes 0.8x to 1.2x headroom; a band set without an
-        AB-calibrated band gives a null range.
+        effective wavelength); the range over Vega's eight
+        Vega-calibrated bands gives the plotted fluxes 0.8x to
+        1.2x headroom, and a band set without a Vega-calibrated
+        band (W1, F606W) gives a null range.
         """
         info = self._driver_result()
-        f6 = FL606W * 10 ** (-0.4 * 8.0)
-        f8 = FL814W * 10 ** (-0.4 * 7.5)
-        self.assertAlmostEqual(info["yvalFlux"], f6, delta=f6 * 1e-9)
-        self.assertAlmostEqual(info["yvalFluxLam"], f6 * 0.606,
-                               delta=f6 * 1e-9)
+        fv = FL["V"] * 10 ** (-0.4 * 8.0)
+        self.assertAlmostEqual(info["yvalFlux"], fv, delta=fv * 1e-9)
+        self.assertAlmostEqual(info["yvalFluxLam"], fv * 0.5488,
+                               delta=fv * 1e-9)
         self.assertIsNone(info["rangeFluxNull"])
-        self.assertAlmostEqual(info["fluxRange"]["gmin"], min(f6, f8) * 0.8,
-                               places=9)
-        self.assertAlmostEqual(info["fluxRange"]["gmax"], max(f6, f8) * 1.2,
-                               places=9)
+        mags = {"U": 0.03, "B": 0.03, "V": 0.03, "R": 0.07, "I": 0.10,
+                "J": -0.177, "H": -0.029, "K": 0.129}
+        ff = [FL[b] * 10 ** (-0.4 * m) for b, m in mags.items()]
+        self.assertAlmostEqual(info["fluxRange"]["gmin"],
+                               min(ff) * 0.8, places=9)
+        self.assertAlmostEqual(info["fluxRange"]["gmax"],
+                               max(ff) * 1.2, places=9)
 
     def test_sed_flux_plot(self):
-        """Flux mode plots only the AB-calibrated bands, on a log axis.
+        """Flux mode plots only the Vega-calibrated bands, log axis.
 
-        The archived Vega record has no F606W/F814W bands, so in flux
-        mode it plots nothing, the canvas shows an explanatory note,
-        and the status line names the two AB bands. A record with
-        both AB bands plots two points with a scientific (10^e) grid
-        label and the flux axis title, and leaves the status empty.
+        The archived Vega record has all eight
+        Vega-calibrated bands, so in flux mode it plots eight
+        points with the flux axis title and leaves the status
+        empty. A record whose bands all lack a Vega zero point
+        (FluxT, F606W/F814W) plots nothing, the canvas shows an
+        explanatory note, and the status line names the
+        Vega-calibrated bands.
         """
         info = self._driver_result()
-        self.assertEqual(info["vegaFluxPlotted"], 0)
-        self.assertIn("F606W", info["vegaFluxStatus"])
-        self.assertIn("F814W", info["vegaFluxStatus"])
-        self.assertTrue(any("F606W" in n for n in info["vegaFluxNote"]))
-        self.assertEqual(info["fluxPlotted"], 2)
-        self.assertEqual(info["fluxStatus"], "")
-        self.assertIn("2\u00d710\u207b\u00b9\u00b9", info["fluxLabels"])
-        self.assertIn("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)",
-                      info["fluxLabels"])
+        self.assertEqual(info["vegaFluxPlotted"], 8)
+        self.assertEqual(info["vegaFluxStatus"], "")
+        self.assertTrue(any("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"
+                            in n for n in info["vegaFluxNote"]))
+        self.assertEqual(info["fluxPlotted"], 0)
+        self.assertEqual(info["fluxStatus"],
+            "No Vega-calibrated bands (U, B, V, R, I, J, H, K) to "
+            "plot; the bands stay in the table and the CSV export.")
+        self.assertEqual(info["fluxLabels"],
+            ["No Vega-calibrated bands (U, B, V, R, I, J, H, K) "
+             "to plot"])
