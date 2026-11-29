@@ -10,6 +10,7 @@ the plotted band count, the fluxes stored on the target, the number
 of Simbad fetches, and the CSV download.
 """
 import json
+import math
 import re
 import tempfile
 import unittest
@@ -71,6 +72,42 @@ def _js_exp(v):
     """
     mantissa, exponent = ("%.3e" % v).split("e")
     return mantissa + "e" + str(int(exponent))
+
+def _vega_model_mags():
+    """The 10000 K model's synthetic magnitudes for the Vega fixture.
+
+    Replicates the page's fit arithmetic (sedFitKey) in Python: N =
+    (R/d)^2 is the least-squares scaling of the embedded grid model
+    to the fixture's J, H, K magnitudes, each weight w =
+    1/sigma_F^2 with sigma_F = ln(10) * 0.4 * F * sigma_mag, F the
+    band's Vega zero point (FL) scaled by 10^(-0.4 * mag); the model
+    magnitude of a band is -2.5 log10(N * M_band / F_band), M_band
+    the model's per-band flux. This is an independent check of the
+    page's fitted-model synthetic photometry.
+
+    :returns: (mags, n): mags maps each of U, B, V, R, I, J, H, K to
+        the model magnitude formatted to three decimals; n the
+        scaling.
+    """
+    import airmass_gui
+    grid = json.loads(
+        Path(airmass_gui.__file__).with_name("sed_model_grid.json")
+        .read_text(encoding="utf-8"))
+    flux = grid["models"]["10000"]["band_flux"]
+    order = "UBVRIJHK"
+    data = {"J": (-0.177, 0.206), "H": (-0.029, 0.146),
+            "K": (0.129, 0.186)}
+    nF = nM = 0.0
+    for b, (mag, err) in data.items():
+        f = FL[b] * 10 ** (-0.4 * mag)
+        m = flux[order.index(b)]
+        w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
+        nF += w * f * m
+        nM += w * m * m
+    n = nF / nM
+    mags = {b: "%.3f" % (-2.5 * math.log10(
+        n * flux[order.index(b)] / FL[b])) for b in order}
+    return mags, n
 
 DRIVER = r"""
 var __driverDone = false;
@@ -293,7 +330,7 @@ async function __main() {
                                         plx: 130.23, plxErr: 0.36 })
       ? "ok" : "null";
 
-  __probe.csv = sedCsv(state.objects[0], 0);
+  __probe.csv = sedCsv(state.objects[0], 0, sedModelForObj(state.objects[0]));
   __blobs.length = 0;
   $("sed-csv-btn").click();
   __probe.blob = __blobs.length
@@ -312,7 +349,7 @@ async function __main() {
   __probe.simbad2 = __simbadCount();
   __probe.plotted2 = drawSedCanvas(
       sedBands(state.objects[1].fluxes), state.objects[1].color);
-  __probe.csv2 = sedCsv(state.objects[1], 1);
+  __probe.csv2 = sedCsv(state.objects[1], 1, sedModelForObj(state.objects[1]));
   __probe.noSpecNote = $("sed-status").textContent;
 
   state.objects.push({
@@ -828,8 +865,12 @@ class TestSedLive(unittest.TestCase):
 
         The status line carries the model-spectrum fit (the record's
         A0V type and 130.23 +/- 0.36 mas parallax fit the 10000 K
-        model over J, H, K and derive the radius).
+        model over J, H, K and derive the radius), and the table's
+        Model magnitude column and the CSV's model_magnitude column
+        and # Model: header line carry the model's synthetic
+        photometry per band.
         """
+        mags, n = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["noTargetsStatus"],
                          "Add a target to plot its SED.")
@@ -842,15 +883,15 @@ class TestSedLive(unittest.TestCase):
         self.assertIn("The model curve plots in the flux units.",
                       info["status"])
         self.assertEqual(info["rows"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
-            "U|0.3597|0.03|-|2002yCat.2237....0D",
-            "B|0.4377|0.03|-|2002yCat.2237....0D",
-            "V|0.5488|0.03|-|2002yCat.2237....0D",
-            "R|0.6515|0.07|-|2002yCat.2237....0D",
-            "I|0.7981|0.1|-|2002yCat.2237....0D",
-            "J|1.235|-0.177|0.206|2003yCat.2246....0C",
-            "H|1.662|-0.029|0.146|2003yCat.2246....0C",
-            "K|2.159|0.129|0.186|2003yCat.2246....0C",
+            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference",
+            "U|0.3597|0.03|" + mags["U"] + "|-|2002yCat.2237....0D",
+            "B|0.4377|0.03|" + mags["B"] + "|-|2002yCat.2237....0D",
+            "V|0.5488|0.03|" + mags["V"] + "|-|2002yCat.2237....0D",
+            "R|0.6515|0.07|" + mags["R"] + "|-|2002yCat.2237....0D",
+            "I|0.7981|0.1|" + mags["I"] + "|-|2002yCat.2237....0D",
+            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C",
+            "H|1.662|-0.029|" + mags["H"] + "|0.146|2003yCat.2246....0C",
+            "K|2.159|0.129|" + mags["K"] + "|0.186|2003yCat.2246....0C",
         ])
         self.assertEqual(info["simbad"], 1,
                          "expected exactly one Simbad fetch")
@@ -878,11 +919,14 @@ class TestSedLive(unittest.TestCase):
             "# Coordinates: 18:36:56.34 / +38:47:01.28 "
             "(ICRS J2000, or of date with a stored ephemeris)",
             "# Photometry: CDS Simbad (lookup for Vega)",
-            "band,wavelength_um,magnitude,magnitude_err",
-            "U,0.3597,0.03,",
-            "V,0.5488,0.03,",
-            "J,1.235,-0.177,0.206",
-            "K,2.159,0.129,0.186",
+            "# Model: BT-NextGen 10000 K (log g 4.5, [Fe/H] 0.0); "
+            "\u03c7\u00b2/dof 0.35/2 over J, H, K; N = (R/d)\u00b2 = "
+            + "%.3e" % n,
+            "band,wavelength_um,magnitude,magnitude_err,model_magnitude",
+            "U,0.3597,0.03,," + mags["U"],
+            "V,0.5488,0.03,," + mags["V"],
+            "J,1.235,-0.177,0.206," + mags["J"],
+            "K,2.159,0.129,0.186," + mags["K"],
         ):
             self.assertIn(token, info["csv"])
         self.assertEqual(info["blob"]["type"], "text/csv")
@@ -891,14 +935,15 @@ class TestSedLive(unittest.TestCase):
         # a band without a known effective wavelength sorts last and
         # is kept in the table and the CSV but not plotted.
         self.assertEqual(info["rows2"], [
-            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
-            "V|0.5488|0.03|0.02|Simbad",
-            "XX|-|1.5|-|Simbad",
+            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference",
+            "V|0.5488|0.03|-|0.02|Simbad",
+            "XX|-|1.5|-|-|Simbad",
         ])
         self.assertEqual(info["simbad2"], 1)
         self.assertEqual(info["plotted2"], 1)
-        self.assertIn("XX,,1.5,", info["csv2"])
-        self.assertIn("V,0.5488,0.03,0.02", info["csv2"])
+        self.assertIn("XX,,1.5,,", info["csv2"])
+        self.assertIn("V,0.5488,0.03,0.02,", info["csv2"])
+        self.assertNotIn("# Model:", info["csv2"])
 
     def test_sed_panel_repeat_served_from_cache(self):
         """A second lookup of the same name is served from the cache."""
@@ -1023,17 +1068,18 @@ class TestSedLive(unittest.TestCase):
         and a plain dash for a nameless target), and added to the
         point hover tooltip.
         """
+        mags, n = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["rows"][0],
-            "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference")
+            "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference")
         self.assertEqual(info["rows"][6],
-            "J|1.235|-0.177|0.206|2003yCat.2246....0C")
+            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C")
         self.assertEqual(info["refCell"], {
             "text": "2002yCat.2237....0D",
             "href": "https://simbad.cfa.harvard.edu/simbad/"
                     "sim-basic?Ident=Vega",
             "target": "_blank"})
-        self.assertEqual(info["rows2"][1], "V|0.5488|0.03|0.02|Simbad")
+        self.assertEqual(info["rows2"][1], "V|0.5488|0.03|-|0.02|Simbad")
         self.assertEqual(info["refCell2"], {
             "text": "Simbad",
             "href": "https://simbad.cfa.harvard.edu/simbad/"
@@ -1186,18 +1232,24 @@ class TestSedLive(unittest.TestCase):
     def test_sed_all_targets_csv(self):
         """The CSV export in the sentinel choice concatenates one block
         per target with photometry into sed-all.csv."""
+        mags, n = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["allCsvName"], "sed-all.csv")
         for token in (
             "# Target: Vega",
             "# Target: Other",
             "# Target: Sirius",
-            "U,0.3597,0.03,",
-            "XX,,1.5,",
-            "J,1.235,-0.177,0.206",
+            "U,0.3597,0.03,," + mags["U"],
+            "XX,,1.5,,",
+            "J,1.235,-0.177,0.206," + mags["J"],
         ):
             self.assertIn(token, info["allCsv"])
         self.assertEqual(info["allCsv"].count("# Target: Vega"), 2)
+        self.assertEqual(
+            info["allCsv"].count("# Model: BT-NextGen 10000 K"), 3,
+            "the # Model: line appears once per target with a fit "
+            "(Vega, the cached Vega, and Sirius stubbed to Vega's "
+            "record)")
         self.assertIn("\n\n# Target: Other", info["allCsv"])
 
     def test_sed_axis_padding(self):
@@ -1395,3 +1447,37 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual(info["sepEdgeClampMax"], 560)
         self.assertEqual(info["sepEdgeClampMin"], 160)
         self.assertIsNone(info["sepEdgeDragAfter"])
+
+    def test_sed_model_magnitudes_table_and_csv(self):
+        """The table and CSV carry the fitted model's synthetic mags.
+
+        With a usable fit, each U-K band row lists the model
+        magnitude (the fit scaling N times the model's per-band flux
+        over the band's Vega zero point) after the magnitude; the
+        CSV carries the same values in its model_magnitude column
+        plus a # Model: header line naming the model, its
+        chi^2/dof, the bands used, and N; and a target without a
+        fit shows dashes in the table, empty cells in the CSV, and
+        no # Model: line. The expected values are recomputed in
+        Python from the embedded grid and the fixture, independently
+        of the page's arithmetic.
+        """
+        mags, n = _vega_model_mags()
+        info = self._driver_result()
+        self.assertIn(
+            "# Model: BT-NextGen 10000 K (log g 4.5, [Fe/H] 0.0); "
+            "\u03c7\u00b2/dof 0.35/2 over J, H, K; "
+            "N = (R/d)\u00b2 = " + "%.3e" % n, info["csv"])
+        for row in ("U,0.3597,0.03,," + mags["U"],
+                    "J,1.235,-0.177,0.206," + mags["J"],
+                    "H,1.662,-0.029,0.146," + mags["H"],
+                    "K,2.159,0.129,0.186," + mags["K"]):
+            self.assertIn(row, info["csv"])
+        self.assertEqual(info["rows"][1],
+            "U|0.3597|0.03|" + mags["U"] + "|-|2002yCat.2237....0D")
+        self.assertEqual(info["rows"][6],
+            "J|1.235|-0.177|" + mags["J"] + "|0.206|2003yCat.2246....0C")
+        self.assertEqual(info["rows2"][1],
+                         "V|0.5488|0.03|-|0.02|Simbad")
+        self.assertEqual(info["rows2"][2], "XX|-|1.5|-|-|Simbad")
+        self.assertNotIn("# Model:", info["csv2"])

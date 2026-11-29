@@ -102,7 +102,7 @@ all 46 models for the minimum-chi^2 model instead, and a target
 whose photometry gives no usable fit (fewer than two U-K magnitudes
 with stated errors, or a stated mean temperature outside
 2300–10000 K) carries the fit's one-line status note,
-with a table below the plot and a CSV download; its Target dropdown
+with a table below the plot listing band, wavelength, magnitude, the model magnitude (the fitted model's synthetic photometry per band, a dash where no usable fit exists), uncertainty, and reference, and a CSV download with the same columns (band, wavelength_um, magnitude, magnitude_err, model_magnitude) plus a "# Model:" header line naming the fitted model and its statistics when a fit was made; its Target dropdown
 picks one target or an All targets choice, together (every target on
 the one chart in its own color with a legend, a connector per
 series, and a table section per target) or separate (each target
