@@ -11,7 +11,7 @@ from astropy import units as u
 from astropy.coordinates import EarthLocation, AltAz, SkyCoord, get_sun
 from astropy.time import Time
 
-from .observatories import Observatory
+from .observatories import DEFAULT_PRESET, PRESETS, Observatory
 
 #: Minutes between samples for airmass series.
 STEP_MINUTES = 5
@@ -33,6 +33,31 @@ def location(obs: Observatory) -> EarthLocation:
         and height in meters.
     """
     return EarthLocation(lat=obs.lat * u.deg, lon=obs.lon * u.deg, height=obs.elevation_m * u.m)
+
+
+def warmup_astro() -> None:
+    """Fetch the IERS polar-motion table so the first chart draws fast.
+
+    The first ICRS-to-horizon transform in a fresh interpreter
+    downloads the IERS predictive table (astropy re-fetches it once
+    per process in cache mode "update", about 10 s here); run one
+    short Sun transform to the default observatory's horizon so the
+    table is fetched before the first render_figure, and that render
+    reads the cached table instead.
+
+    Notes
+    -----
+    The desktop app calls this from a daemon thread at startup
+    (app.py); a failure (e.g. offline) is swallowed, and the first
+    render then degrades to the same behavior as before the warmup
+    existed.
+    """
+    try:
+        t = Time.now()
+        get_sun(t).transform_to(AltAz(obstime=t,
+                                      location=location(PRESETS[DEFAULT_PRESET])))
+    except Exception:
+        pass
 
 
 # Kasten & Young (1989) gives X ~= 0.9997 at the zenith; normalize so X(90 deg) = 1 exactly.

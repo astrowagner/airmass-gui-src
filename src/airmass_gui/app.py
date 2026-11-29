@@ -17,7 +17,8 @@ from matplotlib.backends.backend_tkagg import (  # noqa: E402
 )
 
 from . import __version__, lookup  # noqa: E402
-from .astro import format_dec_dms, format_ra_hours, sky_coord_from_entries  # noqa: E402
+from .astro import (format_dec_dms, format_ra_hours,  # noqa: E402
+                    sky_coord_from_entries, warmup_astro)
 from .chart import FIG_BG, PALETTE, render_figure  # noqa: E402
 from .observatories import CUSTOM, PRESETS, Observatory, from_dict, to_dict  # noqa: E402
 from .workspace import default_path, load, new_workspace, save  # noqa: E402
@@ -99,6 +100,10 @@ class App:
     def __init__(self, root: tk.Tk | None = None):
         """Build the control panel, load the workspace, and arm the first redraw.
 
+        The astropy IERS warmup (warmup_astro) starts in a daemon
+        thread, so the first coordinate transform does not stall the
+        first chart draw on its polar-motion download.
+
         Parameters
         ----------
         root : tkinter.Tk, optional
@@ -113,6 +118,11 @@ class App:
 
         self.workspace_path = default_path()
         self.data = load(self.workspace_path) if self.workspace_path.exists() else new_workspace()
+
+        # Warm the IERS polar-motion table in the background: the first
+        # coordinate transform in a fresh interpreter downloads it, and
+        # without this the stall lands on the first chart draw.
+        threading.Thread(target=warmup_astro, daemon=True).start()
 
         self._redraw_job: int | None = None
         self._toolbar: NavigationToolbar2Tk | None = None

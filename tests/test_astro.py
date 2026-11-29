@@ -321,3 +321,75 @@ class FigureTest(unittest.TestCase):
             ext = lab.get_window_extent(renderer=renderer)
             self.assertGreater(ext.width, 0)
             self.assertGreater(ext.height, 0)
+
+
+class TestWarmupAstro(unittest.TestCase):
+    """warmup_astro makes the first chart draw in a fresh interpreter fast.
+
+    The first ICRS-to-horizon transform in a fresh interpreter
+    downloads the IERS polar-motion bulletin (astropy re-fetches the
+    predictive table once per process); warmup_astro does that fetch
+    and builds the matplotlib font cache, so the first render_figure
+    reads warm caches instead.
+    """
+
+    def test_first_transform_after_warmup_downloads_nothing(self):
+        """A horizon transform after warmup_astro triggers no download.
+
+        The IERS table is reset first so the first use needs the
+        fetch, as in a fresh interpreter; whether the fetch happens
+        inside warmup_astro or the bundled table already covers the
+        current date, nothing may be downloaded during the later
+        transform.
+        """
+        import astropy.utils.iers.iers as iers_mod
+        from unittest import mock
+
+        from astropy.coordinates import AltAz, EarthLocation, SkyCoord
+        from astropy.time import Time
+        from astropy.utils.iers import IERS_Auto
+
+        from airmass_gui.astro import warmup_astro
+
+        calls = []
+        real = iers_mod.download_file
+
+        def spy(*args, **kwargs):
+            calls.append(1)
+            return real(*args, **kwargs)
+
+        IERS_Auto.iers_table = None
+        with mock.patch.object(iers_mod, "download_file", spy):
+            warmup_astro()
+            fetched = len(calls)
+            SkyCoord(10.0, 20.0, unit="deg", frame="icrs").transform_to(
+                AltAz(obstime=Time.now(),
+                      location=EarthLocation(lat=32.7 * u.deg,
+                                              lon=-111.1 * u.deg,
+                                              height=2400.0 * u.m)))
+        self.assertEqual(len(calls), fetched)
+
+    def test_first_render_fast_after_warmup(self):
+        """A fresh subprocess renders in under 3 s once warmup_astro ran.
+
+        Without the warmup the first render downloads the IERS
+        polar-motion bulletin and takes about 14 s on this machine.
+        """
+        import subprocess
+        import sys
+
+        code = (
+            "import time\n"
+            "from airmass_gui.astro import warmup_astro\n"
+            "from airmass_gui.chart import render_figure\n"
+            "from airmass_gui.workspace import new_workspace\n"
+            "warmup_astro()\n"
+            "t0 = time.monotonic()\n"
+            "render_figure(new_workspace())\n"
+            "print(repr(time.monotonic() - t0))\n"
+        )
+        proc = subprocess.run([sys.executable, "-c", code],
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        dt = float(proc.stdout.strip().splitlines()[-1])
+        self.assertLess(dt, 3.0)
