@@ -763,7 +763,7 @@ class TestSedLive(unittest.TestCase):
         widths = self._driver_result()["selWidths"]
         self.assertIsNotNone(widths)
         for key in ("windows", "calendar", "finding", "sed"):
-            self.assertEqual(widths[key], "248px")
+            self.assertEqual(widths[key], "272px")
 
     def test_sed_reference_column(self):
         """The table lists each band's reference; the tooltip shows it.

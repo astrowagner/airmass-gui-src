@@ -8374,8 +8374,8 @@ function drawFindingImageOverlay(slot) {
  *
  * Measures each option's text in a hidden span at the dropdown's
  * font size and sets the select's width to the widest measurement
- * plus 48 px, which covers the select's padding, its drop-down
- * arrow, and a little slack. Long target names and the SED
+ * plus 72 px, which covers the select's padding, its drop-down
+ * arrow, and slack for long names. Long target names and the SED
  * dropdown's All targets (separate) and All targets (together)
  * labels then show in full instead of being cut off.
  *
@@ -8394,7 +8394,7 @@ function fitSelectToOptions(sel) {
     if (probe.offsetWidth > max) max = probe.offsetWidth;
   }
   document.body.removeChild(probe);
-  sel.style.width = (Math.ceil(max) + 48) + "px";
+  sel.style.width = (Math.ceil(max) + 72) + "px";
 }
 
 /**
