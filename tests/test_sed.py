@@ -74,40 +74,68 @@ def _js_exp(v):
     return mantissa + "e" + str(int(exponent))
 
 def _vega_model_mags():
-    """The 10000 K model's synthetic magnitudes for the Vega fixture.
+    """The fitted model's synthetic magnitudes for the Vega fixture.
 
-    Replicates the page's fit arithmetic (sedFitKey) in Python: N =
-    (R/d)^2 is the least-squares scaling of the embedded grid model
-    to the fixture's J, H, K magnitudes, each weight w =
-    1/sigma_F^2 with sigma_F = ln(10) * 0.4 * F * sigma_mag, F the
-    band's Vega zero point (FL) scaled by 10^(-0.4 * mag); the model
-    magnitude of a band is -2.5 log10(N * M_band / F_band), M_band
-    the model's per-band flux. This is an independent check of the
-    page's fitted-model synthetic photometry.
+    Replicates the page's fit arithmetic in Python: searches the
+    embedded grid for the minimum-chi^2 model (keys in the page's
+    cool-to-hot, low-to-high log g order, a tie keeping the cooler,
+    lower log g model), then N = (R/d)^2 is the least-squares
+    scaling of the winning model to the fixture's J, H, K
+    magnitudes, each weight w = 1/sigma_F^2 with sigma_F =
+    ln(10) * 0.4 * F * sigma_mag, F the band's Vega zero point (FL)
+    scaled by 10^(-0.4 * mag); the model magnitude of a band is
+    -2.5 log10(N * M_band / F_band), M_band the model's per-band
+    flux. This is an independent check of the page's fitted-model
+    synthetic photometry.
 
-    :returns: (mags, n): mags maps each of U, B, V, R, I, J, H, K to
-        the model magnitude formatted to three decimals; n the
-        scaling.
+    :returns: (mags, n, chi2, meta): mags maps each of U, B, V, R,
+        I, J, H, K to the model magnitude formatted to three
+        decimals; n the scaling; chi2 the fit's chi^2; meta the
+        winning model's key, family, teff_k, and logg.
     """
     import airmass_gui
     grid = json.loads(
         Path(airmass_gui.__file__).with_name("sed_model_grid.json")
         .read_text(encoding="utf-8"))
-    flux = grid["models"]["10000"]["band_flux"]
     order = "UBVRIJHK"
     data = {"J": (-0.177, 0.206), "H": (-0.029, 0.146),
             "K": (0.129, 0.186)}
-    nF = nM = 0.0
-    for b, (mag, err) in data.items():
-        f = FL[b] * 10 ** (-0.4 * mag)
-        m = flux[order.index(b)]
-        w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
-        nF += w * f * m
-        nM += w * m * m
-    n = nF / nM
+
+    def _fit_one(flux):
+        nF = nM = 0.0
+        for b, (mag, err) in data.items():
+            f = FL[b] * 10 ** (-0.4 * mag)
+            m = flux[order.index(b)]
+            w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
+            nF += w * f * m
+            nM += w * m * m
+        n = nF / nM
+        chi2 = 0.0
+        for b, (mag, err) in data.items():
+            f = FL[b] * 10 ** (-0.4 * mag)
+            m = flux[order.index(b)]
+            w = 1.0 / (math.log(10) * 0.4 * f * err) ** 2
+            chi2 += w * (f - n * m) ** 2
+        return n, chi2
+
+    keys = sorted(grid["models"].keys(),
+                  key=lambda k: (int(k.split("-")[0]),
+                                 float(k.split("-")[1])))
+    best_key = None
+    best = None
+    for key in keys:
+        n, chi2 = _fit_one(grid["models"][key]["band_flux"])
+        if best is None or chi2 < best[1]:
+            best_key = key
+            best = (n, chi2)
+    n, chi2 = best
+    model = grid["models"][best_key]
+    flux = model["band_flux"]
     mags = {b: "%.3f" % (-2.5 * math.log10(
         n * flux[order.index(b)] / FL[b])) for b in order}
-    return mags, n
+    return mags, n, chi2, {"key": best_key, "family": model["family"],
+                           "teff_k": model["teff_k"],
+                           "logg": model["logg"]}
 
 DRIVER = r"""
 var __driverDone = false;
@@ -864,20 +892,24 @@ class TestSedLive(unittest.TestCase):
         """First use looks Vega up once, plots all 8 bands, and exports CSV.
 
         The status line carries the model-spectrum fit (the record's
-        A0V type and 130.23 +/- 0.36 mas parallax fit the 10000 K
-        model over J, H, K and derive the radius), and the table's
+        J, H, K magnitudes and 130.23 +/- 0.36 mas parallax fit the
+        10000 K, log g 5.0 model over J, H, K and derive the
+        radius), and the table's
         Model magnitude column and the CSV's model_magnitude column
         and # Model: header line carry the model's synthetic
         photometry per band.
         """
-        mags, n = _vega_model_mags()
+        mags, n, chi2, meta = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["noTargetsStatus"],
                          "Add a target to plot its SED.")
         self.assertTrue(info["queryingShown"],
                         "no 'Querying' status while the lookup is in flight")
-        self.assertIn("Model spectrum: BT-NextGen 10000 K",
-                      info["status"])
+        self.assertIn(
+            "Model spectrum (Teff, log g fitted): %s %d K "
+            "(log g %.1f, [Fe/H] 0.0)"
+            % (meta["family"], meta["teff_k"], meta["logg"]),
+            info["status"])
         self.assertIn("J, H, K", info["status"])
         self.assertIn("R = ", info["status"])
         self.assertIn("The model curve plots in the flux units.",
@@ -919,9 +951,11 @@ class TestSedLive(unittest.TestCase):
             "# Coordinates: 18:36:56.34 / +38:47:01.28 "
             "(ICRS J2000, or of date with a stored ephemeris)",
             "# Photometry: CDS Simbad (lookup for Vega)",
-            "# Model: BT-NextGen 10000 K (log g 4.5, [Fe/H] 0.0); "
-            "\u03c7\u00b2/dof 0.35/2 over J, H, K; N = (R/d)\u00b2 = "
-            + "%.3e" % n,
+            "# Model (Teff, log g fitted): %s %d K (log g %.1f, "
+            "[Fe/H] 0.0); \u03c7\u00b2/dof %.2f/2 over J, H, K; "
+            "N = (R/d)\u00b2 = %s"
+            % (meta["family"], meta["teff_k"], meta["logg"],
+               chi2 / 2.0, _js_exp(n)),
             "band,wavelength_um,magnitude,magnitude_err,model_magnitude",
             "U,0.3597,0.03,," + mags["U"],
             "V,0.5488,0.03,," + mags["V"],
@@ -1068,7 +1102,7 @@ class TestSedLive(unittest.TestCase):
         and a plain dash for a nameless target), and added to the
         point hover tooltip.
         """
-        mags, n = _vega_model_mags()
+        mags, n, chi2, meta = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["rows"][0],
             "Band|Wavelength (\u00b5m)|Magnitude|Model magnitude|Uncertainty|Reference")
@@ -1170,8 +1204,8 @@ class TestSedLive(unittest.TestCase):
         The single-target view and each All targets section of a
         target with photometry but fewer than two U-K magnitudes
         with stated errors carry the fit's one-line note in its
-        status; a record's decimal spectral subtype (G2V) still
-        parses and fits.
+        status; a record with a spectral type (G2V) still fits from
+        its photometry.
         """
         info = self._driver_result()
         self.assertEqual(info["noSpecNote"],
@@ -1232,7 +1266,7 @@ class TestSedLive(unittest.TestCase):
     def test_sed_all_targets_csv(self):
         """The CSV export in the sentinel choice concatenates one block
         per target with photometry into sed-all.csv."""
-        mags, n = _vega_model_mags()
+        mags, n, chi2, meta = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["allCsvName"], "sed-all.csv")
         for token in (
@@ -1246,7 +1280,9 @@ class TestSedLive(unittest.TestCase):
             self.assertIn(token, info["allCsv"])
         self.assertEqual(info["allCsv"].count("# Target: Vega"), 2)
         self.assertEqual(
-            info["allCsv"].count("# Model: BT-NextGen 10000 K"), 3,
+            info["allCsv"].count(
+                "# Model (Teff, log g fitted): %s %d K"
+                % (meta["family"], meta["teff_k"])), 3,
             "the # Model: line appears once per target with a fit "
             "(Vega, the cached Vega, and Sirius stubbed to Vega's "
             "record)")
@@ -1374,10 +1410,14 @@ class TestSedLive(unittest.TestCase):
         Vega-calibrated bands and carries the
         no-usable-photometry model note.
         """
+        mags, n, chi2, meta = _vega_model_mags()
         info = self._driver_result()
         self.assertEqual(info["vegaFluxPlotted"], 8)
-        self.assertIn("Model spectrum: BT-NextGen 10000 K",
-                      info["vegaFluxStatus"])
+        self.assertIn(
+            "Model spectrum (Teff, log g fitted): %s %d K "
+            "(log g %.1f, [Fe/H] 0.0)"
+            % (meta["family"], meta["teff_k"], meta["logg"]),
+            info["vegaFluxStatus"])
         self.assertNotIn("The model curve plots in the flux units.",
                          info["vegaFluxStatus"])
         self.assertTrue(any("F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9)"
@@ -1462,12 +1502,14 @@ class TestSedLive(unittest.TestCase):
         Python from the embedded grid and the fixture, independently
         of the page's arithmetic.
         """
-        mags, n = _vega_model_mags()
+        mags, n, chi2, meta = _vega_model_mags()
         info = self._driver_result()
         self.assertIn(
-            "# Model: BT-NextGen 10000 K (log g 4.5, [Fe/H] 0.0); "
-            "\u03c7\u00b2/dof 0.35/2 over J, H, K; "
-            "N = (R/d)\u00b2 = " + "%.3e" % n, info["csv"])
+            "# Model (Teff, log g fitted): %s %d K (log g %.1f, "
+            "[Fe/H] 0.0); \u03c7\u00b2/dof %.2f/2 over J, H, K; "
+            "N = (R/d)\u00b2 = %s"
+            % (meta["family"], meta["teff_k"], meta["logg"],
+               chi2 / 2.0, _js_exp(n)), info["csv"])
         for row in ("U,0.3597,0.03,," + mags["U"],
                     "J,1.235,-0.177,0.206," + mags["J"],
                     "H,1.662,-0.029,0.146," + mags["H"],

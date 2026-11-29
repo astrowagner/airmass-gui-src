@@ -62,8 +62,8 @@ the network only for the optional live services: open-meteo weather (the
 hourly overlay when the Weather checkbox is on, and the daily Weather
 report panel when the Weather report checkbox is on), CDS Simbad name
 lookups, finding-chart object queries, and the SED panel's Simbad
-record (the photometry it plots, and, where the record states them,
-the spectral type and parallax its model-spectrum fit uses), the CDS
+record (the photometry it plots, and the parallax its model-spectrum
+fit uses for the radius), the CDS
 HiPS2FITS DSS2-color cutout shown inline in the
 finding chart (with a scale bar), and the weather services behind the
 Weather report. Target names (in the Targets panel, the observing-windows panel, and
@@ -88,20 +88,17 @@ flux densities for the Vega-calibrated bands U, B, V, R, I, J, H, K
 axis; the other bands stay in the table and the CSV), with the axis
 ranges giving the plotted data 20% headroom on each side, connected
 by dashed lines when the panel's Lines checkbox is on (default),
-and, for a target whose record states a usable spectral type and
-the panel's Model fit checkbox is on (default), the fitted
+and, with the panel's Model fit checkbox on (default), the fitted
 BT-Settl / BT-NextGen model spectrum (the one scaling N = (R/d)^2
-least-squares fit to the model at the class's mean temperature, over
-the U-K bands with stated errors; the SVO grid, log g 4.5, [Fe/H]
-0.0, 2300–10000 K, Allard & Homeier 2012, 2012RSPTA.370.2765A,
-embedded in the page) drawn as a faint solid curve in the flux
-units, with chi^2/dof, the derived radius R = d*sqrt(N), and the
-distance in the status line and the target details where the record
-states a parallax; without a usable type the panel grid-searches
-all 46 models for the minimum-chi^2 model instead, and a target
+least-squares fit over the U-K bands with stated errors to the
+minimum-chi^2 model of the embedded grid; the SVO grid, 2300–10000 K
+at log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0,
+Allard & Homeier 2012, 2012RSPTA.370.2765A, embedded in the page),
+drawn as a faint solid curve in the flux units, with chi^2/dof, the
+derived radius R = d*sqrt(N), and the distance in the status line
+and the target details where the record states a parallax; a target
 whose photometry gives no usable fit (fewer than two U-K magnitudes
-with stated errors, or a stated mean temperature outside
-2300–10000 K) carries the fit's one-line status note,
+with stated errors) carries the fit's one-line status note,
 with a table below the plot listing band, wavelength, magnitude, the model magnitude (the fitted model's synthetic photometry per band, a dash where no usable fit exists), uncertainty, and reference, and a CSV download with the same columns (band, wavelength_um, magnitude, magnitude_err, model_magnitude) plus a "# Model:" header line naming the fitted model and its statistics when a fit was made; its Target dropdown
 picks one target or an All targets choice, together (every target on
 the one chart in its own color with a legend, a connector per

@@ -1,14 +1,17 @@
 """Build the SED model-spectrum grid from BT-Settl/BT-NextGen VOTables.
 
-Reads the log g = 4.5, [Fe/H] = 0.0, alpha = 0.0 model spectra for the
-46 effective temperatures the page supports (2300-10000 K) from SVO
-Theoretical Data Access Service VOTable files (fetched from the
-hover2pi/btsettl GitHub mirror, read 2026-11-28), interpolates each
-onto the page's eight photometric pivot wavelengths and onto a fixed
-41-point curve grid, and writes ``src/airmass_gui/sed_model_grid.json``
-(the grid the page embeds), ``tests/fixtures/sed_models_manifest.txt``
-(the SHA-256 of every source file with its URL and date), and a byte
-copy of one source file (the 10000 K model) as a test fixture.
+Reads the [Fe/H] = 0.0, alpha = 0.0 model spectra for the 46
+effective temperatures the page supports (2300-10000 K) at log g
+4.0, 4.5, and 5.0 (and log g 5.5, which the mirror carries only to
+5000 K) from SVO Theoretical Data Access Service VOTable files
+(fetched from the hover2pi/btsettl GitHub mirror, read 2026-11-28;
+the mirror provides no metallicity slices, so [Fe/H] stays 0.0),
+interpolates each onto the page's eight photometric pivot
+wavelengths and onto a fixed 41-point curve grid, and writes
+``src/airmass_gui/sed_model_grid.json`` (the grid the page embeds),
+``tests/fixtures/sed_models_manifest.txt`` (the SHA-256 of every
+source file with its URL and date), and a byte copy of one source
+file (the 10000 K log g 4.5 model) as a test fixture.
 
 Usage:
     python tools/make_sed_model_grid.py [--src DIR]
@@ -43,6 +46,11 @@ TEFFS = [2300, 2500, 2700, 2800, 3000, 3100, 3200, 3400, 3500, 3700,
          5300, 5400, 5500, 5600, 5700, 5800, 5900, 6000, 6100, 6300,
          6400, 6600, 6700, 6900, 7000, 7200, 7600, 7800, 8200, 8400,
          8600, 8800, 9000, 9400, 9600, 10000]
+
+# The log g slices the page's grid search fits over, as file names.
+# The mirror carries log g 5.5 only to 5000 K.
+LOGGS = [("4.0", None), ("4.5", None), ("5.0", None),
+         ("5.5", 5000)]
 
 # The curve grid: 41 points from 0.30 to 3.30 um in 0.075 um steps.
 CURVE_UM = [0.30 + 0.075 * k for k in range(41)]
@@ -155,28 +163,39 @@ def main():
 
     models = {}
     manifest_lines = []
-    for teff in TEFFS:
-        nnn = f"{teff // 100:03d}"
-        matches = sorted(src.glob(f"lte{nnn}-4.5-0.0*.xml"))
-        if len(matches) != 1:
-            raise ValueError(f"{teff} K: {len(matches)} file(s)")
-        path = matches[0]
-        family = "BT-Settl" if "BT-Settl" in path.name else "BT-NextGen"
-        lam, flux = parse_votable(path)
-        band_flux = interp_um(lam, flux, np.asarray(pivots))
-        curve = interp_um(lam, flux, np.asarray(CURVE_UM))
-        models[str(teff)] = {
-            "teff_k": teff,
-            "family": family,
-            "file": path.name,
-            "band_flux": [sig7(x) for x in band_flux],
-            "curve": [[sig7(u), sig7(f)]
-                      for u, f in zip(CURVE_UM, curve)],
-        }
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        manifest_lines.append(
-            f"{digest}  {path.name}  {MIRROR_HOST}{path.name}  {RETRIEVED}")
-        print(teff, family, "band_flux U/K:", band_flux[0], band_flux[-1])
+    for logg_str, max_teff in LOGGS:
+        for teff in TEFFS:
+            if max_teff is not None and teff > max_teff:
+                continue
+            nnn = f"{teff // 100:03d}"
+            matches = sorted(src.glob(f"lte{nnn}-{logg_str}-0.0*.xml"))
+            if len(matches) != 1:
+                raise ValueError(
+                    f"{teff} K log g {logg_str}: {len(matches)} file(s)")
+            path = matches[0]
+            family = ("BT-Settl" if "BT-Settl" in path.name
+                      else "BT-NextGen")
+            lam, flux = parse_votable(path)
+            band_flux = interp_um(lam, flux, np.asarray(pivots))
+            curve = interp_um(lam, flux, np.asarray(CURVE_UM))
+            models[f"{teff}-{logg_str}"] = {
+                "teff_k": teff,
+                "logg": float(logg_str),
+                "family": family,
+                "file": path.name,
+                "band_flux": [sig7(x) for x in band_flux],
+                "curve": [[sig7(u), sig7(f)]
+                          for u, f in zip(CURVE_UM, curve)],
+            }
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            manifest_lines.append(
+                f"{digest}  {path.name}  {MIRROR_HOST}{path.name}"
+                f"  {RETRIEVED}")
+            print(teff, logg_str, family,
+                  "band_flux U/K:", band_flux[0], band_flux[-1])
+    manifest_lines.sort(key=lambda l: (
+        int(l.split("  ")[1][3:6]),
+        l.split("  ")[1].split("-")[1]))
 
     grid = {
         "source": {
@@ -186,7 +205,7 @@ def main():
             "reference": "2012RSPTA.370.2765A",
             "host": MIRROR_HOST.rstrip("/"),
             "retrieved": RETRIEVED,
-            "logg": 4.5,
+            "logg_values": [4.0, 4.5, 5.0, 5.5],
             "meta": 0.0,
             "alpha": 0.0,
             "wavelength_unit": "um",
@@ -194,8 +213,11 @@ def main():
             "flux_to_w_m2_um_minus1": ERG_CM2_S_A_TO_W_M2_UM,
             "note": "Fetched from the hover2pi/btsettl GitHub mirror of "
                     "the SVO grid (the SVO/CDS hosts are not reachable "
-                    "from this machine); the 10000 K file is preserved "
-                    "unedited at tests/fixtures/btsettl_lte100_4p5.xml.",
+                    "from this machine; the mirror provides no "
+                    "metallicity slices, so meta stays 0.0, and it "
+                    "carries log g 5.5 only to 5000 K); the 10000 K "
+                    "log g 4.5 file is preserved unedited at "
+                    "tests/fixtures/btsettl_lte100_4p5.xml.",
         },
         "teff_pivots_um": [sig7(x) for x in pivots],
         "models": models,
