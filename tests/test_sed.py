@@ -77,7 +77,8 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 hoverAfterLeave: "",
                 togetherHoverPts: 0, togetherHoverText: null,
                 fluxHoverPts: 0, fluxHoverText: null,
-                selWidths: null };
+                selWidths: null,
+                refCell: null, refCell2: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -91,11 +92,30 @@ function __rowTexts() {
   var out = [];
   for (var i = 0; i < wrap.children[0].children.length; i++) {
     var tr = wrap.children[0].children[i], cells = [];
-    for (var j = 0; j < tr.children.length; j++)
-      cells.push(tr.children[j].textContent);
+    for (var j = 0; j < tr.children.length; j++) {
+      var td = tr.children[j];
+      // Browser textContent includes the child anchor's text; the
+      // stub's per-element textContent does not.
+      cells.push(td.children.length ? td.children[0].textContent
+                                    : td.textContent);
+    }
     out.push(cells.join("|"));
   }
   return out;
+}
+
+function __lastRefCell() {
+  var wrap = $("sed-table-wrap");
+  if (!wrap.children.length) return null;
+  var table = wrap.children[0];
+  if (table.children.length < 2) return null;
+  var tr = table.children[1];
+  var td = tr.children[tr.children.length - 1];
+  if (td.children.length) {
+    var a = td.children[0];
+    return { text: a.textContent, href: a.href, target: a.target };
+  }
+  return { text: td.textContent, href: null, target: null };
 }
 
 async function __main() {
@@ -147,6 +167,7 @@ async function __main() {
     await Promise.resolve();
   __probe.status = $("sed-status").textContent;
   __probe.rows = __rowTexts();
+  __probe.refCell = __lastRefCell();
   __probe.simbad = __simbadCount();
   __probe.stored = state.objects[0].fluxes;
   __probe.plotted = drawSedCanvas(
@@ -201,6 +222,7 @@ async function __main() {
   state.options.sedTarget = "1";
   updateSedPanel();
   __probe.rows2 = __rowTexts();
+  __probe.refCell2 = __lastRefCell();
   __probe.simbad2 = __simbadCount();
   __probe.plotted2 = drawSedCanvas(
       sedBands(state.objects[1].fluxes), state.objects[1].color);
@@ -631,8 +653,8 @@ class TestSedLive(unittest.TestCase):
         # is kept in the table and the CSV but not plotted.
         self.assertEqual(info["rows2"], [
             "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference",
-            "V|0.55|0.03|0.02|-",
-            "XX|-|1.5|-|-",
+            "V|0.55|0.03|0.02|Simbad",
+            "XX|-|1.5|-|Simbad",
         ])
         self.assertEqual(info["simbad2"], 1)
         self.assertEqual(info["plotted2"], 1)
@@ -748,16 +770,28 @@ class TestSedLive(unittest.TestCase):
 
         A Simbad flux line's bibliography code (after the error
         brackets and the quality letter) is stored with the flux,
-        listed in the table's Reference column (a dash where the
-        record lacks one, as for hand-set photometry), and added to
-        the point hover tooltip.
+        listed in the table's Reference column (each cell of a named
+        target's table links to that target's CDS Simbad name-search
+        page, the word Simbad where the record lacks a reference,
+        and a plain dash for a nameless target), and added to the
+        point hover tooltip.
         """
         info = self._driver_result()
         self.assertEqual(info["rows"][0],
             "Band|Wavelength (\u00b5m)|Magnitude|Uncertainty|Reference")
         self.assertEqual(info["rows"][6],
             "J|1.235|-0.177|0.206|2003yCat.2246....0C")
-        self.assertEqual(info["rows2"][1], "V|0.55|0.03|0.02|-")
+        self.assertEqual(info["refCell"], {
+            "text": "2002yCat.2237....0D",
+            "href": "https://simbad.cfa.harvard.edu/simbad/"
+                    "sim-basic?Ident=Vega",
+            "target": "_blank"})
+        self.assertEqual(info["rows2"][1], "V|0.55|0.03|0.02|Simbad")
+        self.assertEqual(info["refCell2"], {
+            "text": "Simbad",
+            "href": "https://simbad.cfa.harvard.edu/simbad/"
+                    "sim-basic?Ident=Other",
+            "target": "_blank"})
         self.assertEqual(info["stored"]["U"]["ref"],
                          "2002yCat.2237....0D")
 
