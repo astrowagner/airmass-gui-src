@@ -89,6 +89,7 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 togetherSimbad: 0, togetherChartShown: false,
                 siriusStored: null,
                 sepChartHidden: false, sepSections: [], sepArcs: 0,
+                sepCanvasW: [],
                 rangeUmin: null, rangeUmax: null, rangeGmin: null,
                 rangeGmax: null, linesChkDefault: null,
                 sedLinesDefault: null, lineDashOn: [], lineToOn: 0,
@@ -516,17 +517,43 @@ async function __main() {
   __probe.togetherLineOn = __ltLog.length;
 
   // separate: one canvas and table per target; the main chart is
-  // hidden. With no manual height, each per-target canvas is the
-  // proportional height (300 px for the stub's 600 px width).
+  // hidden. The per-target canvases are connected to the panel
+  // before they draw, so each reads the panel's width (900 px once
+  // connected in the stub) and takes the proportional height (450
+  // px with no manual height set).
   state.options.sedTarget = "separate";
   sedSizeH = null;
   __arcLog.length = 0;
+  var __mkCanvas = document.createElement;
+  document.createElement = function (tag) {
+    var el = __mkCanvas(tag);
+    if (tag === "canvas") {
+      Object.defineProperty(el, "clientWidth", {
+        get: function () {
+          var p = el.parentElement;
+          while (p) {
+            if (p === $("sed-table-wrap")) return 900;
+            p = p.parentElement;
+          }
+          return 0;
+        }
+      });
+    }
+    return el;
+  };
   updateSedPanel();
   for (var t2 = 0; t2 < 20 && __arcLog.length === 0; t2++)
     await Promise.resolve();
   __probe.sepChartHidden = $("sed-chart").style.display === "none";
   __probe.sepSections = __sedSections();
   __probe.sepArcs = __arcLog.length;
+  var __sw = $("sed-table-wrap");
+  for (var si = 0; si < __sw.children.length; si++) {
+    var sk = __sw.children[si].children;
+    for (var sj = 0; sj < sk.length; sj++)
+      if (sk[sj].tagName === "CANVAS")
+        __probe.sepCanvasW.push(sk[sj].width);
+  }
 
   // CSV in the sentinel mode: one block per target with photometry.
   state.options.sedTarget = "together";
@@ -996,8 +1023,9 @@ class TestSedLive(unittest.TestCase):
         """The separate choice gives each target its own canvas and table.
 
         The main chart is hidden; each of the four targets gets a
-        section with a canvas (the proportional 300 px height with no
-        manual height set) and a table (9 + 3 + 9 + 9 rows), and the
+        section with a canvas (the proportional 450 px height for
+        the stub's connected 900 px width, with no manual height
+        set) and a table (9 + 3 + 9 + 9 rows), and the
         total plotted bands across the sections is 25. The sections
         of the three targets whose records state a spectral type
         carry the model-spectrum fit in their status; the 'Other'
@@ -1010,7 +1038,7 @@ class TestSedLive(unittest.TestCase):
         self.assertEqual([s["name"] for s in secs],
                          ["Vega", "Other", "Vega", "Sirius"])
         self.assertTrue(all(s["canvas"] for s in secs))
-        self.assertTrue(all(s["canvasH"] == "300px" for s in secs))
+        self.assertTrue(all(s["canvasH"] == "450px" for s in secs))
         self.assertEqual([s["rows"] for s in secs], [9, 3, 9, 9])
         self.assertEqual(secs[1]["status"],
                          "No spectral type for this target; no "
@@ -1018,6 +1046,21 @@ class TestSedLive(unittest.TestCase):
         self.assertTrue(all("Model spectrum" in secs[i]["status"]
                             for i in (0, 2, 3)))
         self.assertEqual(info["sepArcs"], 25)
+
+    def test_sed_separate_canvas_sized_from_dom(self):
+        """Each per-target canvas sizes from the panel's width.
+
+        The separate sections are appended to the panel before
+        their canvases draw, so each canvas reads the panel's
+        width (900 px in the stub, once connected) and takes the
+        proportional height (450 px, the min of the 560 px cap and
+        half the width) with the stub's device-pixel-ratio backing
+        store (1800 px wide).
+        """
+        info = self._driver_result()
+        self.assertEqual([s["canvasH"] for s in info["sepSections"]],
+                         ["450px"] * 4)
+        self.assertEqual(info["sepCanvasW"], [1800] * 4)
 
     def test_sed_all_targets_csv(self):
         """The CSV export in the sentinel choice concatenates one block
