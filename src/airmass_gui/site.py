@@ -591,10 +591,10 @@ footer li { margin-bottom: 0.2rem; }
 Hovering within 8 px of a plotted point shows a tooltip anchored 12
 px below it with the band (the target&rsquo;s name first in the All
 targets (together) view), the effective wavelength in &micro;m, and
-the magnitude with its uncertainty when stated (plus the plotted
-value in the flux units and the band&rsquo;s reference where the
-record states one); it hides when the pointer moves off the point
-or off the plot.</li>
+the magnitude with its uncertainty when stated, both flux values
+(F&lambda; and &lambda;F&lambda;) for the AB-calibrated bands F606W and
+F814W, and the band&rsquo;s reference where the record states one;
+it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -625,12 +625,13 @@ Hovering within 8 px of a plotted point raises a tooltip anchored
 would overflow the panel&rsquo;s right edge) with the band (the
 target&rsquo;s name plus two spaces in the together view), the
 effective wavelength in &micro;m to three decimals, the magnitude
-with its uncertainty when the record states one, and, in the flux
-units, the plotted value under the units&rsquo; axis label in
-three-decimal exponential notation, and finally the band&rsquo;s
-reference where the record states one; it hides when the pointer
-leaves the point or the canvas, when the panel updates or the
-canvases redraw, and while a panel or plot drag is in progress.</li>
+with its uncertainty when the record states one, both flux values
+under their units&rsquo; axis labels (F&lambda; and &lambda;F&lambda;) in
+three-decimal exponential notation for the AB-calibrated bands
+(F606W, F814W), and finally the band&rsquo;s reference where the
+record states one; it hides when the pointer leaves the point or
+the canvas, when the panel updates or the canvases redraw, and
+while a panel or plot drag is in progress.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -6775,23 +6776,28 @@ function sedPointAt(canvas, x, y) {
  * The lines are the band (the target's name plus two spaces in the
  * together view), the effective wavelength in micrometers to three
  * decimals, and the magnitude with its error when the record states
- * one; in the flux units a line gives the plotted value under the
- * units' axis label, in three-decimal exponential notation; a final
+ * one; for the AB-calibrated bands (F606W, F814W) two more lines
+ * give both flux values, F_lambda in W m^-2 um^-1 and lambda
+ * F_lambda in W m^-2, under their axis labels, in three-decimal
+ * exponential notation (other bands show no flux lines); a final
  * line gives the reference where the record states one.
  *
  * @param {Object} pt - A point record from a canvas's __sedPts:
  *     band, um, mag, err, ref, yval, and label in the together view.
- * @param {string} units - The SED units choice: "mag", "flux", or
- *     "fluxlam".
  * @returns {string} The tooltip text, lines joined with newlines.
  */
-function sedTooltipText(pt, units) {
+function sedTooltipText(pt) {
   var lines = [(pt.label ? pt.label + "  " : "") + pt.band,
                "\u03bb = " + pt.um.toFixed(3) + " \u00b5m",
                "mag = " + pt.mag
                  + (pt.err != null ? " \u00b1 " + pt.err : "")];
-  if (units !== "mag")
-    lines.push(sedUnitsYLabel(units) + " = " + pt.yval.toExponential(3));
+  if (sedFluxZeroUm(pt.band) != null) {
+    var row = { band: pt.band, um: pt.um, mag: pt.mag };
+    lines.push(sedUnitsYLabel("flux") + " = "
+               + sedYVal(row, "flux").toExponential(3));
+    lines.push(sedUnitsYLabel("fluxlam") + " = "
+               + sedYVal(row, "fluxlam").toExponential(3));
+  }
   if (pt.ref != null) lines.push("ref = " + pt.ref);
   return lines.join("\n");
 }
@@ -6822,7 +6828,7 @@ function showSedTooltip(canvas, pt) {
     left = base + pt.x - (tip.offsetWidth || 0) - 4;
   tip.style.left = left + "px";
   tip.style.top = (cr.top - pr.top + pt.y + 12) + "px";
-  tip.textContent = sedTooltipText(pt, state.options.sedUnits);
+  tip.textContent = sedTooltipText(pt);
   tip.style.display = "block";
 }
 

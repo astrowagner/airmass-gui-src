@@ -95,7 +95,7 @@ concatenates one block per target with photometry; the plot resizes
 with its window like the airmass chart (a manual height from a
 bottom-edge or corner drag on the window, or from dragging the strip
 under the plot, otherwise half the width,
-both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; the plotted value in the flux units; the band's reference where the record states one) in a tooltip anchored below the point. The panel order is per-page only and is
+both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; both flux values, F_lambda and lambda F_lambda, for the AB-calibrated bands F606W and F814W; the band's reference where the record states one) in a tooltip anchored below the point. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).

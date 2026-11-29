@@ -75,7 +75,8 @@ var __probe = { noTargetsStatus: "", queryingShown: false, status: "",
                 hoverPts: 0, hoverShown: null, hoverText: null,
                 hoverTopDelta: null, hoverMissShown: "",
                 hoverAfterLeave: "",
-                togetherHoverPts: 0, togetherHoverText: null };
+                togetherHoverPts: 0, togetherHoverText: null,
+                fluxHoverPts: 0, fluxHoverText: null };
 
 function __simbadCount() {
   return __fetchLog.filter(function (u) {
@@ -494,6 +495,22 @@ async function __main() {
     __us.value = "mag";
     __us.__handlers.change.call(__us, { type: "change" });
     __probe.unitsAfterRevert = state.options.sedUnits;
+
+    // ---- all-units hover tooltip: the FluxT F606W point ----
+    state.options.sedTarget = String(__fi);
+    state.options.sedUnits = "mag";
+    updateSedPanel();
+    var __fh = __sc.__sedPts || [];
+    __probe.fluxHoverPts = __fh.length;
+    if (__fh.length && __sc.__handlers && __sc.__handlers.mousemove) {
+      __sc.__handlers.mousemove.call(__sc,
+          { clientX: __fh[0].x, clientY: __fh[0].y });
+      var __tip3 = null;
+      var __kids3 = $("sed-panel").children;
+      for (var ti3 = 0; ti3 < __kids3.length; ti3++)
+        if (__kids3[ti3].className === "sed-tooltip") __tip3 = __kids3[ti3];
+      __probe.fluxHoverText = __tip3 ? __tip3.textContent : null;
+    }
     state.options.sedTarget = "0";
     updateSedPanel();
   }
@@ -678,6 +695,25 @@ class TestSedLive(unittest.TestCase):
             info["togetherHoverText"],
             "Vega  U\n\u03bb = 0.365 \u00b5m\nmag = 0.03\n"
             "ref = 2002yCat.2237....0D")
+
+    def test_sed_tooltip_all_units(self):
+        """The hover lists every brightness unit an AB band can give.
+
+        For the AB-calibrated bands (F606W, F814W) the tooltip adds
+        both flux values, F_lambda and lambda F_lambda, in
+        three-decimal exponential notation, in the magnitudes mode as
+        in the flux modes, alongside the magnitude; other bands show
+        no flux lines.
+        """
+        info = self._driver_result()
+        f6 = FL606W * 10 ** (-0.4 * 8.0)
+        self.assertEqual(info["fluxHoverPts"], 2)
+        self.assertEqual(
+            info["fluxHoverText"],
+            "F606W\n\u03bb = 0.606 \u00b5m\nmag = 8 \u00b1 0.05\n"
+            "F\u03bb (W m\u207b\u00b2 \u00b5m\u207b\u00b9) = %.3e\n"
+            "\u03bbF\u03bb (W m\u207b\u00b2) = %.3e"
+            % (f6, f6 * 0.606))
 
     def test_sed_reference_column(self):
         """The table lists each band's reference; the tooltip shows it.
