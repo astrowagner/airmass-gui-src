@@ -216,6 +216,8 @@ label.field span { flex: 0 0 96px; }
 .field-row { display: flex; align-items: center; gap: 0.5rem; }
 .field-row label.field { flex: 1; }
 .field-row button { flex: none; }
+.shift-row { display: flex; gap: 0.3rem; margin: 0.22rem 0 0.22rem 104px; }
+.shift-btn { flex: 1; padding: 2px 0; font-size: 0.78rem; }
 input, select {
   background: var(--bg); color: var(--fg); border: 1px solid var(--border);
   border-radius: 6px; padding: 0.24rem 0.4rem; font: inherit; font-size: 0.83rem;
@@ -447,10 +449,18 @@ footer li { margin-bottom: 0.2rem; }
       <button id="today-btn" title="Center the range on tonight's midnight (keeps the duration)">Today</button>
     </div>
     <div class="field-row">
-      <label class="field"><span>Duration (days)</span><input id="days" type="number" step="0.1" min="0.25" max="30"></label>
-      <button id="days-1" title="Set the duration to 1 day">1</button>
-      <button id="days-2" title="Set the duration to 2 days">2</button>
-      <button id="days-3" title="Set the duration to 3 days">3</button>
+      <label class="field"><span>End</span><input id="end" type="text" placeholder="YYYY-MM-DD HH:MM" spellcheck="false"></label>
+      <button id="days-1" title="Make the range 1 day long from the start">1</button>
+      <button id="days-2" title="Make the range 2 days long from the start">2</button>
+      <button id="days-3" title="Make the range 3 days long from the start">3</button>
+    </div>
+    <div class="shift-row">
+      <button id="shift-nmo" class="shift-btn" title="Move the whole range back one month (keeps its duration)">&minus;1 mo</button>
+      <button id="shift-nwk" class="shift-btn" title="Move the whole range back one week (keeps its duration)">&minus;1 wk</button>
+      <button id="shift-nd" class="shift-btn" title="Move the whole range back one day (keeps its duration)">&minus;1 d</button>
+      <button id="shift-pd" class="shift-btn" title="Move the whole range forward one day (keeps its duration)">+1 d</button>
+      <button id="shift-pwk" class="shift-btn" title="Move the whole range forward one week (keeps its duration)">+1 wk</button>
+      <button id="shift-pmo" class="shift-btn" title="Move the whole range forward one month (keeps its duration)">+1 mo</button>
     </div>
     <div class="field-row">
       <label class="field"><span>Night of</span><select id="night-of"></select></label>
@@ -613,7 +623,7 @@ footer li { margin-bottom: 0.2rem; }
 <summary>Instructions</summary>
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
-<li><b>Time range</b>: the start date in local time and the number of days shown; the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
+<li><b>Time range</b>: the Start and End fields bound the range in local time; editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle); the LST axis option
 relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
@@ -3435,7 +3445,8 @@ function syncAllControls() {
   $("elev").value = obs.elevation_m;
   buildTzSelect();
   $("start").value = String(state.time_range.start || "").replace("T", " ");
-  $("days").value = state.time_range.days;
+  var end = endUtcMs();
+  $("end").value = end == null ? "" : localStamp(end);
   refreshNightOf();
   $("windows-chk").checked = !!state.options.windows;
   $("bands-chk").checked = !!state.options.bands;
@@ -8588,7 +8599,7 @@ $("zoom-reset").addEventListener("click", function () {
  *
  * @returns {undefined} Nothing returned.
  *
- * Outputs: state.time_range, the Start and Duration fields, a
+ * Outputs: state.time_range, the Start and End fields, a
  * saved state, and a scheduled redraw.
  */
 function centerNow() {
@@ -8933,6 +8944,20 @@ $("start").addEventListener("input", function () {
   saveState();
   scheduleRedraw();
 });
+// End stamp: 'YYYY-MM-DD HH:MM' local; commits as a new duration
+// (end minus start); an end at or before the start is ignored.
+$("end").addEventListener("input", function () {
+  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(this.value);
+  var s = startUtcMs();
+  if (!m || s == null) return;
+  var e = wallToUtc(resolveTz(state.observatory.timezone),
+                    +m[1], +m[2], +m[3], +m[4], +m[5], 0);
+  if (e <= s) return;
+  state.time_range.days = Math.round((e - s) / 86400000 * 10000) / 10000;
+  invalidateView();
+  saveState();
+  scheduleRedraw();
+});
 // Today button: center the range on tonight's midnight (the 00:00
 // that ends tonight, in the observatory's time zone), keeping the
 // duration, and commit it like typing into the Start field.
@@ -8960,30 +8985,82 @@ $("night-of").addEventListener("change", function () {
   saveState();
   scheduleRedraw();
 });
-$("days").addEventListener("input", function () {
-  var v = parseFloat(this.value);
-  if (isFinite(v) && v > 0) state.time_range.days = v;
-  invalidateView();
-  saveState();
-  scheduleRedraw();
-});
 
 /**
- * Set the window duration from a preset button.
+ * Set the window duration from the 1 / 2 / 3 preset buttons.
  *
- * Writes the duration to the Duration field and refires its input
- * event so the field's input handler commits the value, invalidates
- * the view, and saves the state.
+ * Writes the duration in days to the state (the start is kept, so the
+ * end moves), invalidates the zoomed view, saves the state, and
+ * schedules a redraw.
  *
  * @param {number} n - Duration in days.
  */
 function setDurationDays(n) {
-  $("days").value = n;
-  $("days").dispatchEvent(new Event("input"));
+  state.time_range.days = n;
+  syncAllControls();
+  invalidateView();
+  saveState();
+  scheduleRedraw();
 }
 [1, 2, 3].forEach(function (n) {
   $("days-" + n).addEventListener("click", function () {
     setDurationDays(n);
+  });
+});
+
+/**
+ * Number of days in a calendar month.
+ *
+ * @param {number} y - Year.
+ * @param {number} mo - Month, 1-12.
+ * @returns {number} Days in that month (28-31).
+ */
+function monthLen(y, mo) {
+  return new Date(Date.UTC(y, mo, 0)).getUTCDate();
+}
+
+/**
+ * Shift the whole time range, keeping its duration.
+ *
+ * With a nonzero month count the start moves by that many local
+ * calendar months, clamping the day of month to the shorter month
+ * (January 31 becomes February 28); otherwise it moves by whole
+ * 24-hour blocks. The end follows the start; the zoomed view is
+ * discarded and the range is committed and saved.
+ *
+ * @param {number} months - Calendar months to move the start by (0, +1, or -1).
+ * @param {number} days - 24-hour blocks to move the start by (0, +1, or +7).
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: state.time_range, the Start and End fields, a saved state,
+ * and a scheduled redraw.
+ */
+function shiftRange(months, days) {
+  var s = startUtcMs();
+  if (s == null) return;
+  var tz = resolveTz(state.observatory.timezone);
+  var ns;
+  if (months) {
+    var p = tzParts(tz, s);
+    var total = p.year * 12 + (p.month - 1) + months;
+    var y = Math.floor(total / 12);
+    var mo = total - y * 12 + 1;
+    ns = wallToUtc(tz, y, mo, Math.min(p.day, monthLen(y, mo)),
+                   p.hour, p.minute, 0);
+  } else {
+    ns = s + days * 86400000;
+  }
+  state.time_range.start = localStamp(ns);
+  syncAllControls();
+  invalidateView();
+  saveState();
+  scheduleRedraw();
+}
+[["shift-pd", 0, 1], ["shift-nd", 0, -1], ["shift-pwk", 0, 7],
+ ["shift-nwk", 0, -7], ["shift-pmo", 1, 0], ["shift-nmo", -1, 0]]
+.forEach(function (b) {
+  $(b[0]).addEventListener("click", function () {
+    shiftRange(b[1], b[2]);
   });
 });
 $("windows-chk").addEventListener("change", function () {

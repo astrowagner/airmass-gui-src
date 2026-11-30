@@ -2823,6 +2823,123 @@ class CenterNowTests(unittest.TestCase):
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class TimeRangeControlsTests(unittest.TestCase):
+    """Start and End fields plus the +/- day, week, month shift buttons.
+
+    The Time range panel shows the range's start and end as local
+    'YYYY-MM-DD HH:MM' stamps (the end is the start plus the
+    duration). Typing an end commits it as a new duration; an end at
+    or before the start is ignored. The six shift buttons move the
+    whole range, start and end alike, by one day, one week, or one
+    calendar month, keeping the duration; the month steps follow the
+    local calendar and clamp the day of month to the target month's
+    last day.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(STUBS
+                          .replace("__ALL_IDS__", json.dumps(all_ids))
+                          .replace("__TZ_TABLE__", json.dumps(
+                              {"UTC": 0, "America/Phoenix": -7}))
+                          .replace("__SIMBAD_BODY__", json.dumps(""))
+                          .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                          .replace("__OPEN_METEO_BODY__",
+                                   json.dumps(json.dumps({})))
+                          + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, start, days):
+        """Load a one-target state with the given start stamp and days."""
+        self.interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{"name": "t", "ra": "18:36:56.3",'
+            ' "dec": "+38:47:01.5"}],'
+            ' time_range: { start: "' + start + '", days: ' + repr(days)
+            + ' } }); $("end").value = ""; syncAllControls(); 0')
+
+    def test_shift_controls_present(self):
+        """The panel offers an End field and six shift buttons."""
+        self.assertIn('<input id="end" type="text"', self.page)
+        for bid in ("shift-nmo", "shift-nwk", "shift-nd",
+                    "shift-pd", "shift-pwk", "shift-pmo"):
+            self.assertIn('id="%s"' % bid, self.page)
+        self.assertIn("function shiftRange(", self.page)
+        self.assertNotIn('id="days"', self.page)
+
+    def test_end_field_shows_range_end(self):
+        """syncAllControls fills the End field with start + duration."""
+        self._set_state("2026-11-25 00:00", 2)
+        self.interp.evaljs("syncAllControls(); 0")
+        self.assertEqual(self.interp.evaljs('$("end").value'),
+                         "2026-11-27 00:00")
+
+    def test_end_edit_sets_duration(self):
+        """Typing an end two days after the start sets days to 2."""
+        self._set_state("2026-11-25 00:00", 1)
+        self.interp.evaljs(
+            '$("end").value = "2026-11-27 00:00";'
+            ' $("end").dispatchEvent(new Event("input")); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 2.0)
+        self.assertEqual(self.interp.evaljs("endUtcMs()"),
+                         self.interp.evaljs("startUtcMs() + 172800000"))
+
+    def test_end_before_start_ignored(self):
+        """An end at or before the start does not change the duration."""
+        self._set_state("2026-11-25 00:00", 2)
+        for bad in ("2026-11-24 00:00", "2026-11-25 00:00"):
+            self.interp.evaljs(
+                '$("end").value = "%s";'
+                ' $("end").dispatchEvent(new Event("input")); 0' % bad)
+            self.assertEqual(self.interp.evaljs("state.time_range.days"),
+                             2.0)
+
+    def test_shift_day_and_week_buttons(self):
+        """+/- day and +/- week move start and end, keeping the duration."""
+        self._set_state("2026-11-25 00:00", 2)
+        self.interp.evaljs('$("shift-pd").click(); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2026-11-26 00:00")
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 2.0)
+        self.assertEqual(self.interp.evaljs("endUtcMs()"),
+                         int(datetime(2026, 11, 28, 7, 0,
+                                       tzinfo=timezone.utc)
+                             .timestamp() * 1000))
+        self.interp.evaljs('$("shift-nwk").click(); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2026-11-19 00:00")
+
+    def test_shift_month_clamps_to_month_end(self):
+        """The month steps follow the calendar, clamping the day of month."""
+        self._set_state("2026-01-31 00:00", 1)
+        self.interp.evaljs('$("shift-pmo").click(); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2026-02-28 00:00")
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 1.0)
+        self._set_state("2026-03-31 00:00", 2)
+        self.interp.evaljs('$("shift-nmo").click(); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2026-02-28 00:00")
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 2.0)
+        self._set_state("2026-01-15 12:00", 0.5)
+        self.interp.evaljs('$("shift-nmo").click(); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2025-12-15 12:00")
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class PanelOrderTests(unittest.TestCase):
     """The up/down arrows in a panel header reorder the panel window.
 
@@ -5421,11 +5538,11 @@ class JsCoreNumericTests(unittest.TestCase):
         self.assertNotIn("normalizeSnr", self.page)
 
     def test_duration_preset_buttons(self):
-        """The Duration row offers 1/2/3 day presets that re-fire the input handler."""
+        """The 1/2/3 day presets set the duration, which moves the End field."""
         for n in (1, 2, 3):
             self.assertIn('<button id="days-%d" title=' % n, self.page)
         self.assertIn("function setDurationDays", self.page)
-        self.assertIn('dispatchEvent(new Event("input"))', self.page)
+        self.assertIn("state.time_range.days = n;", self.page)
 
     def test_moon_glyph_illum_label(self):
         """The midnight moon glyph is radius 8 and carries its % illumination."""

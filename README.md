@@ -77,7 +77,9 @@ The Curve dropdown in the Display panel offers the airmass, altitude, azimuth, a
 directly in a browser or drop the file into a GitHub Pages repository.
 
 The page is fully interactive: edit the observatory (preset or custom
-coordinates/time zone), the start time and duration, and the target list,
+coordinates/time zone), the start and end of the time range (or its
+duration with the 1/2/3 buttons, shifted with the +/- day/week/month
+buttons), and the target list,
 pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
