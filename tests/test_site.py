@@ -749,7 +749,7 @@ class PresetAuthorityPageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -775,6 +775,7 @@ class PresetAuthorityPageTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
         cls.interp.evaljs(stubs + ";\n0")
@@ -843,7 +844,7 @@ class SecurityPageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -869,6 +870,7 @@ class SecurityPageTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
         cls.interp.evaljs(stubs + ";\n0")
@@ -1012,7 +1014,7 @@ class UsableBandsToggleTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1037,6 +1039,7 @@ class UsableBandsToggleTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1124,7 +1127,7 @@ class LstAxisTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1149,6 +1152,7 @@ class LstAxisTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1259,7 +1263,7 @@ class PaCurveTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1284,6 +1288,7 @@ class PaCurveTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1436,7 +1441,7 @@ class AstroGridCacheTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1461,6 +1466,7 @@ class AstroGridCacheTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps(om_body))))
         cls.interp = dukpy.JSInterpreter()
@@ -1654,7 +1660,7 @@ class PanelTargetSelectTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1672,6 +1678,7 @@ class PanelTargetSelectTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -1907,7 +1914,7 @@ class CdsSkyImageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -1925,6 +1932,7 @@ class CdsSkyImageTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -2657,7 +2665,7 @@ class SummaryMoonMidnightTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2675,6 +2683,7 @@ class SummaryMoonMidnightTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -2738,7 +2747,7 @@ class CenterNowTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2756,6 +2765,7 @@ class CenterNowTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -2860,7 +2870,7 @@ class TimeRangeControlsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2874,6 +2884,7 @@ class TimeRangeControlsTests(unittest.TestCase):
                               {"UTC": 0, "America/Phoenix": -7}))
                           .replace("__SIMBAD_BODY__", json.dumps(""))
                           .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                          .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                           .replace("__OPEN_METEO_BODY__",
                                    json.dumps(json.dumps({})))
                           + ";\n0")
@@ -2967,7 +2978,7 @@ class TimeRangeHardeningTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -2982,6 +2993,7 @@ class TimeRangeHardeningTests(unittest.TestCase):
                 {"UTC": 0, "America/Phoenix": -7}))
             .replace("__SIMBAD_BODY__", json.dumps(""))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({})))
         )
         cls.interp = dukpy.JSInterpreter()
@@ -3174,7 +3186,7 @@ class LoadHardeningTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3189,6 +3201,7 @@ class LoadHardeningTests(unittest.TestCase):
                 {"UTC": 0, "America/Phoenix": -7}))
             .replace("__SIMBAD_BODY__", json.dumps(""))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
 
     def _stored(self):
@@ -3305,7 +3318,7 @@ class PanelOrderTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3323,6 +3336,7 @@ class PanelOrderTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -3528,7 +3542,7 @@ class FindingHoverLayoutTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -3546,6 +3560,7 @@ class FindingHoverLayoutTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -4025,7 +4040,7 @@ class NightOfTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -4043,6 +4058,7 @@ class NightOfTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -4206,7 +4222,7 @@ class WorkspacePresetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -4224,6 +4240,7 @@ class WorkspacePresetTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -4384,7 +4401,7 @@ class MoonRiseSetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -4402,6 +4419,7 @@ class MoonRiseSetTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -4641,7 +4659,7 @@ Meteoblue meteogram for the site's coordinates. The
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -4659,6 +4677,7 @@ Meteoblue meteogram for the site's coordinates. The
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -5937,7 +5956,7 @@ class SimbadLinkTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -5951,6 +5970,7 @@ class SimbadLinkTests(unittest.TestCase):
                               json.dumps({"UTC": 0, "America/Phoenix": -7}))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
         cls.script = script
@@ -6262,7 +6282,7 @@ class NotesPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -6280,6 +6300,7 @@ class NotesPanelTests(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__",
                           json.dumps(json.dumps({}))))
         cls.interp = dukpy.JSInterpreter()
@@ -6470,7 +6491,7 @@ class SedUnitsNoteTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -6488,6 +6509,7 @@ class SedUnitsNoteTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
             cls.interp = dukpy.JSInterpreter()
@@ -6598,7 +6620,7 @@ class StickyHeaderTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -6616,6 +6638,7 @@ class StickyHeaderTests(unittest.TestCase):
                      .replace("__TZ_TABLE__", json.dumps(tz_table))
                      .replace("__SIMBAD_BODY__", json.dumps(""))
                      .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                      .replace("__OPEN_METEO_BODY__",
                               json.dumps(json.dumps({}))))
             cls.interp = dukpy.JSInterpreter()
@@ -6662,7 +6685,7 @@ class TargetsStatusTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from test_weather_live import STUBS, sed_grid_stub_body
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
         with tempfile.TemporaryDirectory() as tmp:
             cls.page = build_site(new_workspace(),
                                   Path(tmp) / "index.html").read_text(
@@ -6678,6 +6701,7 @@ class TargetsStatusTests(unittest.TestCase):
                 {"UTC": 0, "America/Phoenix": -7}))
             .replace("__SIMBAD_BODY__", json.dumps(vega_body))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({})))
         )
         cls.interp = dukpy.JSInterpreter()
@@ -6810,6 +6834,433 @@ class TargetsStatusTests(unittest.TestCase):
             "Give this target a name to link it to CDS Simbad")
         self.assertEqual(
             self.interp.evaljs('$("status").textContent'), "")
+
+
+class SkyViewConstellationsFileTests(unittest.TestCase):
+    """The constellation data file is well formed and self-consistent.
+
+    constellations.json beside the page's package data is the IAU
+    sky-culture data the sky view panel draws: 88 modern
+    constellations, each with its stick-figure line segments, figure
+    stars, and label position. The source block names the two
+    sources: Stellarium's modern sky culture
+    (skycultures/modern/index.json) and the Hipparcos main catalogue
+    rows (hip_main.dat), both read 2026-11-30.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        path = (Path(__file__).resolve().parent.parent
+                / "src" / "airmass_gui" / "constellations.json")
+        cls.data = json.loads(path.read_text(encoding="utf-8"))
+
+    def test_shape(self):
+        """88 constellations with unique names, 710 stars, a source block."""
+        self.assertEqual(len(self.data["constellations"]), 88)
+        names = [c["name"] for c in self.data["constellations"]]
+        self.assertEqual(len(set(names)), len(names))
+        self.assertEqual(len(self.data["stars"]), 710)
+        self.assertTrue(self.data["source"])
+
+    def test_segments_connect_stars(self):
+        """Every figure line joins two catalogue stars.
+
+        Each segment is [ra1, dec1, ra2, dec2] in degrees, and
+        rounding each endpoint to 6 decimals must hit the rounded
+        coordinates of a star in the file (the stars are keyed by
+        Hipparcos id, so the check goes through a coordinate map).
+        """
+        coord_map = {}
+        for hip, (ra, dec, vmag) in self.data["stars"].items():
+            coord_map[(round(ra % 360, 6), round(dec, 6))] = hip
+        for const in self.data["constellations"]:
+            for seg in const["lines"]:
+                self.assertEqual(len(seg), 4, const["name"])
+                for i in (0, 2):
+                    key = (round(seg[i] % 360, 6), round(seg[i + 1], 6))
+                    self.assertIn(key, coord_map,
+                                  const["name"] + " segment " + repr(seg))
+
+    def test_coordinates_in_range(self):
+        """Declinations of the lines, labels, and stars are in [-90, 90]."""
+        for const in self.data["constellations"]:
+            for seg in const["lines"]:
+                self.assertGreaterEqual(seg[1], -90)
+                self.assertLessEqual(seg[1], 90)
+                self.assertGreaterEqual(seg[3], -90)
+                self.assertLessEqual(seg[3], 90)
+            self.assertGreaterEqual(const["label"][1], -90)
+            self.assertLessEqual(const["label"][1], 90)
+        for key, (ra, dec, vmag) in self.data["stars"].items():
+            self.assertGreaterEqual(dec, -90, key)
+            self.assertLessEqual(dec, 90, key)
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewMarkupTests(unittest.TestCase):
+    """The sky view panel is off by default and its checkbox toggles it.
+
+    The Display panel's Sky view checkbox writes state.options.sky
+    (persisted in the browser's storage under the state key) and
+    shows or hides the panel. normalizeState keeps sky only as a
+    boolean and skyTime only as a finite number (an absent or
+    non-numeric skyTime becomes null), so a corrupted stored state
+    or an imported file comes back to the default.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter (real clock; no service replies needed)."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def test_defaults_off(self):
+        """A fresh page: sky off, skyTime null, panel hidden."""
+        interp = self._interp()
+        self.assertFalse(interp.evaljs("state.options.sky === true"))
+        self.assertIsNone(interp.evaljs("state.options.skyTime"))
+        self.assertEqual(
+            interp.evaljs('String($("sky-panel").style.display)'), "none")
+
+    def test_checkbox_toggles_panel_and_state(self):
+        """Checking the box shows the panel and persists sky; unchecking reverts."""
+        interp = self._interp()
+        interp.evaljs('$("sky-chk").checked = true; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.sky === true"))
+        self.assertEqual(
+            interp.evaljs('String($("sky-panel").style.display)'), "")
+        stored = json.loads(
+            interp.evaljs('localStorage.getItem("airmass-gui-site-state")'))
+        self.assertTrue(stored["options"]["sky"])
+        interp.evaljs('$("sky-chk").checked = false; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.sky === true"))
+        self.assertEqual(
+            interp.evaljs('String($("sky-panel").style.display)'), "none")
+
+    def test_normalize_state_sky(self):
+        """normalizeState keeps sky a boolean and skyTime a finite number."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertFalse(opts["sky"])
+        self.assertIsNone(opts["skyTime"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyTime: 'x' } }).options)"))
+        self.assertIsNone(opts["skyTime"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { sky: true, skyTime: 123 } }).options)"))
+        self.assertTrue(opts["sky"])
+        self.assertEqual(opts["skyTime"], 123)
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewTimeTests(unittest.TestCase):
+    """The sky view's time: clamped, wheel-stepped, slider-synced.
+
+    skyTimeMs is the view instant: state.options.skyTime when set,
+    else now when now falls in the range, else the range's midpoint,
+    all clamped to the range. setSkyTime clamps and stores. The
+    wheel on the canvas steps 15 minutes (up forward, down back),
+    the Now button sets now clamped to the range, and the slider
+    and its readout stay in sync with the state.
+    """
+    NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+             .timestamp() * 1000)
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter with the clock pinned to 2026-12-15 12:00 UTC.
+
+        The assignment expression ends in 0 so the eval returns a
+        number, not the function it assigns (dukpy cannot convert a
+        function result).
+        """
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs("Date.now = function () { return %d; }; 0" % self.NOW)
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def _pin_range(self, interp):
+        """Pin the range to 2026-11-25..26 local; return (start, end) in UTC ms."""
+        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
+                      " state.time_range.days = 1.0;"
+                      " state.options.sky = true; 0")
+        return (interp.evaljs("startUtcMs()"), interp.evaljs("endUtcMs()"))
+
+    def test_default_time_is_range_midpoint(self):
+        """skyTime null and now outside the range: skyTimeMs is the midpoint."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        self.assertEqual(s, interp.evaljs("Date.UTC(2026, 10, 25, 7)"))
+        self.assertEqual(e, s + 86400000)
+        self.assertIsNone(interp.evaljs("state.options.skyTime"))
+        self.assertEqual(interp.evaljs("skyTimeMs()"), (s + e) // 2)
+
+    def test_set_sky_time_clamps_to_range(self):
+        """setSkyTime clamps both ends of the range."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs("setSkyTime(%d - 300000);" % s)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
+        interp.evaljs("setSkyTime(%d + 300000);" % e)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+
+    def test_wheel_steps_fifteen_minutes(self):
+        """The wheel steps 15 minutes, clamped at the range ends."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        wheel = ('$("sky-canvas").dispatchEvent({ type: "wheel", deltaY: '
+                 "%d, preventDefault: function () {} }); 0")
+        interp.evaljs("setSkyTime(%d + 3600000);" % s)
+        interp.evaljs(wheel % -120)
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 3600000 + 15 * 60000)
+        interp.evaljs(wheel % 120)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s + 3600000)
+        interp.evaljs("setSkyTime(%d);" % e)
+        interp.evaljs(wheel % -120)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+
+    def test_now_button_clamps_to_range_end(self):
+        """With now past the range, the Now button lands on the range end."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        self.assertGreater(self.NOW, e)
+        interp.evaljs('$("sky-now-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+
+    def test_slider_and_label_sync(self):
+        """The slider's range, step, and value track the state; its input sets it."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs("setSkyTime(%d + 3600000);" % s)
+        self.assertEqual(interp.evaljs('String($("sky-slider").min)'), str(s))
+        self.assertEqual(interp.evaljs('String($("sky-slider").max)'), str(e))
+        self.assertEqual(interp.evaljs('String($("sky-slider").step)'), "60000")
+        self.assertEqual(interp.evaljs('String($("sky-slider").value)'),
+                         str(s + 3600000))
+        self.assertIn("UT",
+                      interp.evaljs('String($("sky-time-label").textContent)'))
+        interp.evaljs('$("sky-slider").value = "%d";' % (s + 2 * 3600000))
+        interp.evaljs('$("sky-slider").dispatchEvent({ type: "input" }); 0')
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 2 * 3600000)
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewGeometryTests(unittest.TestCase):
+    """The sky view's projection and its precess/horizon pipeline.
+
+    skyProject maps the observer's horizon to a circle: the zenith
+    to the center, an altitude to radius r * cos(alt) (the horizon
+    to the rim), north up, east to the left; below the horizon it
+    is null. The full pipeline (JD from UTC ms, ICRS precessed to
+    the mean equinox of date, then the horizon transform) is the
+    same code the airmass chart uses, so it agrees with astropy's
+    pressure-free AltAz transform to well under a tenth of a
+    degree.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter (real clock; no service replies needed)."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def test_sky_project(self):
+        """Zenith to the center, horizon to the rim, north up, east left."""
+        interp = self._interp()
+        js = (
+            "(function () {"
+            "  var c = { x: 400, y: 300 }, r = 200;"
+            "  function check(label, got, x, y) {"
+            "    if (got === null || Math.abs(got.x - x) > 1e-9 ||"
+            "        Math.abs(got.y - y) > 1e-9)"
+            "      throw new Error(label + ': got ' + JSON.stringify(got)"
+            " + ' want (' + x + ', ' + y + ')');"
+            "  }"
+            "  check('zenith', skyProject(90, 0, c, r), 400, 300);"
+            "  check('north horizon', skyProject(0, 0, c, r), 400, 100);"
+            "  check('east horizon', skyProject(0, 90, c, r), 200, 300);"
+            "  check('south horizon', skyProject(0, 180, c, r), 400, 500);"
+            "  check('west horizon', skyProject(0, 270, c, r), 600, 300);"
+            "  if (skyProject(-1, 0, c, r) !== null)"
+            "    throw new Error('below horizon must project null');"
+            "  var d = 200 * Math.cos(Math.PI / 4);"
+            "  check('45 deg altitude at east', skyProject(45, 90, c, r),"
+            "        400 - d, 300);"
+            "  check('45 deg altitude at north', skyProject(45, 0, c, r),"
+            "        400, 300 - d);"
+            "  return true;"
+            "})()")
+        self.assertTrue(interp.evaljs(js))
+
+    def test_pipeline_agrees_with_astropy(self):
+        """The page's pipeline agrees with astropy's pressure-free AltAz.
+
+        astropy's pressure=0 disables its refraction model, matching
+        the page, which applies none; the comparison is Vega's
+        J2000 position at 2026-11-25 12:00 UTC at the LBT preset.
+        """
+        interp = self._interp()
+        t = Time("2026-11-25T12:00:00", scale="utc")
+        loc = EarthLocation.from_geodetic(lat=32.70131, lon=-109.88906,
+                                          height=3221.0)
+        frame = SkyCoord(ra=279.2347, dec=38.7837, unit="deg", frame="icrs")
+        want = frame.transform_to(AltAz(obstime=t, location=loc, pressure=0))
+        got = json.loads(interp.evaljs(
+            "(function () {"
+            "  var jd = jdFromUtcMs(Date.UTC(2026, 10, 25, 12, 0, 0));"
+            "  var co = precessIcrsToTete(279.2347, 38.7837, jd);"
+            "  return JSON.stringify(horizonCoords(co.raDeg / 15, co.dec,"
+            " jd, 32.70131, -109.88906));"
+            "})()"))
+        self.assertAlmostEqual(got["alt"], float(want.alt.deg), delta=0.05)
+        daz = (got["az"] - float(want.az.deg) + 180) % 360 - 180
+        self.assertAlmostEqual(daz, 0.0, delta=0.05)
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewFetchTests(unittest.TestCase):
+    """The constellation file fetches once, force-cached, and caches.
+
+    Enabling the panel fetches constellations.json beside the page
+    exactly once (cache mode force-cache) and stores the parsed
+    file in SKY_CONSTELLATIONS, which the panel then draws from
+    without re-fetching.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter (real clock; no service replies needed)."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def test_constellations_fetched_once_force_cached(self):
+        """Enabling the panel fetches the file once and caches the parse."""
+        interp = self._interp()
+        self.assertEqual(interp.evaljs("SKY_CONST_URL"), "constellations.json")
+        interp.evaljs('$("sky-chk").checked = true; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    if (SKY_CONSTELLATIONS.constellations.length !== 88)"
+            "      throw new Error('constellations: ' + SKY_CONSTELLATIONS.constellations.length);"
+            "    var hits = __fetchLog.filter(function (u) {"
+            "      return u.indexOf('constellations') !== -1; });"
+            "    if (hits.length !== 1)"
+            "      throw new Error('fetches: ' + hits.length);"
+            "    var opts = __fetchOptsLog.filter(function (o) {"
+            "      return o.url.indexOf('constellations') !== -1; });"
+            "    if (opts.length !== 1 || opts[0].cache !== 'force-cache')"
+            "      throw new Error('opts: ' + JSON.stringify(opts));"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
 
 
 if __name__ == "__main__":

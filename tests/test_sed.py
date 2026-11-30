@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover
 from astropy import constants as const
 from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
-from test_weather_live import STUBS, sed_grid_stub_body
+from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
 
 VEGA_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "simbad_vega.txt"
 
@@ -1108,6 +1108,7 @@ class TestSedLive(unittest.TestCase):
             # Raw sim-id record text (no JSON layer on the Simbad path).
             .replace("__SIMBAD_BODY__", json.dumps(cls.fixture))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             # Double encoding: the page JSON.parses the stub text result.
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
 

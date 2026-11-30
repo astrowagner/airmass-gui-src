@@ -51,6 +51,19 @@ def sed_grid_stub_body():
     return json.dumps(GRID_FILE.read_text(encoding="utf-8"))
 
 
+CONSTELLATIONS_FILE = ROOT / "src" / "airmass_gui" / "constellations.json"
+
+
+def constellations_stub_body():
+    """The constellation file as the JSON string the stub fetch returns.
+
+    Same double layer as sed_grid_stub_body: the page's
+    skyConstellations JSON.parses the fetched text, so the stub's
+    text() returns the file's JSON as a string.
+    """
+    return json.dumps(CONSTELLATIONS_FILE.read_text(encoding="utf-8"))
+
+
 class TestLiveFixtureContract(unittest.TestCase):
     """The archived live open-meteo body matches the API contract."""
 
@@ -134,6 +147,7 @@ class TestWeatherPipelineLive(unittest.TestCase):
             .replace("__TZ_TABLE__", json.dumps(cls.tz_table))
             .replace("__SIMBAD_BODY__", json.dumps(""))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             # Double encoding: the page JSON.parses the stub text result.
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps(cls.om_body)))
         )
@@ -291,6 +305,7 @@ class TestFirstVisitStart(unittest.TestCase):
                  .replace("__TZ_TABLE__", json.dumps(tz_table))
                  .replace("__SIMBAD_BODY__", json.dumps(""))
                  .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
         interp = dukpy.JSInterpreter()
         interp.evaljs(stubs + ";\n0")
@@ -504,10 +519,15 @@ __canvas.parentElement.getBoundingClientRect = function () {
   return { left: 0, top: 0, width: 820, height: 700 };
 };
 // The finding chart's canvas, the sky image's overlay canvas (hover
-// crosshair), and the SED canvas get the same mock context.
-["finding-chart", "finding-img-overlay", "sed-chart"].forEach(function (id) {
+// crosshair), the SED canvas, and the sky view's canvas get the same
+// mock context.
+["finding-chart", "finding-img-overlay", "sed-chart", "sky-canvas"].forEach(function (id) {
   if (__els[id]) __els[id].getContext = function () { return __ctx; };
 });
+if (__els["sky-canvas"]) {
+  __els["sky-canvas"].clientWidth = 800;
+  __els["sky-canvas"].clientHeight = 500;
+}
 
 document = {
   documentElement: __makeEl("html"),
@@ -623,6 +643,8 @@ fetch = function (url, opts) {
       });
     }
     body = __SED_GRID_BODY__;
+  } else if (String(url).indexOf("constellations") !== -1) {
+    body = __CONSTELLATIONS_BODY__;
   } else {
     body = __SIMBAD_BODY__;
   }

@@ -52,7 +52,8 @@ airmass-gui --site --workspace FILE # embed FILE instead of the saved workspace
 ```
 
 Writes a single HTML page plus the model-spectrum grid file it
-fetches beside itself (sed_model_grid.json), no build step.
+fetches beside itself (sed_model_grid.json) and the sky view's
+constellation file (constellations.json), no build step.
 The embedded workspace is the saved one by default; the deployed page is
 built with that option from `site/default_workspace.json`. A first visit
 — and **Reset** — centers the embedded range on tonight's local midnight,
@@ -66,7 +67,8 @@ lookups, finding-chart object queries, and the SED panel's Simbad
 record (the photometry it plots, and the parallax its model-spectrum
 fit uses for the radius), the SED model-spectrum grid file
 (sed_model_grid.json) beside the page, fetched on first use of the
-SED panel, the CDS
+SED panel, the sky view's constellation file (constellations.json)
+beside the page, fetched on first use of the sky view, the CDS
 HiPS2FITS DSS2-color cutout shown inline in the
 finding chart (with a scale bar), and the weather services behind the
 Weather report. Target names (in the Targets panel, the observing-windows panel, and
@@ -83,7 +85,7 @@ buttons), and the target list,
 pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
-their headers, with the chart re-rendering live; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, or a finding-chart sky image), a badge in the header names what is being fetched. The LST axis option in the
+their headers, with the chart re-rendering live; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view's constellation file), a badge in the header names what is being fetched. The LST axis option in the
 Display panel relabels the chart's bottom time axis in local
 sidereal time; the top axis keeps showing UTC. The Notes panel is
 free text saved with the workspace state (the browser's storage, the
@@ -125,7 +127,7 @@ concatenates one block per target with photometry; the plot resizes
 with its window like the airmass chart (a manual height from a
 bottom-edge or corner drag on the window, or from dragging the strip
 under the plot, otherwise half the width,
-both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; both flux values, F_lambda and lambda F_lambda, for the Vega-calibrated bands U, B, V, R, I, J, H, K; the band's reference where the record states one) in a tooltip anchored below the point. The panel order is per-page only and is
+both clamped) and follows the page theme. Hovering a plotted point shows its band, effective wavelength, and magnitude with its uncertainty (the target's name first in the All targets (together) view; both flux values, F_lambda and lambda F_lambda, for the Vega-calibrated bands U, B, V, R, I, J, H, K; the band's reference where the record states one) in a tooltip anchored below the point. The Sky view checkbox in the Display panel adds an orthographic view of the sky above the observatory (zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it) with the 88 modern constellations' IAU stick figures and figure stars (from Stellarium's modern sky culture with Hipparcos J2000 coordinates, in constellations.json beside the page) and the targets (dimmed just outside the circle while below the horizon); its sky time is scrolled with the slider, the wheel (15-minute steps), or the Now button, clamped to the chart's time range, and shown in the chart's time zone and in UT. The panel order is per-page only and is
 not saved. Edits persist in the browser (localStorage) until
 you click **Reset**; **Export JSON** downloads the workspace as a JSON file the
 desktop app can open (`File -> Open...`).

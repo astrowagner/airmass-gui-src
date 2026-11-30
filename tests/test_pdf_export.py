@@ -21,7 +21,7 @@ except ImportError:  # pragma: no cover
 
 from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
-from test_weather_live import STUBS, sed_grid_stub_body
+from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
 
 DRIVER = r"""
 var __driverDone = false;
@@ -69,6 +69,7 @@ class TestPdfExport(unittest.TestCase):
                 {"UTC": 0, "America/Phoenix": -7}))
             .replace("__SIMBAD_BODY__", json.dumps(""))
             .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
             .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({})))
         )
         cls.interp.evaljs(stubs + ";\n0")

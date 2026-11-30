@@ -339,6 +339,7 @@ footer li { margin-bottom: 0.2rem; }
     <label class="field"><span>Annual calendar</span><input id="calendar-chk" type="checkbox" checked></label>
     <label class="field"><span>Finding chart</span><input id="finding-chk" type="checkbox"></label>
     <label class="field"><span>SED</span><input id="sed-chk" type="checkbox" title="Plot the selected target's spectral energy distribution from its Simbad photometry"></label>
+    <label class="field"><span>Sky view</span><input id="sky-chk" type="checkbox" title="Show the sky above the observatory with the constellation figures and the targets; scroll the time with the slider, the wheel, or the Now button"></label>
     <label class="field"><span>Notes</span><input id="notes-chk" type="checkbox" checked title="Show or hide the Notes panel; the text stays saved with the workspace either way"></label>
   </div>
   <div class="panel" id="panel-targets">
@@ -440,6 +441,16 @@ footer li { margin-bottom: 0.2rem; }
     <div id="sed-table-wrap"></div>
     <div class="status" id="sed-units-note"></div>
   </div>
+  <div class="panel" id="sky-panel" style="display:none">
+    <h2>Sky view</h2>
+    <div class="finding-row">
+      <input id="sky-slider" type="range" style="flex:1">
+      <button id="sky-now-btn" title="Set the view time to now, clamped to the range">Now</button>
+      <span id="sky-time-label" class="status"></span>
+    </div>
+    <div class="status" id="sky-status"></div>
+    <canvas id="sky-canvas"></canvas>
+  </div>
   <div class="panel" id="summary-panel">
     <h2>Observing windows</h2>
     <div class="actions">
@@ -494,8 +505,9 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle in the direction it will rise or set. The sky time is scrollable: the slider sets it, the mouse wheel over the view steps it by 15 minutes (up steps forward), and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window resizes like the other panels and follows the page theme.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
-<li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, or a finding-chart sky image) a badge names what is being fetched.</li>
+<li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
 </details>
@@ -509,7 +521,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 LST axis option), the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
 <li>Header: the title bar stays pinned at the top of the page while you scroll (position: sticky with the page's background behind it); its Top button smooth-scrolls the page back to the very top; in the PDF export the header prints in place.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-29T23:45:58; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-30T00:58:14; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages &mdash; the print layout is flattened to plain blocks so the chart's break rule is honored, and a chart that does not fit in the remaining space moves whole to the top of the next page; Export JSON keeps the desktop-app file shape).</li>
@@ -536,6 +548,7 @@ three-decimal exponential notation for the Vega-calibrated bands
 record states one; it hides when the pointer leaves the point or
 the canvas, when the panel updates or the canvases redraw, and
 while a panel or plot drag is in progress.</li>
+<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, in the azimuth where it will rise or set. The sky time &mdash; the slider, the wheel (15-minute steps), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -2945,9 +2958,12 @@ function clampPanelTarget(v, nobj, sentinels) {
  *     sedTarget additionally keeps its "separate" and "together"
  *     All targets choices, the sedLines and sedModel options are
  *     kept only as booleans (true when absent or not a boolean), and
- *     sedUnits is
- *     validated against the three choices, falling back to "mag".
- *     The notes display option is kept only as a boolean, default on.
+ *     sedUnits is validated against the three choices, falling
+ *     back to "mag". The sky display option is kept only as a
+ *     boolean, default off, and the skyTime option (the sky view's
+ *     time, ms since the epoch) only as a finite number, an absent
+ *     or non-numeric value becoming null. The notes display option
+ *     is kept only as a boolean, default on.
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
@@ -2993,6 +3009,8 @@ function normalizeState(s) {
     sedLines: true,
     sedModel: true,
     sedUnits: "mag",
+    sky: false,
+    skyTime: null,
     notes: true,
     windowsTarget: "0",
     calendarTarget: "0",
@@ -3010,6 +3028,9 @@ function normalizeState(s) {
                                     ["separate", "together"]);
   opts.sedLines = opts.sedLines === true;
   opts.sedModel = opts.sedModel === true;
+  opts.sky = opts.sky === true;
+  if (typeof opts.skyTime !== "number" || !isFinite(opts.skyTime))
+    opts.skyTime = null;
   opts.notes = opts.notes === true;
   opts.lstAxis = opts.lstAxis === true;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
@@ -3476,6 +3497,8 @@ function syncAllControls() {
   $("sed-model-chk").checked = !!state.options.sedModel;
   $("sed-units").value = state.options.sedUnits;
   $("sed-panel").style.display = state.options.sed ? "" : "none";
+  $("sky-chk").checked = !!state.options.sky;
+  $("sky-panel").style.display = state.options.sky ? "" : "none";
   $("notes-chk").checked = !!state.options.notes;
   $("notes-panel").style.display = state.options.notes ? "" : "none";
   $("notes").value = state.notes;
@@ -3503,6 +3526,16 @@ function syncAllControls() {
       var sstatus = $("sed-status");
       if (sstatus) sstatus.textContent = "SED panel failed: " + errText(err);
       consoleError("updateSedPanel", err);
+    }
+  }
+  if (state.options.sky) {
+    try {
+      drawSky();
+    } catch (err) {
+      var ystatus = $("sky-status");
+      if (ystatus) ystatus.textContent =
+        "Sky view failed: " + errText(err);
+      consoleError("drawSky", err);
     }
   }
 }
@@ -4859,6 +4892,312 @@ function sedModelGrid() {
       })
       .finally(function () { endLoad("SED models"); });
   return __sedGridPromise;
+}
+
+// ----------------------------------------------------- sky view panel
+// The constellation figures, fetched on first use as
+// constellations.json beside the page (the same file as
+// src/airmass_gui/constellations.json): the 88 modern
+// constellations' IAU stick-figure lines and label positions, plus
+// 710 figure stars keyed by Hipparcos id (J2000 coordinates and V
+// magnitude) — Stellarium's modern sky culture
+// (skycultures/modern/index.json) and the Hipparcos main catalogue
+// (hip_main.dat), both read 2026-11-30. See that file's source
+// block.
+var SKY_CONSTELLATIONS = null;
+var SKY_CONST_URL = "constellations.json";
+var __skyConstPromise = null;
+
+/**
+ * Load the constellation figures, once.
+ *
+ * The file (constellations.json beside the page) is fetched on
+ * first use with a force-cached fetch, JSON.parsed, and cached in
+ * SKY_CONSTELLATIONS; concurrent calls share the in-flight fetch,
+ * later calls the cache, and a failed fetch clears the promise so a
+ * later call re-fetches.
+ *
+ * @returns {Promise} A promise for the parsed file
+ *     (SKY_CONSTELLATIONS); rejects with the fetch or parse error.
+ *
+ * Outputs: the header's loading badge (shown as "Sky constellations"
+ *     while the fetch is in flight, hidden once it settles).
+ */
+function skyConstellations() {
+  if (SKY_CONSTELLATIONS) return Promise.resolve(SKY_CONSTELLATIONS);
+  if (__skyConstPromise) return __skyConstPromise;
+  beginLoad("Sky constellations");
+  __skyConstPromise = fetch(SKY_CONST_URL, { cache: "force-cache" })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.text();
+      })
+      .then(function (text) {
+        SKY_CONSTELLATIONS = JSON.parse(text);
+        __skyConstPromise = null;
+        return SKY_CONSTELLATIONS;
+      })
+      .catch(function (error) {
+        __skyConstPromise = null;
+        throw error;
+      })
+      .finally(function () { endLoad("Sky constellations"); });
+  return __skyConstPromise;
+}
+
+/**
+ * Project an altitude/azimuth point into the sky view's circle.
+ *
+ * The zenith is the circle's center c, the radius is r, north is up
+ * and east is left: the point sits r times the cosine of its
+ * altitude from the center (the horizon at the rim) along its
+ * (east, north) direction.
+ *
+ * @param {number} altDeg - Altitude above the horizon, degrees.
+ * @param {number} azDeg - Azimuth from north through east, degrees.
+ * @param {{x: number, y: number}} c - Circle center, CSS px.
+ * @param {number} r - Circle radius, CSS px.
+ * @returns {?{x: number, y: number}} The CSS px position, or null
+ *     when the point is below the horizon.
+ */
+function skyProject(altDeg, azDeg, c, r) {
+  if (altDeg < 0) return null;
+  var cf = Math.cos(d2r(altDeg));
+  var north = cf * Math.cos(d2r(azDeg));
+  var east = cf * Math.sin(d2r(azDeg));
+  return { x: c.x - r * east, y: c.y - r * north };
+}
+
+/**
+ * The sky view's current time.
+ *
+ * state.options.skyTime when set, else now when now falls in the
+ * range, else the range's midpoint; the result is clamped to the
+ * range.
+ *
+ * @returns {?number} The time, ms since the epoch; null when the
+ *     range is absent or empty (end at or before start).
+ */
+function skyTimeMs() {
+  var s = startUtcMs();
+  var e = endUtcMs();
+  if (s == null || e == null || e <= s) return null;
+  var t = state.options.skyTime;
+  if (t == null) {
+    var now = Date.now();
+    t = (now >= s && now <= e) ? now : (s + e) / 2;
+  }
+  if (t < s) t = s;
+  if (t > e) t = e;
+  return t;
+}
+
+/**
+ * Set the sky view's time, clamped to the range, and redraw it.
+ *
+ * @param {number} ms - Time, ms since the epoch.
+ *
+ * Outputs: state.options.skyTime set to the clamped time; the sky
+ *     view redrawn at it.
+ */
+function setSkyTime(ms) {
+  var s = startUtcMs();
+  var e = endUtcMs();
+  if (s == null || e == null || e <= s) return;
+  if (ms < s) ms = s;
+  if (ms > e) ms = e;
+  state.options.skyTime = ms;
+  drawSky();
+}
+
+/**
+ * Project a J2000 point to the sky view's circle.
+ *
+ * The point is precessed to the mean equator and equinox of date
+ * and transformed to the observatory's horizon system exactly as
+ * the chart does, so the view agrees with the chart to ~0.01 deg;
+ * below the horizon it lands on the rim (altitude zero along the
+ * same azimuth), so constellation lines terminate at the circle's
+ * edge.
+ *
+ * @param {number} raDeg - J2000 right ascension, degrees.
+ * @param {number} decDeg - J2000 declination, degrees.
+ * @param {number} jd - Julian date of the view time.
+ * @param {number} latDeg - Geodetic latitude, degrees.
+ * @param {number} lonDeg - East longitude, degrees.
+ * @param {{x: number, y: number}} c - Circle center, CSS px.
+ * @param {number} r - Circle radius, CSS px.
+ * @returns {{x: number, y: number, alt: number, az: number}} The
+ *     CSS px position (the altitude clamped to the rim for the
+ *     position only) and the point's true altitude and azimuth,
+ *     degrees.
+ */
+function skyPoint(raDeg, decDeg, jd, latDeg, lonDeg, c, r) {
+  var co = precessIcrsToTete(raDeg, decDeg, jd);
+  var hz = horizonCoords(co.raDeg / 15, co.dec, jd, latDeg, lonDeg);
+  var p = skyProject(Math.max(0, hz.alt), hz.az, c, r);
+  return { x: p.x, y: p.y, alt: hz.alt, az: hz.az };
+}
+
+/**
+ * Draw the sky view.
+ *
+ * An orthographic view of the sky above the observatory, the
+ * zenith at the center, north up, east left, from the same
+ * precess-to-date and horizon transform the chart uses, so it
+ * agrees with the chart to ~0.01 deg. The constellation figures
+ * are clipped to the circle: each line segment ends on the rim
+ * when one end is below the horizon, the figure stars are dots
+ * sized by V magnitude, and each figure's name is drawn at its
+ * label while the label is above the horizon. The workspace
+ * targets sit on top: solid dots in their colors with their names
+ * while above the horizon, dimmed just outside the rim along their
+ * azimuth while below it. The view time is skyTimeMs (the slider,
+ * the wheel's 15-minute steps, and the Now button all set it
+ * through setSkyTime); the readout gives it in the observatory's
+ * local time and UT. The canvas is sized to its window, follows
+ * the page theme, and redraws as the panel resizes.
+ *
+ * Outputs: the sky canvas drawn at the view time; the slider's
+ *     min/max/step/value and the time readout synced to the range
+ *     and the view time; the panel's status line shows the loading
+ *     or error note while the constellation file is unavailable
+ *     (or the range is unusable), else it is cleared.
+ */
+function drawSky() {
+  if (!state.options.sky) return;
+  var el = $("sky-canvas");
+  var dpr = window.devicePixelRatio || 1;
+  var w = Math.max(320, el.clientWidth || 720);
+  var h = Math.max(300, ($("sky-panel").clientHeight || 0) - 108);
+  el.style.height = h + "px";
+  el.width = Math.max(1, Math.round(w * dpr));
+  el.height = Math.max(1, Math.round(h * dpr));
+  var ctx = el.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = THEME.bg;
+  ctx.fillRect(0, 0, w, h);
+  var status = $("sky-status");
+  var s = startUtcMs();
+  var e = endUtcMs();
+  if (s == null || e == null || e <= s) {
+    if (status) status.textContent =
+      "Sky view: set a usable time range to draw it.";
+    return;
+  }
+  var t = skyTimeMs();
+  var slider = $("sky-slider");
+  slider.min = String(s);
+  slider.max = String(e);
+  slider.step = "60000";
+  slider.value = String(t);
+  var label = $("sky-time-label");
+  if (label) label.textContent = "Sky time " +
+      hmStr(resolveTz(state.observatory.timezone), t) + " (" +
+      hmStr("UTC", t) + " UT)";
+  if (!SKY_CONSTELLATIONS) {
+    if (status) status.textContent = "Loading constellations\u2026";
+    skyConstellations()
+        .then(function () {
+          if (status) status.textContent = "";
+          drawSky();
+        })
+        .catch(function (err) {
+          if (status) status.textContent =
+            "Constellation data unavailable: " + errText(err);
+        });
+    return;
+  }
+  if (status) status.textContent = "";
+  var jd = jdFromUtcMs(t);
+  var lat = state.observatory.lat;
+  var lon = state.observatory.lon;
+  var c = { x: w / 2, y: h / 2 };
+  var r = Math.min(w, h) / 2 - 24;
+
+  // horizon circle and cardinal labels
+  ctx.strokeStyle = THEME.border;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.fillStyle = THEME.fg_dim;
+  ctx.font = "12px " + FONT;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("N", c.x, c.y - r - 12);
+  ctx.fillText("S", c.x, c.y + r + 12);
+  ctx.fillText("E", c.x - r - 12, c.y);
+  ctx.fillText("W", c.x + r + 12, c.y);
+
+  // constellation figures, clipped to the circle
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r, 0, 2 * Math.PI);
+  ctx.clip();
+  var cons = SKY_CONSTELLATIONS.constellations;
+  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = THEME.fg_dim;
+  ctx.lineWidth = 1;
+  for (var ci = 0; ci < cons.length; ci++) {
+    var cn = cons[ci];
+    for (var li = 0; li < cn.lines.length; li++) {
+      var seg = cn.lines[li];
+      var p1 = skyPoint(seg[0], seg[1], jd, lat, lon, c, r);
+      var p2 = skyPoint(seg[2], seg[3], jd, lat, lon, c, r);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    var lab = skyPoint(cn.label[0], cn.label[1], jd, lat, lon, c, r);
+    if (lab.alt >= 0) {
+      ctx.fillStyle = THEME.fg_dim;
+      ctx.font = "11px " + FONT;
+      ctx.fillText(cn.name, lab.x, lab.y);
+    }
+  }
+  var stars = SKY_CONSTELLATIONS.stars;
+  ctx.fillStyle = THEME.fg;
+  for (var hip in stars) {
+    var st = skyPoint(stars[hip][0], stars[hip][1], jd, lat, lon, c, r);
+    if (st.alt < 0) continue;
+    var rad = Math.max(1, Math.min(3, 3.2 - 0.22 * stars[hip][2]));
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, rad, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // workspace targets on top
+  ctx.font = "12px " + FONT;
+  for (var ti = 0; ti < state.objects.length; ti++) {
+    var obj = state.objects[ti];
+    var co2;
+    try { co2 = objCoords(obj, t); } catch (err) { continue; }
+    var tp = skyPoint(co2.raDeg, co2.dec, jd, lat, lon, c, r);
+    var name = obj.name || ("target " + (ti + 1));
+    if (tp.alt >= 0) {
+      ctx.fillStyle = obj.color;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 4, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillText(name, tp.x + 7, tp.y - 7);
+    } else {
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = obj.color;
+      var bx = c.x - 1.1 * r * Math.sin(d2r(tp.az));
+      var by = c.y - 1.1 * r * Math.cos(d2r(tp.az));
+      ctx.beginPath();
+      ctx.arc(bx, by, 4, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillText(name, bx + 7, by - 7);
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 // The solar radius and the parsec, m, for the radius the fit
 // derives from the parallax (astropy constants).
@@ -7767,6 +8106,7 @@ function draw(fast) {
     renderLegend(legend);
     renderWxReport();
     if (state.options.wxReport) wxReportRefresh();
+    if (state.options.sky) drawSky();
   }
   refreshPanelOrderButtons();
 }
@@ -8081,7 +8421,7 @@ var PANEL_MIN_W = 220, PANEL_MIN_H = 96;  // panel resize bounds (px)
 var RESIZABLE_PANELS = ["panel-observatory", "panel-time", "panel-display",
                         "panel-targets", "panel-workspace",
                         "summary-panel", "calendar-panel",
-                        "finding-panel", "sed-panel"];
+                        "finding-panel", "sed-panel", "sky-panel"];
 
 /**
  * Apply one step of a manual panel resize.
@@ -8115,6 +8455,7 @@ function applyPanelResize(el, st, x, y) {
       redrawSedCanvas();
     }
   }
+  if (el.id === "sky-panel" && state.options.sky) drawSky();
 }
 
 /**
@@ -8136,6 +8477,7 @@ function finishPanelResize(el) {
   el.style.cursor = "";
   if (el.id === "finding-panel") updateFindingChart();
   if (el.id === "sed-panel" && state.options.sed) redrawSedCanvas();
+  if (el.id === "sky-panel" && state.options.sky) drawSky();
 }
 
 /**
@@ -10696,6 +11038,27 @@ $("sed-chk").addEventListener("change", function () {
   if (this.checked) updateSedPanel();
   saveState();
 });
+$("sky-chk").addEventListener("change", function () {
+  state.options.sky = this.checked;
+  $("sky-panel").style.display = this.checked ? "" : "none";
+  if (this.checked) drawSky();
+  saveState();
+});
+var __skySlider = $("sky-slider");
+__skySlider.addEventListener("input", function () {
+  setSkyTime(Number(this.value));
+});
+$("sky-now-btn").addEventListener("click", function () {
+  setSkyTime(Date.now());
+});
+$("sky-canvas").addEventListener("wheel", function (e) {
+  if (!state.options.sky) return;
+  var s = startUtcMs();
+  var en = endUtcMs();
+  if (s == null || en == null || en <= s) return;
+  e.preventDefault();
+  setSkyTime(skyTimeMs() - Math.sign(e.deltaY) * 15 * 60 * 1000);
+}, { passive: false });
 $("sed-target").addEventListener("change", function () {
   state.options.sedTarget = this.value;
   saveState();

@@ -47,7 +47,7 @@ from airmass_gui.site import build_site
 from airmass_gui.workspace import new_workspace
 from test_sed import FL, _js_exp
 from test_site import _embedded_json
-from test_weather_live import STUBS, sed_grid_stub_body
+from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GRID_PATH = REPO_ROOT / "src" / "airmass_gui" / "sed_model_grid.json"
@@ -267,14 +267,17 @@ class TestSedModelGrid(unittest.TestCase):
 
         The page no longer embeds the grid's JSON (the placeholder is
         gone, the grid variable starts null, the grid URL and loader
-        are present) and the page stays under 470 KiB.
+        are present) and the page stays under 500 KiB (raised from
+        470 KiB: the sky view panel's code added ~8 KiB on
+        2026-11-30; the page still ships the grid beside itself, not
+        in it).
         """
         self.assertNotIn("__SED_MODELS__", self.page)
         self.assertIn("var SED_MODEL_GRID = null;", self.page)
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 470 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 500 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""
@@ -313,6 +316,7 @@ if dukpy is not None:
                     {"UTC": 0, "America/Phoenix": -7}))
                 .replace("__SIMBAD_BODY__", json.dumps(cls.fixture))
                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                 .replace("__OPEN_METEO_BODY__",
                          json.dumps(json.dumps({}))))
             cls.interp.evaljs(stubs + ";\n0")
@@ -876,6 +880,7 @@ if dukpy is not None:
                 .replace("__SIMBAD_BODY__", json.dumps(
                     VEGA_FIXTURE.read_text(encoding="utf-8")))
                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
                 .replace("__OPEN_METEO_BODY__",
                          json.dumps(json.dumps({}))))
             cls.interp.evaljs(stubs + ";\n0")
