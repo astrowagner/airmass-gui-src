@@ -2936,6 +2936,30 @@ function $(id) { return document.getElementById(id); }
 function setStatus(msg) { $("status").textContent = msg || ""; }
 
 /**
+ * The message of a thrown value for status lines.
+ *
+ * @param {*} err - The value thrown by the failing call.
+ * @returns {string} Its message, or its string form.
+ */
+function errText(err) {
+  return err && err.message ? String(err.message) : String(err);
+}
+
+/**
+ * Log a page error to the browser console when one exists.
+ *
+ * @param {string} label - The failing call's name.
+ * @param {*} err - The value thrown by the failing call.
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: a console entry when the console exists.
+ */
+function consoleError(label, err) {
+  if (typeof console !== "undefined" && console.error)
+    console.error("airmass-gui: " + label, err);
+}
+
+/**
  * Short names of the network fetches currently in flight.
  */
 var LOADING_NAMES = [];
@@ -3534,7 +3558,21 @@ function timeTicks(startMs, endMs, tz) {
 
 // ------------------------------------------------------------------ controls
 /**
- * Push the state into every control on the page.
+ * Push the state into every control on the page, then render the data panels.
+ *
+ * The control fields take their values straight from the state. The
+ * target list and the finding chart and SED panels render from the
+ * stored target data; each renders in its own try/catch, because init
+ * calls this before draw, so a throw here would skip the draw and the
+ * saved workspace would show a blank chart. A failure instead reports
+ * itself in the failing panel's own status line and in the browser
+ * console.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the values of the page's controls; the targets box, the
+ *     finding chart panel, and the SED panel; a panel status line when
+ *     one of those renders fails.
  */
 function syncAllControls() {
   var obs = state.observatory;
@@ -3578,9 +3616,31 @@ function syncAllControls() {
   $("notes-panel").style.display = state.options.notes ? "" : "none";
   $("notes").value = state.notes;
   $("notes-print").textContent = state.notes;
-  renderTargets();
-  if (state.options.finding) updateFindingChart();
-  if (state.options.sed) updateSedPanel();
+  try {
+    renderTargets();
+  } catch (err) {
+    $("targets").textContent = "Targets list failed: " + errText(err);
+    consoleError("renderTargets", err);
+  }
+  if (state.options.finding) {
+    try {
+      updateFindingChart();
+    } catch (err) {
+      var fstatus = $("finding-status");
+      if (fstatus) fstatus.textContent =
+        "Finding chart failed: " + errText(err);
+      consoleError("updateFindingChart", err);
+    }
+  }
+  if (state.options.sed) {
+    try {
+      updateSedPanel();
+    } catch (err) {
+      var sstatus = $("sed-status");
+      if (sstatus) sstatus.textContent = "SED panel failed: " + errText(err);
+      consoleError("updateSedPanel", err);
+    }
+  }
 }
 
 /**

@@ -3107,6 +3107,102 @@ class TimeRangeHardeningTests(unittest.TestCase):
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class LoadHardeningTests(unittest.TestCase):
+    """The first draw is not skipped when a data panel update fails.
+
+    The page's init runs buildPresetSelect, refreshWsSelect,
+    syncAllControls, addPanelOrderButtons, and draw in that order; a throw
+    anywhere before draw skips the draw and the saved workspace shows a
+    blank chart. syncAllControls ends by rendering the target list and the
+    finding chart and SED panels, all from the stored state, so each of
+    those failures must leave the chart drawn and report the failure in
+    the panel's own status line.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        cls.script = re.findall(r"<script>(.*?)</script>",
+                                cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        cls.stubs = (
+            STUBS
+            .replace("__ALL_IDS__", json.dumps(all_ids))
+            .replace("__TZ_TABLE__", json.dumps(
+                {"UTC": 0, "America/Phoenix": -7}))
+            .replace("__SIMBAD_BODY__", json.dumps(""))
+            .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({}))))
+
+    def _stored(self):
+        """LBT workspace with a named target and the data panels on."""
+        return {
+            "observatory": {"name": "Mount Graham (LBT)",
+                            "lat": 32.70131, "lon": -109.88906,
+                            "elevation_m": 3221.0,
+                            "timezone": "America/Phoenix",
+                            "preset": "Mount Graham (LBT)"},
+            "objects": [{"name": "t", "ra": "18:36:56.3",
+                         "dec": "+38:47:01.5"}],
+            "options": {"windows": True, "finding": True, "sed": True},
+            "time_range": {"start": "2026-11-25 00:00", "days": 1},
+        }
+
+    def _load(self, script):
+        """Run the given page script with the stored state at a pinned clock."""
+        pin = int(calendar.timegm((2026, 11, 25, 7, 0, 0)) * 1000)
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";\n0")
+        interp.evaljs(
+            "Date.now = function () { return %d; }; 0" % pin)
+        interp.evaljs(
+            'localStorage.setItem("airmass-gui-site-state", '
+            + json.dumps(json.dumps(self._stored())) + "); 0")
+        interp.evaljs(script + ";\n0")
+        return interp
+
+    def _throwing_script(self, fn):
+        """The page script with fn made to throw at entry."""
+        marker = "function %s() {" % fn
+        self.assertEqual(self.script.count(marker), 1)
+        return self.script.replace(
+            marker, marker + " throw new Error('forced %s'); " % fn, 1)
+
+    def test_sed_failure_still_draws_chart(self):
+        """A throw in updateSedPanel at load leaves the chart drawn and names the failure in the SED panel."""
+        interp = self._load(self._throwing_script("updateSedPanel"))
+        self.assertTrue(interp.evaljs("lastPlot !== null"),
+                        "chart not drawn after the SED panel failure")
+        self.assertIn("SED panel failed",
+                      interp.evaljs('$("sed-status").textContent'))
+
+    def test_finding_failure_still_draws_chart(self):
+        """A throw in updateFindingChart at load leaves the chart drawn and names the failure in the finding panel."""
+        interp = self._load(self._throwing_script("updateFindingChart"))
+        self.assertTrue(interp.evaljs("lastPlot !== null"),
+                        "chart not drawn after the finding chart failure")
+        self.assertIn("Finding chart failed",
+                      interp.evaljs('$("finding-status").textContent'))
+
+    def test_targets_failure_still_draws_chart(self):
+        """A throw in renderTargets at load leaves the chart drawn and names the failure in the targets box."""
+        interp = self._load(self._throwing_script("renderTargets"))
+        self.assertTrue(interp.evaljs("lastPlot !== null"),
+                        "chart not drawn after the targets list failure")
+        self.assertIn("Targets list failed",
+                      interp.evaljs('$("targets").textContent'))
+
+    def test_clean_load_draws_chart(self):
+        """The unmodified stored state loads and draws the chart."""
+        interp = self._load(self.script)
+        self.assertTrue(interp.evaljs("lastPlot !== null"))
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class PanelOrderTests(unittest.TestCase):
     """The up/down arrows in a panel header reorder the panel window.
 

@@ -503,9 +503,9 @@ __canvas.parentElement = __makeEl("div");
 __canvas.parentElement.getBoundingClientRect = function () {
   return { left: 0, top: 0, width: 820, height: 700 };
 };
-// The finding chart's canvas and the sky image's overlay canvas
-// (hover crosshair) get the same mock context.
-["finding-chart", "finding-img-overlay"].forEach(function (id) {
+// The finding chart's canvas, the sky image's overlay canvas (hover
+// crosshair), and the SED canvas get the same mock context.
+["finding-chart", "finding-img-overlay", "sed-chart"].forEach(function (id) {
   if (__els[id]) __els[id].getContext = function () { return __ctx; };
 });
 
