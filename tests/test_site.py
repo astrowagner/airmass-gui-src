@@ -502,8 +502,12 @@ class SitePageTests(unittest.TestCase):
 
     def test_sed_panel_ui(self):
         """The Display panel offers a target SED: checkbox, target
-        dropdown, CSV button, status line, plot canvas, and table wrap,
-        in a resizable panel, with its defaults in normalizeState."""
+        dropdown, units dropdown, the Lines, Model fit and Info
+        checkboxes and the CSV button - all on one line of the
+        panel's control row, which wraps to a second line only when
+        the panel is narrowed - plus the status line, plot canvas and
+        table wrap, in a resizable panel, with its defaults in
+        normalizeState."""
         self.assertIn('<input id="sed-chk" type="checkbox"', self.page)
         self.assertIn(
             '<div class="panel" id="sed-panel" style="display:none">',
@@ -521,6 +525,21 @@ class SitePageTests(unittest.TestCase):
         self.assertIn("function sedCsv(", self.page)
         self.assertIn("function drawSedCanvas(", self.page)
         self.assertIn("var SED_BAND_WAVELENGTHS", self.page)
+        # The control row is a dedicated class: content-sized fields
+        # (flex: 1 1 auto) so the five controls and the CSV button sit
+        # on one line at the panel's normal width, wrapping to a
+        # second line only when the panel is narrowed.
+        self.assertRegex(
+            self.page,
+            r'<div class="sed-row">\s*'
+            r'<label class="field"><span>Target</span>'
+            r'<select id="sed-target">')
+        self.assertRegex(
+            self.page,
+            r"\.sed-row label\.field\s*{\s*flex: 1 1 auto;\s*margin: 0;\s*}")
+        self.assertRegex(
+            self.page,
+            r"\.sed-row\s*{[^}]*flex-wrap: wrap;[^}]*}")
 
     def test_finding_chart_ui(self):
         """The Display panel offers a finding chart: checkbox, target,

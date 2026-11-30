@@ -301,6 +301,13 @@ input[type="checkbox"] { flex: none; }
 .finding-row { display: flex; gap: 0.5rem; align-items: center;
                  margin-bottom: 0.4rem; flex-wrap: wrap; }
 .finding-row label.field { flex: 1 1 180px; margin: 0; }
+/* The SED panel's control row: content-sized fields (flex-basis
+   auto) so all five controls and the CSV button sit on one line at
+   the panel's normal width, wrapping to a second line only when the
+   panel is narrowed. */
+.sed-row { display: flex; gap: 0.5rem; align-items: center;
+           margin-bottom: 0.4rem; flex-wrap: wrap; }
+.sed-row label.field { flex: 1 1 auto; margin: 0; }
 .sky-scale { position: relative; height: 26px; margin-bottom: 0.3rem;
              background: var(--bg); border: 1px solid var(--border);
              border-radius: 4px; }
@@ -628,7 +635,7 @@ footer li { margin-bottom: 0.2rem; }
   </div>
   <div class="panel" id="sed-panel" style="display:none">
     <h2>SED</h2>
-    <div class="finding-row">
+    <div class="sed-row">
       <label class="field"><span>Target</span><select id="sed-target"></select></label>
       <label class="field"><span>Units</span>
         <select id="sed-units" title="Plotted quantity per band"></select></label>
