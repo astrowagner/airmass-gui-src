@@ -503,6 +503,7 @@ footer li { margin-bottom: 0.2rem; }
       <button id="simbad-btn" title="Look up this name in CDS Simbad">Simbad</button>
       <button id="add-btn">Add</button>
     </div>
+    <div class="status" id="targets-status"></div>
     <div id="target-details" style="display:none"></div>
   </div>
   <div class="panel" id="panel-workspace">
@@ -630,7 +631,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle); the LST axis option
 relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
-<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it.</li>
+<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, and each row's record refresh.</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC.
 Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
@@ -2931,9 +2932,24 @@ function $(id) { return document.getElementById(id); }
 /**
  * Set the status line.
  *
+ * Messages issued by the Targets panel's controls are written to
+ * that panel's own line by setTargetsStatus instead.
+ *
  * @param {string} msg - Message; empty clears it.
  */
 function setStatus(msg) { $("status").textContent = msg || ""; }
+/**
+ * Set the status line of the Targets panel.
+ *
+ * Feedback issued by the Targets panel's controls (the Simbad
+ * name lookup, the Add button's parse error and success clear,
+ * and each row's name link and record refresh) is written here
+ * instead of the Workspace panel's status line, so a panel's
+ * feedback stays in the panel that owns the control.
+ *
+ * @param {string} msg - Message; empty clears it.
+ */
+function setTargetsStatus(msg) { $("targets-status").textContent = msg || ""; }
 
 /**
  * The message of a thrown value for status lines.
@@ -3829,7 +3845,10 @@ function renderTargetDetails() {
  * The name cell is a link to the object's CDS Simbad name-search page
  * (simbadNameUrl, new tab); an unnamed object shows a dim "Target"
  * and reports instead. Double-clicking the name renames it in place
- * (startNameEdit): Enter or blur commits, Esc cancels.
+ * (startNameEdit): Enter or blur commits, Esc cancels. The panel's
+ * own feedback for these rows (the unnamed-name report and the
+ * record refresh) and for the form's Simbad lookup and Add button
+ * goes to the panel's status line (setTargetsStatus).
  */
 function renderTargets() {
   var box = $("targets");
@@ -3856,7 +3875,7 @@ function renderTargets() {
     var nameOpenTimer = null;
     kids[1].addEventListener("click", function () {
       if (!nm) {
-        setStatus("Give this target a name to link it to CDS Simbad");
+        setTargetsStatus("Give this target a name to link it to CDS Simbad");
         return;
       }
       // Delay the open so a double-click can rename instead.
@@ -3896,10 +3915,10 @@ function renderTargets() {
     kids[6].addEventListener("click", function () {
       var nm = obj.name ? String(obj.name).trim() : "";
       if (!nm) {
-        setStatus("Give this target a name to refresh its Simbad record");
+        setTargetsStatus("Give this target a name to refresh its Simbad record");
         return;
       }
-      setStatus("Refreshing \u201c" + nm + "\u201d from Simbad\u2026");
+      setTargetsStatus("Refreshing \u201c" + nm + "\u201d from Simbad\u2026");
       simbadLookup(nm)
         .then(function (record) {
           if (isFinite(record.mag)) obj.mag = record.mag;
@@ -3931,10 +3950,10 @@ function renderTargets() {
           } else { delete obj.idents; delete obj.idTotal; }
           renderTargets();
           afterTargetChange();
-          setStatus("Updated \u201c" + record.name + "\u201d from Simbad");
+          setTargetsStatus("Updated \u201c" + record.name + "\u201d from Simbad");
         })
         .catch(function (error) {
-          setStatus(error.message);
+          setTargetsStatus(error.message);
         });
     });
     kids[7].addEventListener("click", function () {
@@ -9348,7 +9367,7 @@ $("add-btn").addEventListener("click", function () {
     parseRa(ra);
     parseDec(dec);
   } catch (e) {
-    setStatus(e.message);
+    setTargetsStatus(e.message);
     return;
   }
   state.objects.push({
@@ -9361,7 +9380,7 @@ $("add-btn").addEventListener("click", function () {
   $("new-ra").value = "";
   $("new-dec").value = "";
   renderTargets();
-  setStatus("");
+  setTargetsStatus("");
   afterTargetChange();
 });
 
@@ -9746,10 +9765,10 @@ function sexagesimalString(value, fracDigits) {
 $("simbad-btn").addEventListener("click", function () {
   var name = $("new-name").value.trim();
   if (!name) {
-    setStatus("Enter a name to look up in Simbad");
+    setTargetsStatus("Enter a name to look up in Simbad");
     return;
   }
-  setStatus("Looking up \u201c" + name + "\u201d in Simbad\u2026");
+  setTargetsStatus("Looking up \u201c" + name + "\u201d in Simbad\u2026");
   simbadLookup(name)
     .then(function (record) {
       $("new-name").value = record.name;
@@ -9779,10 +9798,10 @@ $("simbad-btn").addEventListener("click", function () {
         }
         saveState();
       }
-      setStatus("Added \u201c" + record.name + "\u201d from Simbad");
+      setTargetsStatus("Added \u201c" + record.name + "\u201d from Simbad");
     })
     .catch(function (error) {
-      setStatus(error.message);
+      setTargetsStatus(error.message);
     });
 });
 // --------------------------------------------------------------- finding chart

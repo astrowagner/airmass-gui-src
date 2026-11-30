@@ -6002,7 +6002,7 @@ class SimbadLinkTests(unittest.TestCase):
     def test_target_name_is_simbad_link(self):
         """A named row's name cell is a sim-basic link; an unnamed
         row shows a dim 'Target', carries no href, and reports on
-        click."""
+        click, on the Targets panel's status line."""
         interp = self._interp()
         self._state(interp, [
             {"name": "Vega", "ra": "18:36:56.3", "dec": "+38:47:01.5"},
@@ -6022,8 +6022,11 @@ class SimbadLinkTests(unittest.TestCase):
             "$('targets').children[1].children[1]"
             ".dispatchEvent({type: 'click'}); 0")
         status = json.loads(
-            interp.evaljs("JSON.stringify($('status').textContent)"))
+            interp.evaljs("JSON.stringify($('targets-status').textContent)"))
         self.assertIn("name", status)
+        self.assertEqual(json.loads(
+            interp.evaljs("JSON.stringify($('status').textContent)")),
+                         "")
 
     def test_target_name_doubleclick_renames(self):
         """Double-click swaps the name link for an input; Enter
@@ -6644,6 +6647,169 @@ class StickyHeaderTests(unittest.TestCase):
         self.interp.evaljs("$('top-btn').click(); 0")
         got = json.loads(self.interp.evaljs("JSON.stringify(__scrolls)"))
         self.assertEqual(got, [{"top": 0, "behavior": "smooth"}])
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class TargetsStatusTests(unittest.TestCase):
+    """Target-form feedback shows in the Targets panel's own status line.
+
+    Messages issued by the Targets panel's controls (the Simbad name
+    lookup, the Add button's parse error and success clear, and each
+    row's name link and Simbad refresh) appear in the panel's own
+    status line, not the Workspace panel's #status line, so a panel's
+    feedback stays in the panel that owns the control.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.script = script
+        vega_body = VEGA_FIXTURE.read_text(encoding="utf-8")
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        cls.stubs = (
+            STUBS
+            .replace("__ALL_IDS__", json.dumps(all_ids))
+            .replace("__TZ_TABLE__", json.dumps(
+                {"UTC": 0, "America/Phoenix": -7}))
+            .replace("__SIMBAD_BODY__", json.dumps(vega_body))
+            .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({})))
+        )
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(cls.stubs + ";\n0")
+        cls.interp.evaljs(cls.script + ";\n0")
+
+    def _set_state(self, objects):
+        """Load the given targets into the shared interpreter."""
+        self.interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            " objects: " + json.dumps(objects) + ","
+            " time_range: { start: '2026-11-25T00:00', days: 1.0 } });"
+            " renderTargets(); syncAllControls(); 0")
+
+    def _clear_status(self):
+        self.interp.evaljs('$("status").textContent = ""; 0')
+
+    def test_status_line_lives_in_targets_panel(self):
+        """The targets-status element sits in the Targets panel's
+        markup, before target-details, and the Workspace panel keeps
+        its own status line."""
+        self.assertIn('<div class="status" id="targets-status"></div>',
+                      self.page)
+        self.assertIn('<div class="status" id="status"></div>', self.page)
+        p = self.page.index('id="panel-targets"')
+        s = self.page.index('id="targets-status"')
+        d = self.page.index('id="target-details"')
+        self.assertLess(p, s)
+        self.assertLess(s, d)
+
+    def test_simbad_lookup_without_name_reports_in_targets_panel(self):
+        """An empty-name Simbad click reports in the Targets panel's
+        line, leaving the Workspace line untouched."""
+        self._set_state([{"name": "t", "ra": "18:36:56.3",
+                          "dec": "+38:47:01.5"}])
+        self._clear_status()
+        self.interp.evaljs(
+            '$("new-name").value = ""; $("simbad-btn").click(); 0')
+        self.assertEqual(
+            self.interp.evaljs('$("targets-status").textContent'),
+            "Enter a name to look up in Simbad")
+        self.assertEqual(
+            self.interp.evaljs('$("status").textContent'), "")
+
+    def test_add_rejects_bad_ra_in_targets_panel(self):
+        """A parse error from the Add button lands in the Targets
+        panel's line, not the Workspace line, and no row is added."""
+        self._set_state([{"name": "t", "ra": "18:36:56.3",
+                          "dec": "+38:47:01.5"}])
+        self._clear_status()
+        self.interp.evaljs(
+            '$("new-name").value = "";'
+            ' $("new-ra").value = "not a ra";'
+            ' $("new-dec").value = "+38:47:01.5";'
+            ' $("add-btn").click(); 0')
+        self.assertIn(
+            "unparseable RA",
+            self.interp.evaljs('$("targets-status").textContent'))
+        self.assertEqual(
+            self.interp.evaljs('$("status").textContent'), "")
+        self.assertEqual(self.interp.evaljs("state.objects.length"), 1)
+
+    def test_add_success_clears_targets_panel_status(self):
+        """A successful Add clears the Targets panel's line after an
+        earlier parse error reported there."""
+        self._set_state([{"name": "t", "ra": "18:36:56.3",
+                          "dec": "+38:47:01.5"}])
+        self._clear_status()
+        self.interp.evaljs(
+            '$("new-name").value = ""; $("new-ra").value = "bad ra";'
+            ' $("new-dec").value = "+00:00:00"; $("add-btn").click(); 0')
+        self.assertNotEqual(
+            self.interp.evaljs('$("targets-status").textContent'), "")
+        self.interp.evaljs(
+            '$("new-name").value = "New Target";'
+            ' $("new-ra").value = "05:47:00";'
+            ' $("new-dec").value = "+00:00:00";'
+            ' $("add-btn").click(); 0')
+        self.assertEqual(
+            self.interp.evaljs('$("targets-status").textContent'), "")
+        self.assertEqual(self.interp.evaljs("state.objects.length"), 2)
+
+    def test_row_refresh_reports_in_targets_panel(self):
+        """A row's Simbad refresh reports 'Refreshing ...' then
+        'Updated ...' in the Targets panel's line, not the Workspace
+        line (the reply is the archived Vega sim-id record)."""
+        self._set_state([{"name": "Vega", "ra": "18:36:56.3",
+                          "dec": "+38:47:01.5"}])
+        self._clear_status()
+        self.interp.evaljs(r"""
+          var __mid = null, __done = false, __err = null;
+          (async function () {
+            try {
+              var row = $('targets').children[0];
+              row.children[6].click();
+              __mid = $('targets-status').textContent;
+              for (var q = 0; q < 60; q++) await Promise.resolve();
+              __done = true;
+            } catch (e) { __err = String(e && e.message || e); }
+          })();
+        """)
+        for _ in range(10):
+            self.interp.evaljs("0")
+        self.assertTrue(self.interp.evaljs("__done === true"),
+                        "refresh driver did not finish")
+        self.assertIsNone(self.interp.evaljs("__err"))
+        self.assertEqual(
+            self.interp.evaljs("__mid"),
+            "Refreshing \u201cVega\u201d from Simbad\u2026")
+        self.assertEqual(
+            self.interp.evaljs('$("targets-status").textContent'),
+            "Updated \u201cVega\u201d from Simbad")
+        self.assertEqual(
+            self.interp.evaljs('$("status").textContent'), "")
+
+    def test_nameless_row_name_reports_in_targets_panel(self):
+        """Clicking an unnamed row's name cell reports in the Targets
+        panel's line, not the Workspace line."""
+        self._set_state([{"ra": "05:47:00", "dec": "+00:00:00"}])
+        self._clear_status()
+        self.interp.evaljs(
+            "var row = $('targets').children[0];"
+            " row.children[1].click(); 0")
+        self.assertEqual(
+            self.interp.evaljs('$("targets-status").textContent'),
+            "Give this target a name to link it to CDS Simbad")
+        self.assertEqual(
+            self.interp.evaljs('$("status").textContent'), "")
 
 
 if __name__ == "__main__":
