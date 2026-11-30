@@ -8228,14 +8228,6 @@ class SkyViewTimeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("state.options.skyTime"),
                          s + 3600000)
 
-    def test_now_button_clamps_to_range_end(self):
-        """With now past the range, the Now button lands on the range end."""
-        interp = self._interp()
-        s, e = self._pin_range(interp)
-        self.assertGreater(self.NOW, e)
-        interp.evaljs('$("sky-now-btn").click(); 0')
-        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
-
     def test_slider_and_label_sync(self):
         """The slider's range, step, and value track the state; its input sets it."""
         interp = self._interp()
@@ -8270,7 +8262,10 @@ class SkyViewRangeTests(unittest.TestCase):
     falls back to null (the chart's range) when either is unusable.
     The time readout gives the view instant in the observatory's
     local time, the mean local sidereal time (Meeus GMST plus the
-    geodetic longitude), and UT. The Play button sweeps the range at
+    geodetic longitude), and UT. The Now button sets the range to the day/night
+    containing now (local noon to local noon; before local noon the
+    window starts at the previous noon, so now is always inside it)
+    and the view time to now. The Play button sweeps the range at
     about one day per 30 s (250 ms ticks advancing 720000 ms), stops
     at the range end, and a replay after finishing restarts from the
     range start; unchecking the panel or Reset stops it.
@@ -8446,6 +8441,44 @@ class SkyViewRangeTests(unittest.TestCase):
         interp.evaljs("state.options.skyTime = null; 0")
         r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
         self.assertEqual(interp.evaljs("skyTimeMs()"), (r[0] + r[1]) // 2)
+
+    def test_sky_now_sets_current_day_night_range(self):
+        """Now sets the range to the day/night containing now (local noon to noon)."""
+        interp = self._interp()
+        self._pin_range(interp)
+        # NOW is 2026-12-15 12:00 UTC = 05:00 local, before local
+        # noon, so the window is 2026-12-14 12:00 local through
+        # 2026-12-15 12:00 local.
+        interp.evaljs('$("sky-now-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skyStart"),
+                         "2026-12-14 12:00")
+        self.assertEqual(interp.evaljs("state.options.skyDays"), 1)
+        s = int(datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc)
+                .timestamp() * 1000)
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, s + 86400000])
+        self.assertEqual(interp.evaljs("state.options.skyTime"), self.NOW)
+        self.assertEqual(interp.evaljs('String($("sky-start").value)'),
+                         "2026-12-14 12:00")
+        self.assertEqual(interp.evaljs('String($("sky-end").value)'),
+                         "2026-12-15 12:00")
+
+    def test_sky_now_after_local_noon_uses_later_window(self):
+        """After local noon, Now uses the noon-to-noon window starting then."""
+        interp = self._interp()
+        self._pin_range(interp)
+        after = int(datetime(2026, 12, 15, 20, 0, tzinfo=timezone.utc)
+                    .timestamp() * 1000)  # 13:00 local
+        interp.evaljs("Date.now = function () { return %d; }; 0" % after)
+        interp.evaljs('$("sky-now-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skyStart"),
+                         "2026-12-15 12:00")
+        self.assertEqual(interp.evaljs("state.options.skyDays"), 1)
+        s = int(datetime(2026, 12, 15, 19, 0, tzinfo=timezone.utc)
+                .timestamp() * 1000)
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, s + 86400000])
+        self.assertEqual(interp.evaljs("state.options.skyTime"), after)
 
     def test_readout_includes_local_lst_and_ut(self):
         """The readout gives local time, LST (against astropy, 1 min), and UT."""
