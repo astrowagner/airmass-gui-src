@@ -6842,10 +6842,13 @@ class SkyViewConstellationsFileTests(unittest.TestCase):
     constellations.json beside the page's package data is the IAU
     sky-culture data the sky view panel draws: 88 modern
     constellations, each with its stick-figure line segments, figure
-    stars, and label position. The source block names the two
-    sources: Stellarium's modern sky culture
-    (skycultures/modern/index.json) and the Hipparcos main catalogue
-    rows (hip_main.dat), both read 2026-11-30.
+    stars, and label position, plus a names block with each figure
+    star's Bayer or Flamsteed designation (or the catalogue name
+    "HIP n" when the star has none) the star tooltip shows. The
+    source block names the three sources: Stellarium's modern sky
+    culture (skycultures/modern/index.json), the Hipparcos main
+    catalogue rows (hip_main.dat), and Stellarium's designation file
+    (name.fab), all read 2026-11-30.
     """
 
     @classmethod
@@ -6894,6 +6897,39 @@ class SkyViewConstellationsFileTests(unittest.TestCase):
         for key, (ra, dec, vmag) in self.data["stars"].items():
             self.assertGreaterEqual(dec, -90, key)
             self.assertLessEqual(dec, 90, key)
+
+    def test_names_cover_every_star(self):
+        """The names block names every figure star with a non-empty string.
+
+        names is keyed by Hipparcos id exactly like stars and holds
+        each star's Bayer or Flamsteed designation, or the catalogue
+        name "HIP n" for a star the designation file leaves
+        unnamed; the source block cites the designation file and
+        the date it was read.
+        """
+        names = self.data.get("names")
+        self.assertIsInstance(names, dict)
+        self.assertEqual(set(names), set(self.data["stars"]))
+        self.assertEqual(len(names), 710)
+        for hip, name in names.items():
+            self.assertIsInstance(name, str, hip)
+            self.assertTrue(name, hip)
+        self.assertIn("names", self.data["source"])
+
+    def test_names_spot_checks(self):
+        """Spot checks pin the disambiguation of the designations.
+
+        A plain Bayer name (Vega, Sirius), a border star with a
+        Bayer name in each of two constellations (the alphabetically
+        earlier constellation wins), and a star the catalogue leaves
+        unnamed (falling back to its Hipparcos id).
+        """
+        names = self.data["names"]
+        self.assertEqual(names["91262"], "\u03b1 Lyr")   # Vega
+        self.assertEqual(names["32349"], "\u03b1 CMa")   # Sirius
+        self.assertEqual(names["677"], "\u03b1 And")
+        self.assertEqual(names["25428"], "\u03b3 Aur")
+        self.assertEqual(names["16228"], "HIP 16228")
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
@@ -7315,6 +7351,92 @@ class SkyViewGeometryTests(unittest.TestCase):
         self.assertIsNone(js_cross(101.2872, -60.0))  # never rises
         self.assertIsNone(js_cross(190.0, 80.0))  # circumpolar
 
+    def test_sky_star_at_finds_the_hovered_star(self):
+        """skyStarAt returns the nearest visible figure star, or null.
+
+        At the first time in 2026-11-25 (UTC) when Vega is above 35
+        deg of altitude at the LBT preset, a hit at Vega's projected
+        point returns its catalogue id, designation, and magnitude
+        with the projected position; a point at least 8 px from
+        every visible star (found by a 20 px grid scan of the 800
+        by 500 canvas) returns null.
+        """
+        interp = self._interp()
+        interp.evaljs(
+            "(function () {"
+            "  fetch('constellations.json')"
+            "    .then(function (r) { return r.text(); })"
+            "    .then(function (t) {"
+            "      SKY_CONSTELLATIONS = JSON.parse(t);"
+            "      __svDone = true;"
+            "    })"
+            "    .catch(function (err) {"
+            "      __svErr = String((err && err.message) || err);"
+            "      __svDone = true;"
+            "    });"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        js = (
+            "(function () {"
+            "  var c = { x: 400, y: 300 }, r = 200;"
+            "  var jd0 = jdFromUtcMs(Date.UTC(2026, 10, 25, 0, 0, 0));"
+            "  var jd = null;"
+            "  for (var i = 0; i < 288; i++) {"
+            "    var j = jd0 + i / 24;"
+            "    if (skyPoint(279.2347, 38.7837, j, 32.70131,"
+            " -109.88906, c, r).alt > 35) { jd = j; break; }"
+            "  }"
+            "  if (jd === null)"
+            "    throw new Error('Vega never above 35 deg in the scan');"
+            "  var v = skyPoint(279.2347, 38.7837, jd, 32.70131,"
+            " -109.88906, c, r);"
+            "  var hit = skyStarAt(v.x, v.y, c, r, jd, 32.70131, -109.88906);"
+            "  if (!hit || hit.hip !== '91262')"
+            "    throw new Error('hit at Vega: ' + JSON.stringify(hit));"
+            "  if (hit.name !== '\\u03b1 Lyr')"
+            "    throw new Error('name: ' + hit.name);"
+            "  if (Math.abs(hit.vmag - 0.03) > 1e-9)"
+            "    throw new Error('vmag: ' + hit.vmag);"
+            "  var st = SKY_CONSTELLATIONS.stars[hit.hip];"
+            "  var ep = skyPoint(st[0], st[1], jd, 32.70131, -109.88906,"
+            " c, r);"
+            "  if (Math.abs(hit.x - ep.x) > 1e-9 || Math.abs(hit.y - ep.y) > 1e-9)"
+            "    throw new Error('position: ' + JSON.stringify(hit));"
+            "  if (Math.abs(hit.x - v.x) > 8 || Math.abs(hit.y - v.y) > 8)"
+            "    throw new Error('hit not near the mouse point');"
+            "  var stars = SKY_CONSTELLATIONS.stars;"
+            "  var vis = [];"
+            "  for (var hip in stars) {"
+            "    var sp = skyPoint(stars[hip][0], stars[hip][1], jd,"
+            " 32.70131, -109.88906, c, r);"
+            "    if (sp.alt >= 0) vis.push([sp.x, sp.y]);"
+            "  }"
+            "  var free = null;"
+            "  scan:"
+            "  for (var y = 10; y < 490; y += 20) {"
+            "    for (var x = 10; x < 790; x += 20) {"
+            "      var ok = true;"
+            "      for (var k = 0; k < vis.length; k++) {"
+            "        var dx = x - vis[k][0], dy = y - vis[k][1];"
+            "        if (dx * dx + dy * dy < 64) { ok = false; break; }"
+            "      }"
+            "      if (ok) { free = [x, y]; break scan; }"
+            "    }"
+            "  }"
+            "  if (!free) throw new Error('no free point found');"
+            "  var miss = skyStarAt(free[0], free[1], c, r, jd,"
+            " 32.70131, -109.88906);"
+            "  if (miss !== null)"
+            "    throw new Error('hit at free point: ' + JSON.stringify(miss));"
+            "  return true;"
+            "})()")
+        self.assertTrue(interp.evaljs(js))
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewFetchTests(unittest.TestCase):
@@ -7388,6 +7510,94 @@ class SkyViewFetchTests(unittest.TestCase):
                         "the async settle did not finish")
         self.assertIsNone(interp.evaljs(
             "(typeof __svErr === 'undefined') ? null : __svErr"))
+
+    def test_sky_star_tooltip_on_hover(self):
+        """Hovering a figure star shows its designation and magnitude.
+
+        With the panel on and the constellation file fetched, a
+        mousemove over Vega's projected point shows the tooltip with
+        its designation and V magnitude; mouseleave hides it. The
+        view time is the first time in 2026-11-25 (UTC) when Vega is
+        above 35 deg of altitude at the LBT preset; the mock canvas
+        reports left and top zero, so the mouse's client
+        coordinates are the canvas coordinates.
+        """
+        interp = self._interp()
+        interp.evaljs(
+            "state.time_range.start = '2026-11-25 00:00'; 0")
+        interp.evaljs("state.time_range.days = 2; 0")
+        interp.evaljs('$("sky-chk").checked = true; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        interp.evaljs(
+            "(function () {"
+            "  var c = SKY_VIEW.c, r = SKY_VIEW.r;"
+            "  var s = startUtcMs(), e = endUtcMs();"
+            "  var t = null;"
+            "  for (var i = 0; i < 2880; i++) {"
+            "    var ms = s + i * 60000;"
+            "    if (ms > e) break;"
+            "    var jd = jdFromUtcMs(ms);"
+            "    if (skyPoint(279.2347, 38.7837, jd, 32.70131,"
+            " -109.88906, c, r).alt > 35) { t = ms; break; }"
+            "  }"
+            "  if (t === null)"
+            "    throw new Error('Vega never above 35 deg in the range');"
+            "  state.options.skyTime = t;"
+            "  drawSky();"
+            "  var p = skyPoint(279.2347, 38.7837, jdFromUtcMs(t),"
+            " 32.70131, -109.88906, c, r);"
+            "  var ev = { type: 'mousemove', clientX: p.x, clientY: p.y };"
+            "  ev.preventDefault = function () {};"
+            "  $('sky-canvas').dispatchEvent(ev);"
+            "})(); 0")
+        tip = json.loads(interp.evaljs(
+            "JSON.stringify((function () {"
+            "  var out = null;"
+            "  $('sky-panel').children.forEach(function (ch) {"
+            "    if (ch.id === 'sky-star-tip') out = {"
+            "      display: ch.style.display,"
+            "      text: ch.textContent };"
+            "  });"
+            "  return out;"
+            "})())"))
+        self.assertIsNotNone(tip, "tooltip element not in the sky panel")
+        self.assertEqual(tip["display"], "block")
+        self.assertIn("\u03b1 Lyr", tip["text"])
+        self.assertIn("V 0.03", tip["text"])
+        interp.evaljs(
+            "(function () {"
+            "  var ev = { type: 'mouseleave', clientX: 0, clientY: 0 };"
+            "  ev.preventDefault = function () {};"
+            "  $('sky-canvas').dispatchEvent(ev);"
+            "})(); 0")
+        tip2 = json.loads(interp.evaljs(
+            "JSON.stringify((function () {"
+            "  var out = null;"
+            "  $('sky-panel').children.forEach(function (ch) {"
+            "    if (ch.id === 'sky-star-tip') out = {"
+            "      display: ch.style.display };"
+            "  });"
+            "  return out;"
+            "})())"))
+        self.assertEqual(tip2["display"], "none")
 
 
 if __name__ == "__main__":

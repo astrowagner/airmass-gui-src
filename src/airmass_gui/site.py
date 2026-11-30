@@ -28,7 +28,9 @@ page), the workspace targets as colored dots (while below the
 horizon, dimmed just outside the rim at their next horizon
 crossing - the rising point - and unmarked when they never
 rise), and a time the user scrolls with
-the slider, the ctrl/⌘ wheel (15-minute steps), or the Now button.
+the slider, the ctrl/⌘ wheel (15-minute steps), or the Now button;
+hovering a figure star shows its Bayer or Flamsteed designation and
+V magnitude in a tooltip.
 Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and clicking the
 encircled crosshair on a hovered finding-chart object (marked on the
@@ -210,6 +212,9 @@ html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-32deg)
          border: 1px solid var(--border);
          border-radius: 10px; padding: 0.75rem 0.9rem; margin-bottom: 0.9rem;
          overflow: auto; }
+#sky-star-tip { position: absolute; z-index: 5; padding: 2px 7px;
+                border-radius: 4px; font-size: 0.7rem;
+                pointer-events: none; white-space: nowrap; }
 .panel h2 { font-size: 0.75rem; color: var(--accent); margin: 0 0 0.4rem;
             text-transform: uppercase; letter-spacing: 0.05em;
             position: relative; }
@@ -667,7 +672,7 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
-<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme. Hovering a figure star shows its name and V magnitude in a small tooltip beside the star.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
@@ -710,7 +715,7 @@ three-decimal exponential notation for the Vega-calibrated bands
 record states one; it hides when the pointer leaves the point or
 the canvas, when the panel updates or the canvases redraw, and
 while a panel or plot drag is in progress.</li>
-<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time.</li>
+<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time. Hovering a figure star (within 8 px of it) shows its Bayer or Flamsteed designation and V magnitude in a tooltip beside the star; stars the designation file leaves unnamed show their Hipparcos id.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -5067,6 +5072,11 @@ function sedModelGrid() {
 // (hip_main.dat), both read 2026-11-30. See that file's source
 // block.
 var SKY_CONSTELLATIONS = null;
+// The last drawn sky view's projection, or null while none is on
+// screen: the circle center c and radius r (CSS px), the view
+// time's Julian date, and the observatory's geodetic latitude and
+// east longitude (degrees). The star tooltip projects through it.
+var SKY_VIEW = null;
 var SKY_CONST_URL = "constellations.json";
 var __skyConstPromise = null;
 
@@ -5202,6 +5212,101 @@ function skyPoint(raDeg, decDeg, jd, latDeg, lonDeg, c, r) {
 }
 
 /**
+ * Find the figure star nearest to a point in the sky view.
+ *
+ * Every figure star in the constellation file is projected to the
+ * view with skyPoint; the nearest one above the horizon within 8
+ * CSS px of the point wins (stars below the horizon do not
+ * compete). The star's name is its Bayer or Flamsteed designation
+ * from the file's names block, or the catalogue name "HIP n" for a
+ * star the designation file leaves unnamed.
+ *
+ * @param {number} xCss - The point's x, CSS px from the canvas's
+ *     left edge.
+ * @param {number} yCss - The point's y, CSS px from the canvas's
+ *     top edge.
+ * @param {{x: number, y: number}} c - Circle center, CSS px.
+ * @param {number} r - Circle radius, CSS px.
+ * @param {number} jd - Julian date of the view time.
+ * @param {number} latDeg - Geodetic latitude, degrees.
+ * @param {number} lonDeg - East longitude, degrees.
+ * @returns {?{hip: string, name: string, vmag: number,
+ *     x: number, y: number}} The nearest visible star - its
+ *     Hipparcos id, display name, V magnitude, and projected
+ *     position in CSS px - or null when no star is within 8 px.
+ */
+function skyStarAt(xCss, yCss, c, r, jd, latDeg, lonDeg) {
+  var stars = SKY_CONSTELLATIONS.stars;
+  var names = SKY_CONSTELLATIONS.names;
+  var best = null;
+  var bestD2 = 8 * 8;
+  for (var hip in stars) {
+    var p = skyPoint(stars[hip][0], stars[hip][1], jd, latDeg, lonDeg,
+                    c, r);
+    if (p.alt < 0) continue;
+    var dx = p.x - xCss;
+    var dy = p.y - yCss;
+    var d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = { hip: hip, name: (names && names[hip]) || ("HIP " + hip),
+               vmag: stars[hip][2], x: p.x, y: p.y };
+    }
+  }
+  return best;
+}
+
+/**
+ * Hide the sky view's star tooltip.
+ *
+ * The tooltip is a div appended to the sky panel at page load
+ * (positioned absolutely inside it); this blanks it while no star
+ * is being shown.
+ *
+ * Outputs: the #sky-star-tip div's display.
+ */
+function hideSkyStarTip() {
+  if (__skyTip) __skyTip.style.display = "none";
+}
+
+/**
+ * Show the sky view's star tooltip for the hovered star.
+ *
+ * Finds the hovered star with skyStarAt through the last drawn
+ * projection (SKY_VIEW) and, on a hit, writes the star's name and
+ * V magnitude into the tooltip (through textContent) and places
+ * it to the right of the star, flipping to the left when it would
+ * run past the panel's right edge; with no drawn view or no hit
+ * the tooltip is hidden.
+ *
+ * @param {number} xCss - The mouse's x, CSS px from the canvas's
+ *     left edge.
+ * @param {number} yCss - The mouse's y, CSS px from the canvas's
+ *     top edge.
+ *
+ * Outputs: the #sky-star-tip div's display, text, and position.
+ */
+function updateSkyStarTip(xCss, yCss) {
+  if (!__skyTip || !SKY_VIEW) { hideSkyStarTip(); return; }
+  var hit = skyStarAt(xCss, yCss, SKY_VIEW.c, SKY_VIEW.r, SKY_VIEW.jd,
+                      SKY_VIEW.lat, SKY_VIEW.lon);
+  if (!hit) { hideSkyStarTip(); return; }
+  __skyTip.textContent = hit.name + "  V " + hit.vmag.toFixed(2);
+  __skyTip.style.display = "block";
+  __skyTip.style.background = THEME.bg;
+  __skyTip.style.color = THEME.fg;
+  __skyTip.style.border = "1px solid " + THEME.border;
+  var canvasRect = $("sky-canvas").getBoundingClientRect();
+  var panelRect = $("sky-panel").getBoundingClientRect();
+  var px = canvasRect.left - panelRect.left + hit.x + 14;
+  var py = canvasRect.top - panelRect.top + hit.y + 12;
+  if (px + __skyTip.offsetWidth + 8 > panelRect.right - panelRect.left)
+    px = canvasRect.left - panelRect.left + hit.x - __skyTip.offsetWidth - 14;
+  __skyTip.style.left = px + "px";
+  __skyTip.style.top = py + "px";
+}
+
+/**
  * Project a constellation segment to the sky view, clipped to the
  * visible sky.
  *
@@ -5322,10 +5427,17 @@ function skyNextCrossing(raDeg, decDeg, jd, latDeg, lonDeg) {
  *     min/max/step/value and the time readout synced to the range
  *     and the view time; the panel's status line shows the loading
  *     or error note while the constellation file is unavailable
- *     (or the range is unusable), else it is cleared.
+ *     (or the range is unusable), else it is cleared; SKY_VIEW set
+ *     to the projection (or null while nothing is drawn) and the
+ *     star tooltip updated for the mouse's last position if the
+ *     mouse is over the canvas.
  */
 function drawSky() {
-  if (!state.options.sky) return;
+  if (!state.options.sky) {
+    SKY_VIEW = null;
+    hideSkyStarTip();
+    return;
+  }
   var el = $("sky-canvas");
   var dpr = window.devicePixelRatio || 1;
   var w = Math.max(320, el.clientWidth || 720);
@@ -5345,6 +5457,8 @@ function drawSky() {
   var s = startUtcMs();
   var e = endUtcMs();
   if (s == null || e == null || e <= s) {
+    SKY_VIEW = null;
+    hideSkyStarTip();
     if (status) status.textContent =
       "Sky view: set a usable time range to draw it.";
     return;
@@ -5360,6 +5474,8 @@ function drawSky() {
       hmStr(resolveTz(state.observatory.timezone), t) + " (" +
       hmStr("UTC", t) + " UT)";
   if (!SKY_CONSTELLATIONS) {
+    SKY_VIEW = null;
+    hideSkyStarTip();
     if (status) status.textContent = "Loading constellations\u2026";
     skyConstellations()
         .then(function () {
@@ -5378,6 +5494,7 @@ function drawSky() {
   var lon = state.observatory.lon;
   var c = { x: w / 2, y: h / 2 };
   var r = Math.min(w, h) / 2 - 24;
+  SKY_VIEW = { c: c, r: r, jd: jd, lat: lat, lon: lon };
 
   // horizon circle and cardinal labels
   ctx.strokeStyle = THEME.border;
@@ -5465,6 +5582,7 @@ function drawSky() {
       ctx.globalAlpha = 1;
     }
   }
+  if (__skyMouse) updateSkyStarTip(__skyMouse.x, __skyMouse.y);
 }
 // The solar radius and the parsec, m, for the radius the fit
 // derives from the parallax (astropy constants).
@@ -11329,6 +11447,23 @@ $("sky-canvas").addEventListener("wheel", function (e) {
   e.preventDefault();
   setSkyTime(skyTimeMs() - Math.sign(e.deltaY) * 15 * 60 * 1000);
 }, { passive: false });
+// The sky view's star tooltip: hovering a figure star shows its
+// designation and V magnitude beside the cursor.
+var __skyTip = document.createElement("div");
+__skyTip.id = "sky-star-tip";
+__skyTip.style.display = "none";
+__skyTip.style.pointerEvents = "none";
+$("sky-panel").appendChild(__skyTip);
+var __skyMouse = null;
+$("sky-canvas").addEventListener("mousemove", function (e) {
+  var rect = this.getBoundingClientRect();
+  __skyMouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  updateSkyStarTip(__skyMouse.x, __skyMouse.y);
+});
+$("sky-canvas").addEventListener("mouseleave", function () {
+  __skyMouse = null;
+  hideSkyStarTip();
+});
 $("sed-target").addEventListener("change", function () {
   state.options.sedTarget = this.value;
   saveState();
