@@ -6902,10 +6902,10 @@ class SkyViewConstellationsFileTests(unittest.TestCase):
         """The names block names every figure star with a non-empty string.
 
         names is keyed by Hipparcos id exactly like stars and holds
-        each star's Bayer or Flamsteed designation, or the catalogue
-        name "HIP n" for a star the designation file leaves
-        unnamed; the source block cites the designation file and
-        the date it was read.
+        each star's proper name where the common-name file has one,
+        otherwise its Bayer or Flamsteed designation, and the
+        catalogue name "HIP n" for a star with neither; the source
+        block cites both files and the date they were read.
         """
         names = self.data.get("names")
         self.assertIsInstance(names, dict)
@@ -6917,18 +6917,19 @@ class SkyViewConstellationsFileTests(unittest.TestCase):
         self.assertIn("names", self.data["source"])
 
     def test_names_spot_checks(self):
-        """Spot checks pin the disambiguation of the designations.
+        """Spot checks pin the name priority and the fallbacks.
 
-        A plain Bayer name (Vega, Sirius), a border star with a
-        Bayer name in each of two constellations (the alphabetically
-        earlier constellation wins), and a star the catalogue leaves
-        unnamed (falling back to its Hipparcos id).
+        Proper names win where the common-name file has one (Vega,
+        Sirius, Alpheratz, Elnath); a star with no proper name keeps
+        its Bayer designation (gamma Cassiopeiae); a star with
+        neither falls back to its Hipparcos id.
         """
         names = self.data["names"]
-        self.assertEqual(names["91262"], "\u03b1 Lyr")   # Vega
-        self.assertEqual(names["32349"], "\u03b1 CMa")   # Sirius
-        self.assertEqual(names["677"], "\u03b1 And")
-        self.assertEqual(names["25428"], "\u03b3 Aur")
+        self.assertEqual(names["91262"], "Vega")
+        self.assertEqual(names["32349"], "Sirius")
+        self.assertEqual(names["677"], "Alpheratz")
+        self.assertEqual(names["25428"], "Elnath")
+        self.assertEqual(names["4427"], "\u03b3 Cas")
         self.assertEqual(names["16228"], "HIP 16228")
 
 
@@ -7398,7 +7399,7 @@ class SkyViewGeometryTests(unittest.TestCase):
             "  var hit = skyStarAt(v.x, v.y, c, r, jd, 32.70131, -109.88906);"
             "  if (!hit || hit.hip !== '91262')"
             "    throw new Error('hit at Vega: ' + JSON.stringify(hit));"
-            "  if (hit.name !== '\\u03b1 Lyr')"
+            "  if (hit.name !== 'Vega')"
             "    throw new Error('name: ' + hit.name);"
             "  if (Math.abs(hit.vmag - 0.03) > 1e-9)"
             "    throw new Error('vmag: ' + hit.vmag);"
@@ -7516,11 +7517,11 @@ class SkyViewFetchTests(unittest.TestCase):
 
         With the panel on and the constellation file fetched, a
         mousemove over Vega's projected point shows the tooltip with
-        its designation and V magnitude; mouseleave hides it. The
-        view time is the first time in 2026-11-25 (UTC) when Vega is
-        above 35 deg of altitude at the LBT preset; the mock canvas
-        reports left and top zero, so the mouse's client
-        coordinates are the canvas coordinates.
+        its name and V magnitude; mouseleave hides it. The view time
+        is the first time in 2026-11-25 (UTC) when Vega is above 35
+        deg of altitude at the LBT preset; the mock canvas reports
+        left and top zero, so the mouse's client coordinates are the
+        canvas coordinates.
         """
         interp = self._interp()
         interp.evaljs(
@@ -7580,7 +7581,7 @@ class SkyViewFetchTests(unittest.TestCase):
             "})())"))
         self.assertIsNotNone(tip, "tooltip element not in the sky panel")
         self.assertEqual(tip["display"], "block")
-        self.assertIn("\u03b1 Lyr", tip["text"])
+        self.assertIn("Vega", tip["text"])
         self.assertIn("V 0.03", tip["text"])
         interp.evaljs(
             "(function () {"
