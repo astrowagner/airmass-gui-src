@@ -7654,21 +7654,6 @@ function draw(fast) {
       }
     }
     if (!rises) below.push(name);
-    // Label point: the extreme of the drawn (above-horizon) portion;
-    // null when nothing is above the horizon in altitude mode.
-    var labP = null;
-    if (curve === "airmass") {
-      labP = finite[0];
-      for (var fi = 1; fi < finite.length; fi++)
-        if (finite[fi][vi] < labP[vi]) labP = finite[fi];
-    } else if (curve === "altitude") {
-      var above = finite.filter(function (p) { return p[vi] > 0; });
-      if (above.length > 0) {
-        labP = above[0];
-        for (var fi2 = 1; fi2 < above.length; fi2++)
-          if (above[fi2][vi] > labP[vi]) labP = above[fi2];
-      }
-    }
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.6;
     ctx.save();
@@ -7690,15 +7675,6 @@ function draw(fast) {
     }
     ctx.stroke();
     ctx.restore();
-    if (labP !== null) {
-      ctx.fillStyle = color;
-      ctx.font = "11px " + FONT;
-      ctx.textAlign = "left";
-      if (curve === "airmass")
-        ctx.fillText("min " + labP[vi].toFixed(2), X(labP[0]) + 5, Y(altFromAirmass(labP[vi])) + 14);
-      else
-        ctx.fillText("max " + labP[vi].toFixed(1) + "\u00b0", X(labP[0]) + 5, Y(labP[vi]) + 14);
-    }
     legend.push({ name: name, color: color });
   });
 

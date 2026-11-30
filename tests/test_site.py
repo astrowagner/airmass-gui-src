@@ -1091,6 +1091,27 @@ class UsableBandsToggleTests(unittest.TestCase):
         self.assertEqual(bands(), [],
                          "bands are still drawn with options.bands = false")
 
+    def test_no_extreme_tags_on_chart(self):
+        """The chart draws no per-target min-airmass or max-altitude tags."""
+        self._set_state(
+            [{"name": "Vega", "ra": "18:36:56.3", "dec": "38:47:01.5"}],
+            options={"windows": True, "curve": "airmass"})
+        self.interp.evaljs(
+            "__ctx.__texts = []; var __origFillText = __ctx.fillText;"
+            " __ctx.fillText = function (t, x, y) {"
+            "   __ctx.__texts.push(String(t));"
+            "   __origFillText.apply(__ctx, arguments); }; 0")
+        tags = []
+        for curve in ("airmass", "altitude"):
+            self.interp.evaljs(
+                "state.options.curve = %s; __ctx.__texts = []; draw();"
+                " 0" % json.dumps(curve))
+            texts = json.loads(self.interp.evaljs(
+                "JSON.stringify(__ctx.__texts)"))
+            tags += [t for t in texts if re.match(r"^(min|max) [0-9]", t)]
+        self.assertEqual(tags, [],
+                         "extreme tags still drawn: %r" % tags)
+
 
 class LstAxisTests(unittest.TestCase):
     """The LST axis option relabels the chart's bottom time axis.
