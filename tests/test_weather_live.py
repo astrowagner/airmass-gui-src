@@ -406,6 +406,7 @@ Intl = {
 // ================= DOM =================
 var __els = {}, __winHandlers = {}, __winAll = {};
 var __clips = [], __confirms = [], __prompts = [], __execCmds = [];
+var __scrolled = [], __prevented = [];
 var __blobs = [], __dataUrls = [], __lastReplaceUrl = null;
 var __opened = [];
 var __printed = [];
@@ -474,10 +475,15 @@ function __makeEl(tag, id) {
   el.remove = function () { if (this.parentElement) this.parentElement.removeChild(this); };
   el.focus = function () {};
   el.select = function () {};
+  el.scrollIntoView = function (opts) {
+    __scrolled.push({ id: this.id || "", behavior: (opts && opts.behavior) || "", block: (opts && opts.block) || "" });
+  };
   el.click = function () {
     if (this.__handlers["click"]) {
+      var self = this;
       var ev = { type: "click", target: this };
-      ev.preventDefault = function () {};
+      ev.preventDefault = function () { __prevented.push(self); };
+      ev.stopPropagation = function () {};
       this.__handlers["click"].call(this, ev);
     }
   };

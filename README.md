@@ -96,7 +96,7 @@ Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather
 checkboxes sit in a row above the main chart and toggle those
 overlays (the LST axis relabels the chart's bottom time axis in local
 sidereal time; the top axis keeps showing UTC), and the Usable bands
-checkbox in the Observing windows panel toggles the shaded bands. The Notes panel is
+checkbox in the Observing windows panel toggles the shaded bands. Clicking a Display item's name (Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, Notes) jumps to its panel, turning it on first if it is off; clicking the item's checkbox toggles it. The Notes panel is
 free text saved with the workspace state (the browser's storage, the
 shared link, and the exported JSON), printed in PDFs, and downloadable
 as notes.txt from its Text button. The Notes checkbox in the Display panel shows or hides it

@@ -3857,6 +3857,206 @@ class PanelOrderTests(unittest.TestCase):
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class DisplayJumpTests(unittest.TestCase):
+    """A Display item name scrolls to its panel instead of toggling it.
+
+    The seven Display names (Windows, Weather report, Annual
+    calendar, Finding chart, SED, Sky view, Notes) carry a
+    panel-jump class and a data-panel attribute naming their panel;
+    clicking a name prevents the label's default behavior (which
+    would toggle the checkbox) and scrolls the page to the panel,
+    smooth, top of view. A name whose panel is hidden turns the
+    panel on through its own checkbox and then scrolls; a name
+    whose panel is shown leaves the checkbox alone. The Max
+    airmass and Curve items have no panel and keep plain names.
+    The clock is pinned to 2026-11-25T19:00Z.
+    """
+
+    NOW = int(datetime(2026, 11, 25, 19, 0,
+                       tzinfo=timezone.utc).timestamp() * 1000)
+
+    NAMES = [("Windows", "summary-panel", "windows-chk", True),
+             ("Weather report", "wxreport-panel", "wxreport-chk", False),
+             ("Annual calendar", "calendar-panel", "calendar-chk", True),
+             ("Finding chart", "finding-panel", "finding-chk", False),
+             ("SED", "sed-panel", "sed-chk", False),
+             ("Sky view", "sky-panel", "sky-chk", False),
+             ("Notes", "notes-panel", "notes-chk", True)]
+
+    BUILD_TREE = """
+    (function () {
+      var disp = $("panel-display");
+      var items = [
+        ["summary-panel", "Windows", "windows-chk"],
+        ["wxreport-panel", "Weather report", "wxreport-chk"],
+        ["calendar-panel", "Annual calendar", "calendar-chk"],
+        ["finding-panel", "Finding chart", "finding-chk"],
+        ["sed-panel", "SED", "sed-chk"],
+        ["sky-panel", "Sky view", "sky-chk"],
+        ["notes-panel", "Notes", "notes-chk"]
+      ];
+      for (var i = 0; i < items.length; i++) {
+        var label = document.createElement("label");
+        label.className = "field";
+        var span = document.createElement("span");
+        span.className = "panel-jump";
+        span.setAttribute("data-panel", items[i][0]);
+        span.textContent = items[i][1];
+        label.appendChild(span);
+        label.appendChild($(items[i][2]));
+        disp.appendChild(label);
+      }
+      document.body.appendChild(disp);
+    })(); 0"""
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        obs = json.loads(
+            re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                      script, re.S).group(1))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in obs:
+            tz_table.setdefault(o["timezone"], -7)
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__", json.dumps(all_ids))
+                     .replace("__TZ_TABLE__", json.dumps(tz_table))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__",
+                              constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter with the clock pinned at self.NOW."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs("Date.now = function () { return %d; }; 0"
+                      % self.NOW)
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def _setup(self, interp):
+        """Pinned LBT state with the Display names wired.
+
+        Windows and the annual calendar are on, as by default; the
+        other five panels are off. The Display labels are built
+        the way the page's markup lays them out (a panel-jump name
+        span next to its checkbox), then wireDisplayJumps attaches
+        the click handlers.
+        """
+        interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            " objects: [{\"name\": \"t\", \"ra\": \"18:36:56.3\","
+            " \"dec\": \"+38:47:01.5\"}],"
+            " options: { windows: true, calendar: true, threshold: 2.0 },"
+            " time_range: { start: '2026-11-25T00:00', days: 1 } });"
+            "syncAllControls(); 0")
+        interp.evaljs(self.BUILD_TREE)
+        interp.evaljs("wireDisplayJumps(); 0")
+
+    def _click_name(self, interp, name):
+        """Click the Display name; assert it exists."""
+        ok = interp.evaljs(
+            "(function () {"
+            " var s = document.querySelectorAll('.panel-jump');"
+            " for (var i = 0; i < s.length; i++)"
+            "   if (s[i].textContent === '%s') { s[i].click(); return true; }"
+            " return false; })()" % name)
+        assert ok is True, "no Display name %r" % name
+
+    def _scrolled(self, interp):
+        """The recorded scrollIntoView calls."""
+        return json.loads(interp.evaljs("JSON.stringify(__scrolled)"))
+
+    def test_markup_carries_the_jump_targets(self):
+        """Each Display name span names its panel; Max airmass and
+        Curve do not."""
+        pairs = re.findall(
+            r'<label class="field"><span class="panel-jump"'
+            r' data-panel="([a-z-]+)">([^<]+)</span>'
+            r'<input id="([a-z]+)-chk"',
+            self.page)
+        self.assertEqual(pairs, [
+            ("summary-panel", "Windows", "windows"),
+            ("wxreport-panel", "Weather report", "wxreport"),
+            ("calendar-panel", "Annual calendar", "calendar"),
+            ("finding-panel", "Finding chart", "finding"),
+            ("sed-panel", "SED", "sed"),
+            ("sky-panel", "Sky view", "sky"),
+            ("notes-panel", "Notes", "notes"),
+        ])
+        for name in ("Max airmass", "Curve"):
+            m = re.search(r'<label class="field"><span>%s</span>' % name,
+                          self.page)
+            self.assertIsNotNone(m, name)
+            self.assertNotIn("panel-jump", m.group(0))
+
+    def test_each_name_jumps_to_its_panel(self):
+        """Clicking every Display name scrolls to its own panel."""
+        interp = self._interp()
+        self._setup(interp)
+        for name, panel, _chk, _on in self.NAMES:
+            before = len(self._scrolled(interp))
+            self._click_name(interp, name)
+            scrolled = self._scrolled(interp)
+            self.assertEqual(len(scrolled), before + 1, name)
+            self.assertEqual(scrolled[-1]["id"], panel, name)
+            self.assertEqual(scrolled[-1]["behavior"], "smooth", name)
+            self.assertEqual(scrolled[-1]["block"], "start", name)
+
+    def test_name_click_prevents_the_label_toggle(self):
+        """The name's click handler calls preventDefault, so the
+        label never toggles its checkbox."""
+        interp = self._interp()
+        self._setup(interp)
+        self._click_name(interp, "Windows")
+        prevented = json.loads(interp.evaljs(
+            "JSON.stringify(__prevented.map(function (el) {"
+            " return { text: el.textContent, panel: el.getAttribute("
+            "'data-panel') }; }))"))
+        self.assertEqual(prevented[-1],
+                         {"text": "Windows", "panel": "summary-panel"})
+
+    def test_name_click_does_not_uncheck_a_shown_panel(self):
+        """Clicking Windows' name leaves its checkbox checked and
+        its panel shown."""
+        interp = self._interp()
+        self._setup(interp)
+        self._click_name(interp, "Windows")
+        self.assertTrue(interp.evaljs('$("windows-chk").checked'))
+        self.assertEqual(interp.evaljs('$("summary-panel").style.display'),
+                         "")
+
+    def test_name_click_shows_a_hidden_panel(self):
+        """Clicking Weather report's name turns the report on through
+        its checkbox, shows the panel, and scrolls to it."""
+        interp = self._interp()
+        self._setup(interp)
+        self.assertFalse(interp.evaljs('$("wxreport-chk").checked'))
+        self.assertEqual(interp.evaljs('$("wxreport-panel").style.display'),
+                         "none")
+        self._click_name(interp, "Weather report")
+        self.assertTrue(interp.evaljs('$("wxreport-chk").checked'))
+        self.assertEqual(interp.evaljs('$("wxreport-panel").style.display'),
+                         "")
+        self.assertEqual(self._scrolled(interp)[-1]["id"],
+                         "wxreport-panel")
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class FindingHoverLayoutTests(unittest.TestCase):
     """The finding chart's hover info is split across the two panes.
 

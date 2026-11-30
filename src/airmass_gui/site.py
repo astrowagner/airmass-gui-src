@@ -516,7 +516,7 @@ footer li { margin-bottom: 0.2rem; }
   </div>
   <div class="panel" id="panel-display">
     <h2>Display</h2>
-    <label class="field"><span>Windows</span><input id="windows-chk" type="checkbox" checked></label>
+    <label class="field"><span class="panel-jump" data-panel="summary-panel">Windows</span><input id="windows-chk" type="checkbox" checked></label>
     <label class="field"><span>Max airmass</span><input id="threshold" type="number" step="0.1" min="1.05"></label>
     <label class="field"><span>Curve</span><select id="curve-sel">
       <option value="airmass">Airmass</option>
@@ -524,12 +524,12 @@ footer li { margin-bottom: 0.2rem; }
       <option value="azimuth">Azimuth</option>
       <option value="pa">Parallactic angle</option>
     </select></label>
-    <label class="field"><span>Weather report</span><input id="wxreport-chk" type="checkbox"></label>
-    <label class="field"><span>Annual calendar</span><input id="calendar-chk" type="checkbox" checked></label>
-    <label class="field"><span>Finding chart</span><input id="finding-chk" type="checkbox"></label>
-    <label class="field"><span>SED</span><input id="sed-chk" type="checkbox" title="Plot the selected target's spectral energy distribution from its Simbad photometry"></label>
-    <label class="field"><span>Sky view</span><input id="sky-chk" type="checkbox" title="Show the sky above the observatory with the constellation figures and the targets; scroll the time with the slider, the ctrl/⌘ wheel, or the Now button"></label>
-    <label class="field"><span>Notes</span><input id="notes-chk" type="checkbox" checked title="Show or hide the Notes panel; the text stays saved with the workspace either way"></label>
+    <label class="field"><span class="panel-jump" data-panel="wxreport-panel">Weather report</span><input id="wxreport-chk" type="checkbox"></label>
+    <label class="field"><span class="panel-jump" data-panel="calendar-panel">Annual calendar</span><input id="calendar-chk" type="checkbox" checked></label>
+    <label class="field"><span class="panel-jump" data-panel="finding-panel">Finding chart</span><input id="finding-chk" type="checkbox"></label>
+    <label class="field"><span class="panel-jump" data-panel="sed-panel">SED</span><input id="sed-chk" type="checkbox" title="Plot the selected target's spectral energy distribution from its Simbad photometry"></label>
+    <label class="field"><span class="panel-jump" data-panel="sky-panel">Sky view</span><input id="sky-chk" type="checkbox" title="Show the sky above the observatory with the constellation figures and the targets; scroll the time with the slider, the ctrl/⌘ wheel, or the Now button"></label>
+    <label class="field"><span class="panel-jump" data-panel="notes-panel">Notes</span><input id="notes-chk" type="checkbox" checked title="Show or hide the Notes panel; the text stays saved with the workspace either way"></label>
   </div>
   <div class="panel" id="panel-targets">
     <h2>Targets</h2>
@@ -701,7 +701,7 @@ footer li { margin-bottom: 0.2rem; }
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
 <li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets a one-day range centered on tonight's midpoint (the night's closing midnight), running from the current local noon to the next local noon; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
-<li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
+<li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, and each row's record refresh.</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks, and the weather bands.
@@ -10213,6 +10213,73 @@ function shiftRange(months, days) {
     shiftRange(b[1], b[2]);
   });
 });
+// The Display item names (the panel-jump spans) jump to their
+// panels: the span's data-panel attribute names the panel, and
+// JUMP_CHECKBOX names the checkbox that shows it.
+var JUMP_CHECKBOX = {
+  "summary-panel": "windows-chk",
+  "wxreport-panel": "wxreport-chk",
+  "calendar-panel": "calendar-chk",
+  "finding-panel": "finding-chk",
+  "sed-panel": "sed-chk",
+  "sky-panel": "sky-chk",
+  "notes-panel": "notes-chk"
+};
+
+/**
+ * Scroll the page to a Display panel, turning it on first if hidden.
+ *
+ * The name's click stops the label's default toggle, so this runs in
+ * its place: a hidden panel is shown first (its display checkbox
+ * checked and its change handler run, so the panel's content
+ * refreshes and the state stays consistent), then the page scrolls
+ * to it.
+ *
+ * @param {string} panelId - The panel's id, a key of JUMP_CHECKBOX.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the panel shown and the page scrolled to it, smooth, at
+ * the top of the view.
+ */
+function jumpToPanel(panelId) {
+  var panel = $(panelId);
+  if (panel.style.display === "none") panel.style.display = "";
+  var chk = $(JUMP_CHECKBOX[panelId]);
+  if (chk && !chk.checked) {
+    chk.checked = true;
+    chk.dispatchEvent({ type: "change" });
+  }
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * Click a Display name to jump to its panel.
+ *
+ * Attaches a click handler to each name span in the Display panel;
+ * the handler stops the label's default behavior (which would
+ * toggle the span's checkbox) and jumps to the span's data-panel
+ * instead.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: a click handler on every name span with the panel-jump
+ * class.
+ */
+function wireDisplayJumps() {
+  var spans = document.querySelectorAll(".panel-jump");
+  for (var i = 0; i < spans.length; i++) {
+    (function (span) {
+      span.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        jumpToPanel(span.getAttribute("data-panel"));
+      });
+    })(spans[i]);
+  }
+}
+wireDisplayJumps();
+
 $("windows-chk").addEventListener("change", function () {
   state.options.windows = this.checked;
   saveState();
