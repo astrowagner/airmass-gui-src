@@ -7255,6 +7255,66 @@ class SkyViewGeometryTests(unittest.TestCase):
             " jd, 32.70131, -109.88906, c, 200);"
             "})()"))
 
+    def test_sky_next_crossing(self):
+        """The below-horizon marker pins to the next horizon crossing.
+
+        skyNextCrossing gives the azimuth and kind of the target's
+        next crossing of the horizon (a rise for a below target, a
+        set for an above one); targets that never rise and
+        circumpolar targets give null. The reference time is
+        2026-11-25 12:00 UTC at the LBT preset; the expected
+        crossings are found by scanning astropy's pressure-free
+        AltAz for the altitude sign change and bisecting to the
+        second.
+        """
+        interp = self._interp()
+        t0 = Time("2026-11-25T12:00:00", scale="utc")
+        loc = EarthLocation.from_geodetic(lat=32.70131, lon=-109.88906,
+                                          height=3221.0)
+
+        def altaz_at(ra, dec, t):
+            c = SkyCoord(ra=ra, dec=dec, unit="deg", frame="icrs")
+            tr = c.transform_to(AltAz(obstime=t, location=loc, pressure=0))
+            return float(tr.alt.deg), float(tr.az.deg)
+
+        def next_crossing(ra, dec):
+            prev = altaz_at(ra, dec, t0)[0]
+            for i in range(1, 2880):
+                alt, _ = altaz_at(ra, dec, t0 + i * 60 * u.s)
+                if (alt > 0) != (prev > 0):
+                    lo, hi = i - 1, i
+                    for _ in range(40):
+                        mid = (lo + hi) / 2
+                        if (altaz_at(ra, dec, t0 + mid * 60 * u.s)[0] > 0) \
+                                == (prev > 0):
+                            lo = mid
+                        else:
+                            hi = mid
+                    tc = t0 + (lo + hi) / 2 * 60 * u.s
+                    _, az = altaz_at(ra, dec, tc)
+                    return alt > 0, az
+            raise AssertionError("no horizon crossing found")
+
+        def js_cross(ra, dec):
+            return json.loads(interp.evaljs(
+                "(function () {"
+                "  var jd = jdFromUtcMs(Date.UTC(2026, 10, 25, 12, 0, 0));"
+                "  return JSON.stringify(skyNextCrossing("
+                + repr(ra) + ", " + repr(dec)
+                + ", jd, 32.70131, -109.88906));"
+                "})()"))
+
+        rising, az = next_crossing(279.2347, 38.7837)  # Vega, below
+        got = js_cross(279.2347, 38.7837)
+        self.assertTrue(got["rising"])
+        self.assertAlmostEqual(got["azDeg"], az, delta=0.1)
+        rising, az = next_crossing(101.2872, -16.7161)  # Sirius, above
+        got = js_cross(101.2872, -16.7161)
+        self.assertFalse(got["rising"])
+        self.assertAlmostEqual(got["azDeg"], az, delta=0.1)
+        self.assertIsNone(js_cross(101.2872, -60.0))  # never rises
+        self.assertIsNone(js_cross(190.0, 80.0))  # circumpolar
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewFetchTests(unittest.TestCase):
