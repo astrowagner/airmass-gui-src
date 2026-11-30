@@ -646,6 +646,19 @@ fetch = function (url, opts) {
   } else if (String(url).indexOf("constellations") !== -1) {
     body = __CONSTELLATIONS_BODY__;
   } else {
+    // __simbadMirrorOk maps a Simbad mirror host to false to make
+    // the stub answer that mirror with a 503 (tests set it at
+    // runtime; unset means every mirror answers).
+    var __host = String(url).replace(/^https:\/\//, "").replace(/\/.*$/, "");
+    if (typeof __simbadMirrorOk === "object" && __simbadMirrorOk !== null &&
+        __simbadMirrorOk[__host] === false) {
+      return Promise.resolve({
+        ok: false, status: 503,
+        text: function () {
+          return Promise.resolve("simbad mirror unavailable");
+        }
+      });
+    }
     body = __SIMBAD_BODY__;
   }
   var resp = {

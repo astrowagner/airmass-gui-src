@@ -112,6 +112,16 @@ button:hover { background: var(--button-hover); }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .ws-row { display: grid; grid-template-columns: 1fr auto auto auto;
           gap: 0.3rem; margin-top: 0.45rem; }
+.simbad-row { display: flex; align-items: center; gap: 0.6rem;
+              margin-top: 0.45rem; flex-wrap: wrap; }
+.simbad-row label.field { margin: 0; flex: 1 1 200px; }
+#simbad-lights { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.simbad-light { display: inline-flex; align-items: center; gap: 0.3rem;
+                font-size: 0.72rem; color: var(--fg-dim); }
+.simbad-dot { width: 9px; height: 9px; border-radius: 50%; flex: none;
+              background: var(--fg-dim); opacity: 0.35; }
+.simbad-light.up .simbad-dot { background: #3fb950; opacity: 1; }
+.simbad-light.down .simbad-dot { background: var(--error); opacity: 1; }
 input[type="checkbox"] { flex: none; }
 .finding-row { display: flex; gap: 0.5rem; align-items: center;
                  margin-bottom: 0.4rem; flex-wrap: wrap; }
@@ -375,6 +385,10 @@ footer li { margin-bottom: 0.2rem; }
       <button id="ws-load-btn" title="Load the selected workspace">Load</button>
       <button id="ws-delete-btn" title="Delete the selected workspace">Del</button>
     </div>
+    <div class="simbad-row">
+      <label class="field"><span>Simbad mirror</span><select id="simbad-mirror" title="Which CDS Simbad mirror the Simbad links and lookups use; the dots show which mirrors answered the last online check"></select></label>
+      <div id="simbad-lights" title="Latest online check of each CDS Simbad mirror (green: answered, red: did not)"></div>
+    </div>
     <input type="file" id="import-file" accept=".json,application/json" hidden>
     <div class="status" id="status"></div>
   </div>
@@ -509,7 +523,7 @@ the magnitude with its uncertainty when stated, both flux values
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
-<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
+<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots beside the dropdown show which of the three CDS mirrors answered the online check on load, green for up and red for down; without a choice the first answering mirror is used, and the choice is saved with the workspace), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -524,10 +538,11 @@ it hides when the pointer moves off the point or off the plot.</li>
 LST axis option), the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
 <li>Header: the title bar stays pinned at the top of the page while you scroll (position: sticky with the page's background behind it); its Top button smooth-scrolls the page back to the very top; in the PDF export the header prints in place.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-30T11:17:25; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-11-30T11:58:34; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages &mdash; the print layout is flattened to plain blocks so the chart's break rule is honored, and a chart that does not fit in the remaining space moves whole to the top of the next page; Export JSON keeps the desktop-app file shape).</li>
+<li>Simbad mirrors: the Simbad mirror dropdown in the Workspace panel picks which of the three CDS Simbad mirrors (simbad.cfa.harvard.edu, simbad.idia.ac.za, simbad.u-strasbg.fr) the page&rsquo;s Simbad links and lookups use; on load each mirror is probed with a bare GET (6 s timeout, no loading badge) and gets a dot &mdash; green when it answered with a 2xx reply, red when it did not, faint while not yet checked. Without a choice the first mirror that answered (in list order) is used and the dropdown follows it; a choice is saved with the workspace. The name lookup and the finding-chart star query try the chosen mirror first and fail over through the others in order; changing the choice re-renders the targets list, the observing windows, and the annual calendar&rsquo;s Simbad links, and the finding chart&rsquo;s and sky view&rsquo;s links update on their next redraw.</li>
 <li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it.</li>
 <li>Performance: the chart&rsquo;s astronomy &mdash; each target&rsquo;s altitude and azimuth, the Moon&rsquo;s, and the Sun&rsquo;s horizon crossings &mdash; is computed once per state, at grid times one minute apart (capped at one per hour for very long ranges), and reused on every redraw and by the summary and calendar panels, so panning, zooming, and resizing stay fast on long ranges; a view narrower than 64 grid steps computes its target and Moon curves exactly instead of reading the grid.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
@@ -2966,7 +2981,11 @@ function clampPanelTarget(v, nobj, sentinels) {
  *     boolean, default off, and the skyTime option (the sky view's
  *     time, ms since the epoch) only as a finite number, an absent
  *     or non-numeric value becoming null. The notes display option
- *     is kept only as a boolean, default on.
+ *     is kept only as a boolean, default on. The simbadMirror option
+ *     (the Workspace panel's explicit Simbad mirror choice, an index
+ *     into SIMBAD_ENDPOINTS) is kept only as a finite number in
+ *     range, floored to an integer; anything else becomes null, the
+ *     auto default that follows the best mirror that answers.
  * @returns {Object} The same state object.
  */
 function normalizeState(s) {
@@ -3018,6 +3037,7 @@ function normalizeState(s) {
     windowsTarget: "0",
     calendarTarget: "0",
     sedTarget: "0",
+    simbadMirror: null,
   };
   if (s.options) {
     for (var k in opts) { if (s.options[k] != null) opts[k] = s.options[k]; }
@@ -3038,6 +3058,12 @@ function normalizeState(s) {
   opts.lstAxis = opts.lstAxis === true;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
     opts.sedUnits = "mag";
+  if (typeof opts.simbadMirror === "number" &&
+      isFinite(opts.simbadMirror) && opts.simbadMirror >= 0 &&
+      opts.simbadMirror < SIMBAD_ENDPOINTS.length)
+    opts.simbadMirror = Math.floor(opts.simbadMirror);
+  else
+    opts.simbadMirror = null;
   s.options = opts;
   return s;
 }
@@ -3449,8 +3475,9 @@ function timeTicks(startMs, endMs, tz) {
  * Push the state into every control on the page, then render the data panels.
  *
  * The control fields take their values straight from the state. The
- * target list and the finding chart and SED panels render from the
- * stored target data; each renders in its own try/catch, because init
+ * target list, the finding chart and SED panels, and the Simbad
+ * mirror row render from the stored state; each renders in its own
+ * try/catch, because init
  * calls this before draw, so a throw here would skip the draw and the
  * saved workspace would show a blank chart. A failure instead reports
  * itself in the failing panel's own status line and in the browser
@@ -3459,8 +3486,8 @@ function timeTicks(startMs, endMs, tz) {
  * @returns {undefined} Nothing returned.
  *
  * Outputs: the values of the page's controls; the targets box, the
- *     finding chart panel, and the SED panel; a panel status line when
- *     one of those renders fails.
+ *     finding chart panel, the SED panel, and the Simbad mirror row;
+ *     a panel status line when one of those renders fails.
  */
 function syncAllControls() {
   var obs = state.observatory;
@@ -3540,6 +3567,12 @@ function syncAllControls() {
         "Sky view failed: " + errText(err);
       consoleError("drawSky", err);
     }
+  }
+  try {
+    renderSimbadMirror();
+  } catch (err) {
+    setStatus("Simbad mirror row failed: " + errText(err));
+    consoleError("renderSimbadMirror", err);
   }
 }
 
@@ -9801,6 +9834,12 @@ $("add-btn").addEventListener("click", function () {
 /**
  * SIMBAD mirrors tried in order, as in the desktop app (see
  * airmass_gui.lookup for the same list).
+ *
+ * The page keeps one selected mirror (state.options.simbadMirror)
+ * for its links and lookups: the Workspace panel's Simbad mirror
+ * dropdown sets it, and the dots beside it show which mirrors
+ * answered the last online check. With no selection, the first
+ * mirror that answers is used.
  */
 var SIMBAD_ENDPOINTS = [
   "https://simbad.cfa.harvard.edu/simbad/sim-id",
@@ -9808,39 +9847,191 @@ var SIMBAD_ENDPOINTS = [
   "https://simbad.u-strasbg.fr/simbad/sim-id",
 ];
 
+// Last online check per mirror: "unknown" until checked, "up" when
+// the probe got a 2xx reply, "down" otherwise.
+var simbadStatus = SIMBAD_ENDPOINTS.map(function () { return "unknown"; });
+
+/**
+ * Short host label for a SIMBAD mirror URL.
+ *
+ * @param {string} url - A SIMBAD_ENDPOINTS entry.
+ * @returns {string} The hostname (e.g. "simbad.cfa.harvard.edu").
+ */
+function simbadMirrorHost(url) {
+  return String(url).replace(/^https:\/\//, "").replace(/\/.*$/, "");
+}
+
+/**
+ * First mirror that answered the last online check.
+ *
+ * @returns {number} The lowest index whose status is "up", else 0.
+ */
+function simbadBestIndex() {
+  for (var i = 0; i < simbadStatus.length; i++)
+    if (simbadStatus[i] === "up") return i;
+  return 0;
+}
+
+/**
+ * The SIMBAD mirror the page's links and lookups use.
+ *
+ * The Workspace panel's selection (state.options.simbadMirror) when
+ * the user has chosen one; else the first mirror that answered the
+ * last online check (simbadBestIndex), so a fresh page defaults to
+ * the best mirror that is up.
+ *
+ * @returns {number} An index into SIMBAD_ENDPOINTS.
+ */
+function simbadMirrorIndex() {
+  var m = state && state.options ? state.options.simbadMirror : null;
+  if (typeof m === "number" && isFinite(m) &&
+      m >= 0 && m < SIMBAD_ENDPOINTS.length)
+    return m | 0;
+  return simbadBestIndex();
+}
+
+/**
+ * Mirror indices in lookup order.
+ *
+ * Starts at the mirror in use (simbadMirrorIndex) and wraps through
+ * the rest, so a lookup tries the chosen mirror first and fails over
+ * to the others.
+ *
+ * @returns {Array<number>} Indices into SIMBAD_ENDPOINTS, the
+ *     preferred mirror first.
+ */
+function simbadMirrorOrder() {
+  var start = simbadMirrorIndex();
+  var order = [];
+  for (var i = 0; i < SIMBAD_ENDPOINTS.length; i++)
+    order.push((start + i) % SIMBAD_ENDPOINTS.length);
+  return order;
+}
+
+/**
+ * Probe one SIMBAD mirror for a 2xx reply.
+ *
+ * A bare GET of the mirror's sim-id path with a 6 s timeout; no
+ * loading badge is shown, so the connectivity check stays quiet
+ * while the page's other fetches run.
+ *
+ * @param {string} url - A SIMBAD_ENDPOINTS entry.
+ * @returns {Promise<boolean>} True when the mirror answered with a
+ *     2xx status, false on timeout, network failure, or non-2xx.
+ */
+function simbadMirrorProbe(url) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 6000);
+  return fetch(url, { signal: controller.signal })
+    .then(function (response) { return !!(response && response.ok); })
+    .catch(function () { return false; })
+    .finally(function () { clearTimeout(timer); });
+}
+
+/**
+ * Check every SIMBAD mirror and record the results.
+ *
+ * Probes the mirrors in parallel (simbadMirrorProbe), stores each
+ * outcome in simbadStatus, and re-renders the Workspace panel's
+ * mirror dropdown and dots (renderSimbadMirror), so an unchosen
+ * default follows the first mirror that answers.
+ *
+ * @returns {Promise<Array<string>>} The resulting simbadStatus
+ *     ("up" or "down" per mirror).
+ */
+function checkSimbadMirrors() {
+  var probes = SIMBAD_ENDPOINTS.map(function (url, i) {
+    return simbadMirrorProbe(url).then(function (up) {
+      simbadStatus[i] = up ? "up" : "down";
+    });
+  });
+  return Promise.all(probes).then(function () {
+    renderSimbadMirror();
+    return simbadStatus.slice();
+  });
+}
+
+/**
+ * Render the Simbad mirror dropdown and the online-check dots.
+ *
+ * Builds the dropdown's options from SIMBAD_ENDPOINTS (the host
+ * labels, once) and selects the mirror in use (simbadMirrorIndex);
+ * the dots are rebuilt from simbadStatus, green for a mirror that
+ * answered, red for one that did not, faint while still unchecked.
+ *
+ * @returns {void} Nothing returned.
+ *
+ * Outputs: the #simbad-mirror options and selection, and the
+ *     #simbad-lights dots (rebuilt with the mirror's host and its
+ *     status word in the title).
+ */
+function renderSimbadMirror() {
+  var sel = $("simbad-mirror");
+  if (!sel) return;
+  if (sel.children.length === 0) {
+    for (var i = 0; i < SIMBAD_ENDPOINTS.length; i++) {
+      var opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = simbadMirrorHost(SIMBAD_ENDPOINTS[i]);
+      sel.appendChild(opt);
+    }
+  }
+  sel.value = String(simbadMirrorIndex());
+  var lights = $("simbad-lights");
+  if (!lights) return;
+  lights.innerHTML = "";
+  for (var j = 0; j < SIMBAD_ENDPOINTS.length; j++) {
+    var host = simbadMirrorHost(SIMBAD_ENDPOINTS[j]);
+    var span = document.createElement("span");
+    span.className = "simbad-light " + simbadStatus[j];
+    span.title = host + ": " +
+      (simbadStatus[j] === "up" ? "online"
+       : simbadStatus[j] === "down" ? "unreachable"
+       : "not checked yet");
+    var dot = document.createElement("span");
+    dot.className = "simbad-dot";
+    span.appendChild(dot);
+    var label = document.createElement("span");
+    label.textContent = host;
+    span.appendChild(label);
+    lights.appendChild(span);
+  }
+}
+
 /**
  * CDS Simbad name-search page URL for a target name.
  *
- * The primary mirror's sim-id path with sim-basic in its place and the
- * name as the Ident parameter; sim-basic lists every object whose
- * name matches, so an ambiguous name still lands on its results page.
- * The URL shape was verified against the live service on 2026-11-27
- * (HTTP 200 results pages for Ident=VEGA and Ident=M%2031).
+ * The mirror in use (simbadMirrorIndex) with sim-basic in place of
+ * its sim-id path and the name as the Ident parameter; sim-basic
+ * lists every object whose name matches, so an ambiguous name still
+ * lands on its results page. The URL shape was verified against the
+ * live service on 2026-11-27 (HTTP 200 results pages for
+ * Ident=VEGA and Ident=M%2031).
  *
  * @param {string} name - Target name, trimmed by the caller.
  * @returns {string} Fully formed name-search URL.
  */
 function simbadNameUrl(name) {
-  return SIMBAD_ENDPOINTS[0].replace("/sim-id", "/sim-basic") +
+  return SIMBAD_ENDPOINTS[simbadMirrorIndex()].replace("/sim-id", "/sim-basic") +
          "?Ident=" + encodeURIComponent(name);
 }
 
 /**
  * CDS Simbad object page URL for a Hipparcos id.
  *
- * The primary mirror's sim-id path with the Hipparcos catalogue
- * name as the Ident parameter; sim-id takes an exact identifier,
- * so the reply is the object's page, not a name-search results
- * page. The URL shape was verified against the live service on
- * 2026-11-30 (HTTP 200 object page for Ident=HIP+91262, via the
- * simbad.idia.ac.za mirror; the other two mirrors were
- * unreachable from here at the time).
+ * The mirror in use (simbadMirrorIndex) with the Hipparcos
+ * catalogue name as the Ident parameter; sim-id takes an exact
+ * identifier, so the reply is the object's page, not a name-search
+ * results page. The URL shape was verified against the live service
+ * on 2026-11-30 (HTTP 200 object page for Ident=HIP+91262, via the
+ * simbad.idia.ac.za mirror; the other two mirrors were unreachable
+ * from here at the time).
  *
  * @param {string} hip - Hipparcos id, digits only.
  * @returns {string} Fully formed object-page URL.
  */
 function simbadHipUrl(hip) {
-  return SIMBAD_ENDPOINTS[0] + "?Ident=HIP+" + hip;
+  return SIMBAD_ENDPOINTS[simbadMirrorIndex()] + "?Ident=HIP+" + hip;
 }
 
 /**
@@ -10138,7 +10329,11 @@ function wxReportRefresh() {
 }
 
 /**
- * Look up a target name in SIMBAD, trying each mirror in turn.
+ * Look up a target name in SIMBAD, trying the mirrors in lookup order.
+ *
+ * The mirror in use (simbadMirrorOrder) is tried first, then the
+ * remaining mirrors, so a chosen mirror that is down fails over
+ * without losing the lookup.
  *
  * @param {string} name - Object name or identifier.
  * @returns {Promise<Object>} Record per simbadParseRecord.
@@ -10146,8 +10341,9 @@ function wxReportRefresh() {
  */
 async function simbadLookup(name) {
   var errors = [];
-  for (var i = 0; i < SIMBAD_ENDPOINTS.length; i++) {
-    var endpoint = SIMBAD_ENDPOINTS[i];
+  var order = simbadMirrorOrder();
+  for (var i = 0; i < order.length; i++) {
+    var endpoint = SIMBAD_ENDPOINTS[order[i]];
     try {
       var text = await simbadFetchText(
         endpoint + "?Ident=" + encodeURIComponent(name) +
@@ -10300,8 +10496,9 @@ function findingQueryUrl(endpoint, raDeg, decDeg, radiusArcmin) {
 /**
  * Query Simbad for the objects inside a radius of a sky position.
  *
- * Tries each SIMBAD mirror in turn and returns the first response
- * that yields a non-empty coordinate table.
+ * Tries the SIMBAD mirrors in lookup order (simbadMirrorOrder: the
+ * mirror in use first, then the others) and returns the first
+ * response that yields a non-empty coordinate table.
  *
  * @param {number} raDeg - RA of the chart center, degrees.
  * @param {number} decDeg - Dec of the chart center, degrees.
@@ -10312,10 +10509,12 @@ function findingQueryUrl(endpoint, raDeg, decDeg, radiusArcmin) {
  */
 async function simbadCooLookup(raDeg, decDeg, radiusArcmin) {
   var errors = [];
-  for (var i = 0; i < SIMBAD_ENDPOINTS.length; i++) {
+  var order = simbadMirrorOrder();
+  for (var i = 0; i < order.length; i++) {
     try {
       var text = await simbadFetchText(
-        findingQueryUrl(SIMBAD_ENDPOINTS[i], raDeg, decDeg, radiusArcmin));
+        findingQueryUrl(SIMBAD_ENDPOINTS[order[i]], raDeg, decDeg,
+                       radiusArcmin));
       var parsed = simbadCooParse(text);
       if (parsed.rows.length > 0) return parsed;
       errors.push("no objects in response");
@@ -11587,6 +11786,23 @@ $("ws-delete-btn").addEventListener("click", function () {
   refreshWsSelect();
   setStatus("Deleted \u201c" + name + "\u201d");
 });
+// The Simbad mirror choice: store the selected index (null for the
+// auto default, which follows the best mirror that answers), then
+// re-render the mirror row and the static Simbad link lists (the
+// targets, the observing windows, and the annual calendar). The
+// finding chart's and sky view's links update on their next natural
+// redraw, and the main chart's weather fetch is not restarted, so
+// the choice changes nothing on the chart itself.
+$("simbad-mirror").addEventListener("change", function () {
+  var i = parseInt(this.value, 10);
+  state.options.simbadMirror =
+    (isFinite(i) && i >= 0 && i < SIMBAD_ENDPOINTS.length) ? i : null;
+  saveState();
+  renderSimbadMirror();
+  renderTargets();
+  if (state.options.windows) renderSummary();
+  if (state.options.calendar) renderCalendar();
+});
 $("import-btn").addEventListener("click", function () { $("import-file").click(); });
 // Import: parse the chosen JSON file and load it as the state.
 $("import-file").addEventListener("change", function () {
@@ -11838,6 +12054,10 @@ refreshWsSelect();
 syncAllControls();
 addPanelOrderButtons();
 draw();
+// Probe the Simbad mirrors for the online-check dots; the check is
+// quiet (no loading badge) and runs after the first draw, so the
+// chart never waits on it.
+checkSimbadMirrors();
 </script>
 </body>
 </html>

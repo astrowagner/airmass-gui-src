@@ -71,7 +71,12 @@ SED panel, the sky view's constellation file (constellations.json)
 beside the page, fetched on first use of the sky view, the CDS
 HiPS2FITS DSS2-color cutout shown inline in the
 finding chart (with a scale bar), and the weather services behind the
-Weather report. Target names (in the Targets panel, the observing-windows panel, and
+Weather report. The Workspace panel's Simbad mirror dropdown picks
+which of the three CDS mirrors (each probed on load, with a green or
+red online dot) the Simbad links and lookups use; without a choice
+the first mirror that answers is used, a choice is saved with the
+workspace, and the lookups fail over through the other mirrors in
+order. Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and the encircled
 crosshair on a hovered finding-chart object each open the object's
 CDS Simbad name-search page in a new tab.

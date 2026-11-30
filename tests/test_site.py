@@ -1002,6 +1002,276 @@ class SecurityPageTests(unittest.TestCase):
         self.assertNotIn(placeholder, calendar)
 
 
+class SimbadMirrorTests(unittest.TestCase):
+    """The Simbad mirror dropdown picks the mirror links and lookups use.
+
+    The Workspace panel's Simbad mirror dropdown (with a dot per CDS
+    mirror: green when the last online check got an answer, red when
+    it did not, faint while unchecked) sets
+    state.options.simbadMirror; with no choice the first mirror that
+    answers is used, and lookups fail over through the remaining
+    mirrors in order.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import (STUBS, sed_grid_stub_body,
+                                       constellations_stub_body)
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        cls.script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        obs = json.loads(
+            re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                      cls.script, re.S).group(1))
+        tz_table = {"UTC": 0}
+        for o in obs:
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.dumps(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__",
+                          constellations_stub_body())
+                 .replace("__OPEN_METEO_BODY__", om_body))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(cls.script + ";\n0")
+        block = re.search(r"var SIMBAD_ENDPOINTS = \[(.*?)\];",
+                          cls.script, re.S).group(1)
+        cls.endpoints = re.findall(r'"(https://simbad\.[^"]+)"', block)
+        cls.hosts = [u.replace("https://", "", 1).split("/")[0]
+                     for u in cls.endpoints]
+
+    def _settle_driver(self, code):
+        """Run an async driver, pump the queue, and check its flags.
+
+        @param {string} code - JS starting an async IIFE that ends by
+            setting __smDone and, on failure, __smErr.
+        """
+        self.interp.evaljs("var __smDone = false, __smErr = null; " + code)
+        for _ in range(10):
+            self.interp.evaljs("0")
+        self.assertTrue(self.interp.evaljs("__smDone === true"),
+                        "driver did not finish")
+        self.assertIsNone(self.interp.evaljs("__smErr"))
+
+    def _light_classes(self):
+        """The className of each rendered Simbad light, in order."""
+        out = self.interp.evaljs(
+            "JSON.stringify($('simbad-lights').children.map("
+            "function (s) { return s.className; }))")
+        return json.loads(out)
+
+    def test_default_falls_back_when_no_mirror_answers(self):
+        """Before any check, and with none answering, the first mirror is used.
+
+        simbadStatus starts "unknown" for every mirror, so the auto
+        default (simbadMirrorIndex) falls back to mirror 0; once a
+        check finds every mirror unreachable the default stays 0 and
+        all the dots turn red.
+        """
+        self.interp.evaljs(
+            "simbadStatus[0] = 'unknown'; simbadStatus[1] = 'unknown';"
+            " simbadStatus[2] = 'unknown';"
+            " state.options.simbadMirror = null; 0")
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 0)
+        self._settle_driver(r"""
+          __simbadMirrorOk = { 'simbad.cfa.harvard.edu': false,
+                               'simbad.idia.ac.za': false,
+                               'simbad.u-strasbg.fr': false };
+          (async function () {
+            try {
+              var status = await checkSimbadMirrors();
+              for (var q = 0; q < 40; q++) await Promise.resolve();
+              if (status.join(",") !== "down,down,down")
+                throw new Error("status: " + status.join(","));
+            } catch (e) { __smErr = String(e && e.message || e); }
+            __smDone = true;
+          })();
+        """)
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 0)
+        self.assertEqual(self._light_classes(),
+                         ["simbad-light down", "simbad-light down",
+                          "simbad-light down"])
+        self.interp.evaljs("__simbadMirrorOk = null; 0")
+
+    def test_default_follows_best_online_mirror(self):
+        """With no choice, the first mirror that answers becomes the default.
+
+        checkSimbadMirrors probes each mirror and stores the outcome
+        per mirror (simbadStatus); with the first mirror down the
+        auto default moves to the second, the dropdown's selection
+        follows it, and the dots show green for the answering
+        mirrors and red for the down one.
+        """
+        self.interp.evaljs("state.options.simbadMirror = null; 0")
+        self._settle_driver(r"""
+          __simbadMirrorOk = { 'simbad.cfa.harvard.edu': false };
+          (async function () {
+            try {
+              var status = await checkSimbadMirrors();
+              for (var q = 0; q < 40; q++) await Promise.resolve();
+              if (status.join(",") !== "down,up,up")
+                throw new Error("status: " + status.join(","));
+            } catch (e) { __smErr = String(e && e.message || e); }
+            __smDone = true;
+          })();
+        """)
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 1)
+        self.assertEqual(self.interp.evaljs("$('simbad-mirror').value"),
+                         "1")
+        self.assertEqual(self._light_classes(),
+                         ["simbad-light down", "simbad-light up",
+                          "simbad-light up"])
+        self.interp.evaljs("__simbadMirrorOk = null; 0")
+
+    def test_mirror_choice_drives_link_urls(self):
+        """An explicit choice, else the best answering mirror, drives the URLs.
+
+        simbadNameUrl and simbadHipUrl build from the mirror in use
+        (simbadMirrorIndex): the dropdown's choice when set, else the
+        first mirror that answered the last check.
+        """
+        self.interp.evaljs(
+            "simbadStatus[0] = 'up'; simbadStatus[1] = 'down';"
+            " simbadStatus[2] = 'down'; state.options.simbadMirror = null; 0")
+        base = self.endpoints[0]
+        self.assertEqual(self.interp.evaljs("simbadNameUrl('Vega')"),
+                         base.replace("/sim-id", "/sim-basic") +
+                         "?Ident=Vega")
+        self.assertEqual(self.interp.evaljs("simbadHipUrl('91262')"),
+                         base + "?Ident=HIP+91262")
+        self.interp.evaljs("state.options.simbadMirror = 1; 0")
+        base = self.endpoints[1]
+        self.assertEqual(self.interp.evaljs("simbadNameUrl('Vega')"),
+                         base.replace("/sim-id", "/sim-basic") +
+                         "?Ident=Vega")
+        self.assertEqual(self.interp.evaljs("simbadHipUrl('91262')"),
+                         base + "?Ident=HIP+91262")
+        self.interp.evaljs("state.options.simbadMirror = null; 0")
+
+    def test_normalize_state_validates_mirror_choice(self):
+        """normalizeState keeps an in-range mirror index, else the auto default.
+
+        state.options.simbadMirror is an integer index into
+        SIMBAD_ENDPOINTS (0..2 here); a missing, non-numeric, or
+        out-of-range value falls back to null, the auto default that
+        follows the best mirror that answers.
+        """
+        for value, expect in [(None, None), (0, 0), (2, 2),
+                              (1.5, 1), (3, None), (-1, None),
+                              ("1", None)]:
+            got = self.interp.evaljs(
+                "JSON.stringify(normalizeState({options:"
+                " {simbadMirror: " + json.dumps(value) +
+                "}}).options.simbadMirror)")
+            self.assertEqual(json.loads(got), expect,
+                             "input %r" % (value,))
+
+    def test_render_mirror_dropdown_populated(self):
+        """The dropdown lists every mirror by host, with one dot per mirror.
+
+        renderSimbadMirror builds the options once (value is the
+        mirror's index, label its host) and rebuilds the lights,
+        each span carrying its status class and the host as text.
+        """
+        options = self.interp.evaljs(
+            "JSON.stringify($('simbad-mirror').children.map("
+            "function (o) { return { value: o.value,"
+            " text: o.textContent }; }))")
+        self.assertEqual(json.loads(options),
+                         [{"value": str(i), "text": h}
+                          for i, h in enumerate(self.hosts)])
+        lights = self.interp.evaljs(
+            "JSON.stringify($('simbad-lights').children.map("
+            "function (s) { return { cls: s.className,"
+            " host: s.children[1].textContent }; }))")
+        got = json.loads(lights)
+        self.assertEqual(len(got), 3)
+        for i, g in enumerate(got):
+            self.assertEqual(g["host"], self.hosts[i])
+            self.assertTrue(g["cls"].startswith("simbad-light "),
+                            g["cls"])
+            self.assertIn(g["cls"].split(" ")[1],
+                          ("unknown", "up", "down"))
+
+    def test_simbad_coo_lookup_tries_chosen_mirror_first(self):
+        """The finding-chart star query tries the chosen mirror first.
+
+        simbadCooLookup walks simbadMirrorOrder like simbadLookup:
+        the dropdown's choice (here mirror 1) first, then the rest;
+        with every reply empty (no objects in any response) it fails
+        after trying all three.
+        """
+        self.interp.evaljs("state.options.simbadMirror = 1; 0")
+        self._settle_driver(r"""
+          (async function () {
+            try {
+              var mk = __fetchLog.length;
+              try {
+                await simbadCooLookup(279.2347, 38.7837, 5);
+                throw new Error("query unexpectedly succeeded");
+              } catch (err) {
+                __smOrder = __fetchLog.slice(mk).map(function (u) {
+                  return String(u).replace(/^https:\/\//, "")
+                         .replace(/\/.*$/, "");
+                });
+              }
+              for (var q = 0; q < 40; q++) await Promise.resolve();
+            } catch (e) { __smErr = String(e && e.message || e); }
+            __smDone = true;
+          })();
+        """)
+        order = self.interp.evaljs("JSON.stringify(__smOrder)")
+        self.assertEqual(json.loads(order),
+                         [self.hosts[1], self.hosts[2], self.hosts[0]])
+        self.interp.evaljs("state.options.simbadMirror = null; 0")
+
+    def test_simbad_lookup_tries_chosen_mirror_first(self):
+        """A name lookup tries the chosen mirror first, then the others.
+
+        simbadLookup walks simbadMirrorOrder: the dropdown's choice
+        (here mirror 2) first, then the remaining mirrors in order;
+        with every reply empty (no record in any response) the
+        lookup fails after trying all three.
+        """
+        self.interp.evaljs("state.options.simbadMirror = 2; 0")
+        self._settle_driver(r"""
+          (async function () {
+            try {
+              var mk = __fetchLog.length;
+              try {
+                await simbadLookup("Vega");
+                throw new Error("lookup unexpectedly succeeded");
+              } catch (err) {
+                __smOrder = __fetchLog.slice(mk).map(function (u) {
+                  return String(u).replace(/^https:\/\//, "")
+                         .replace(/\/.*$/, "");
+                });
+              }
+              for (var q = 0; q < 40; q++) await Promise.resolve();
+            } catch (e) { __smErr = String(e && e.message || e); }
+            __smDone = true;
+          })();
+        """)
+        order = self.interp.evaljs("JSON.stringify(__smOrder)")
+        self.assertEqual(json.loads(order),
+                         [self.hosts[2], self.hosts[0], self.hosts[1]])
+        self.interp.evaljs("state.options.simbadMirror = null; 0")
+
+
 class UsableBandsToggleTests(unittest.TestCase):
     """The per-target usable-window bands have their own toggle.
 
@@ -3176,12 +3446,13 @@ class LoadHardeningTests(unittest.TestCase):
     """The first draw is not skipped when a data panel update fails.
 
     The page's init runs buildPresetSelect, refreshWsSelect,
-    syncAllControls, addPanelOrderButtons, and draw in that order; a throw
-    anywhere before draw skips the draw and the saved workspace shows a
-    blank chart. syncAllControls ends by rendering the target list and the
-    finding chart and SED panels, all from the stored state, so each of
-    those failures must leave the chart drawn and report the failure in
-    the panel's own status line.
+    syncAllControls, addPanelOrderButtons, and draw in that order (then
+    the quiet Simbad mirror online check); a throw anywhere before
+    draw skips the draw and the saved workspace shows a blank chart.
+    syncAllControls ends by rendering the target list, the finding
+    chart and SED panels, and the Simbad mirror row, all from the
+    stored state, so each of those failures must leave the chart drawn
+    and report the failure in the panel's own status line.
     """
 
     @classmethod

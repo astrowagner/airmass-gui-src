@@ -38,8 +38,11 @@ var __probe = { pendingShown: false, html: "", html2: "",
                 simbadUrls: [], simbadUrls2: [] };
 
 function __simbadUrls() {
+  // Lookup fetches carry a query string; the page's mirror
+  // connectivity probes are bare endpoint URLs and are excluded.
   return __fetchLog.filter(function (u) {
-    return String(u).indexOf("simbad") !== -1;
+    var s = String(u);
+    return s.indexOf("simbad") !== -1 && s.indexOf("?") !== -1;
   });
 }
 
