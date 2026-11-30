@@ -2973,6 +2973,20 @@ var SHADE =
 __SHADE__;
 var THEMES =
 __THEMES__;
+/**
+ * SIMBAD mirrors tried in order, as in the desktop app (see
+ * airmass_gui.lookup for the same list).
+ *
+ * The page keeps one selected mirror (state.options.simbadMirror)
+ * for its links and lookups: the Workspace panel's Simbad mirror
+ * dropdown sets it, the dots beside it show which mirrors answered
+ * the last online check, and simbadMirrorIndex picks the one in use.
+ */
+var SIMBAD_ENDPOINTS = [
+  "https://simbad.cfa.harvard.edu/simbad/sim-id",
+  "https://simbad.idia.ac.za/simbad/sim-id",
+  "https://simbad.u-strasbg.fr/simbad/sim-id",
+];
 var THEME = null;
 var STATE_KEY = "airmass-gui-site-state";
 var FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -10005,21 +10019,6 @@ $("add-btn").addEventListener("click", function () {
   setTargetsStatus("");
   afterTargetChange();
 });
-
-/**
- * SIMBAD mirrors tried in order, as in the desktop app (see
- * airmass_gui.lookup for the same list).
- *
- * The page keeps one selected mirror (state.options.simbadMirror)
- * for its links and lookups: the Workspace panel's Simbad mirror
- * dropdown sets it, the dots beside it show which mirrors answered
- * the last online check, and simbadMirrorIndex picks the one in use.
- */
-var SIMBAD_ENDPOINTS = [
-  "https://simbad.cfa.harvard.edu/simbad/sim-id",
-  "https://simbad.idia.ac.za/simbad/sim-id",
-  "https://simbad.u-strasbg.fr/simbad/sim-id",
-];
 
 // Last online check per mirror: "unknown" until checked, "up" when
 // the probe got a 2xx reply, "down" otherwise.

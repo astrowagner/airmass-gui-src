@@ -1046,6 +1046,7 @@ class SimbadMirrorTests(unittest.TestCase):
                  .replace("__CONSTELLATIONS_BODY__",
                           constellations_stub_body())
                  .replace("__OPEN_METEO_BODY__", om_body))
+        cls.stubs = stubs
         cls.interp = dukpy.JSInterpreter()
         cls.interp.evaljs(stubs + ";\n0")
         cls.interp.evaljs(cls.script + ";\n0")
@@ -1308,6 +1309,37 @@ class SimbadMirrorTests(unittest.TestCase):
         self.assertEqual(json.loads(order),
                          [self.hosts[2], self.hosts[0], self.hosts[1]])
         self.interp.evaljs("state.options.simbadMirror = null; 0")
+
+    def test_stored_mirror_choice_survives_reload(self):
+        """A saved mirror choice loads without breaking page init.
+
+        The dropdown persists state.options.simbadMirror as a number
+        (saveState writes the whole state object); on load,
+        normalizeState keeps that number while it validates it, so a
+        stored numeric mirror choice must not break init and the
+        page must render with the choice in force.
+        """
+        stored = {
+            "observatory": {"name": "Mount Graham (LBT)",
+                            "lat": 32.70131, "lon": -109.88906,
+                            "elevation_m": 3221.0,
+                            "timezone": "America/Phoenix",
+                            "preset": "Mount Graham (LBT)"},
+            "objects": [{"name": "t", "ra": "18:36:56.3",
+                         "dec": "+38:47:01.5"}],
+            "time_range": {"start": "2026-11-25 00:00", "days": 1},
+            "options": {"simbadMirror": 1},
+        }
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";\n0")
+        interp.evaljs(
+            'localStorage.setItem("airmass-gui-site-state", '
+            + json.dumps(json.dumps(stored)) + "); 0")
+        interp.evaljs(self.script + ";\n0")
+        self.assertEqual(interp.evaljs("state.options.simbadMirror"), 1)
+        self.assertGreater(interp.evaljs("$('preset').children.length"), 0)
+        self.assertGreater(
+            interp.evaljs("$('simbad-mirror').children.length"), 0)
 
 
 class UsableBandsToggleTests(unittest.TestCase):
