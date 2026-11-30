@@ -7386,10 +7386,11 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertIn('id="bands-chk"', summ)
 
     def test_sky_panel_markup_order(self):
-        """Sky panel: slider row, the two checkboxes, scale, status, canvas."""
+        """Sky panel: date row, slider row, the two checkboxes, scale, status, canvas."""
         sky = self._slice('id="sky-panel"', 'id="summary-panel"')
         pos = [sky.index('id="%s"' % c) for c in
-               ("sky-slider", "sky-shade-chk", "sky-cons-chk",
+               ("sky-start", "sky-end", "sky-slider", "sky-play-btn",
+                "sky-now-btn", "sky-shade-chk", "sky-cons-chk",
                 "sky-scale", "sky-status", "sky-canvas")]
         self.assertEqual(pos, sorted(pos))
         self.assertIn('<input id="sky-shade-chk" type="checkbox" checked',
@@ -7653,13 +7654,13 @@ class SkyViewScaleTests(unittest.TestCase):
         self.assertGreater(on, 0)
         self.assertEqual(off, 0)
 
-    def test_canvas_height_defaults_to_788(self):
-        """No manual panel height: the canvas takes 788 px (1.75 x 450)."""
+    def test_canvas_height_defaults_to_670(self):
+        """No manual panel height: the canvas takes 670 px (0.85 x 788)."""
         interp = self._interp()
         self._sky_drawn(interp)
         self.assertEqual(
             interp.evaljs('String($("sky-canvas").style.height)'),
-            "788px")
+            "670px")
 
     def test_manual_panel_height_sets_canvas(self):
         """A manual panel height drives the canvas, clamped at 200 px."""
@@ -7674,6 +7675,45 @@ class SkyViewScaleTests(unittest.TestCase):
             interp.evaljs('String($("sky-canvas").style.height)'),
             "200px")
 
+    def test_scale_bar_css_labels_above_ticks(self):
+        """Labels sit above the ticks: bar 26 px, ticks 11 px down, labels at the top."""
+        css = self.page
+        i = css.index(".sky-scale {")
+        block = css[i:css.index("}", i)]
+        self.assertIn("height: 26px", block)
+        i = css.index(".ss-tick {")
+        block = css[i:css.index("}", i)]
+        self.assertIn("top: 11px", block)
+        self.assertIn("bottom: 1px", block)
+        i = css.index(".ss-lab {")
+        block = css[i:css.index("}", i)]
+        self.assertIn("top: 1px", block)
+
+    def test_shade_alpha(self):
+        """skyShade fills the annulus with the light gray at alpha 0.18."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__fills = [];"
+            " var __fs = null;"
+            " Object.defineProperty(__ctx, 'fillStyle', {"
+            "   configurable: true,"
+            "   get: function () { return __fs; },"
+            "   set: function (v) { __fs = v; }"
+            " });"
+            " var __origFill = __ctx.fill;"
+            " __ctx.fill = function (rule) {"
+            "   __fills.push([__fs, rule == null ? '' : String(rule)]);"
+            " }; 0")
+        try:
+            interp.evaljs("state.options.skyShade = true; drawSky(); 0")
+            fills = json.loads(interp.evaljs("JSON.stringify(__fills)"))
+            evenodd = [f for f in fills if f[1] == "evenodd"]
+            self.assertEqual(len(evenodd), 1)
+            self.assertEqual(evenodd[0][0], "rgba(140,140,140,0.18)")
+        finally:
+            interp.evaljs("__ctx.fill = __origFill; 0")
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewTimeTests(unittest.TestCase):
@@ -7681,8 +7721,9 @@ class SkyViewTimeTests(unittest.TestCase):
 
     skyTimeMs is the view instant: state.options.skyTime when set,
     else now when now falls in the range, else the range's midpoint,
-    all clamped to the range. setSkyTime clamps and stores. The
-    ctrl/⌘ wheel on the canvas steps 15 minutes (up forward, down
+    all clamped to the range (skyRange: the sky view's own Start/End
+    when set, else the chart's range). setSkyTime clamps and stores.
+    The ctrl/⌘ wheel on the canvas steps 15 minutes (up forward, down
     back); a plain wheel leaves the time alone so the page scrolls
     normally. The Now button sets now clamped to the range, and the
     slider and its readout stay in sync with the state.
@@ -7800,6 +7841,264 @@ class SkyViewTimeTests(unittest.TestCase):
         interp.evaljs('$("sky-slider").dispatchEvent({ type: "input" }); 0')
         self.assertEqual(interp.evaljs("state.options.skyTime"),
                          s + 2 * 3600000)
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewRangeTests(unittest.TestCase):
+    """The sky view's own date range, its readout, and the play button.
+
+    The sky view has Start and End fields of its own. While
+    skyStart/skyDays are unset, skyRange is the chart's range
+    (startUtcMs/endUtcMs); the first edit to either field
+    materializes an own range from the displayed (start, duration),
+    after which the sky range is independent of the chart's. An
+    end at or before the start, and unusable stamp text, are not
+    committed (the status line says what the field wants).
+    normalizeState keeps skyStart only as a parseStamp-valid stamp
+    and skyDays only as a finite number above zero, and the pair
+    falls back to null (the chart's range) when either is unusable.
+    The time readout gives the view instant in the observatory's
+    local time, the mean local sidereal time (Meeus GMST plus the
+    geodetic longitude), and UT. The Play button sweeps the range at
+    about one day per 30 s (250 ms ticks advancing 720000 ms), stops
+    at the range end, and a replay after finishing restarts from the
+    range start; unchecking the panel or Reset stops it.
+    """
+    NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+             .timestamp() * 1000)
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter with the clock pinned to 2026-12-15 12:00 UTC."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs("Date.now = function () { return %d; }; 0" % self.NOW)
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def _pin_range(self, interp):
+        """Pin the chart range to 2026-11-25..26 local; return (start, end) in UTC ms."""
+        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
+                      " state.time_range.days = 1.0;"
+                      " state.options.sky = true; 0")
+        return (interp.evaljs("startUtcMs()"), interp.evaljs("endUtcMs()"))
+
+    def _sky_drawn(self, interp):
+        """Turn the sky view on for 2026-11-25..26 local and settle loading."""
+        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
+                      " state.time_range.days = 1.0;"
+                      " state.options.sky = true; 0")
+        s = interp.evaljs("startUtcMs()")
+        e = interp.evaljs("endUtcMs()")
+        interp.evaljs("drawSky(); 0")
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        interp.evaljs("drawSky(); 0")
+        return s, e
+
+    def test_sky_range_defaults_to_chart_range(self):
+        """Without skyStart/skyDays, skyRange is the chart's range."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, e])
+
+    def test_normalize_state_sky_range(self):
+        """normalizeState keeps skyStart/skyDays only as a valid pair."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertIsNone(opts["skyStart"])
+        self.assertIsNone(opts["skyDays"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyStart: '2026-11-25 03:00', skyDays: 1.5 } }"
+            ").options)"))
+        self.assertEqual(opts["skyStart"], "2026-11-25 03:00")
+        self.assertEqual(opts["skyDays"], 1.5)
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyStart: '2026-11-25 03:00' } }).options)"))
+        self.assertIsNone(opts["skyStart"])
+        self.assertIsNone(opts["skyDays"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyStart: '2026-11-25 03:00', skyDays: -1 } }"
+            ").options)"))
+        self.assertIsNone(opts["skyStart"])
+        self.assertIsNone(opts["skyDays"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyStart: 'junk', skyDays: 2 } }).options)"))
+        self.assertIsNone(opts["skyStart"])
+        self.assertIsNone(opts["skyDays"])
+
+    def test_sky_start_materializes_own_range(self):
+        """First Start edit materializes the own range, keeping the displayed end."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-start").value = "2026-11-25 06:00"; 0')
+        interp.evaljs('$("sky-start").dispatchEvent({ type: "input" }); 0')
+        self.assertEqual(interp.evaljs("state.options.skyStart"),
+                         "2026-11-25 06:00")
+        s2 = s + 6 * 3600000
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s2, e])
+        self.assertEqual(interp.evaljs("state.options.skyDays"), 0.75)
+        self.assertEqual(interp.evaljs('String($("sky-end").value)'),
+                         "2026-11-26 00:00")
+        self.assertEqual(
+            interp.evaljs('String($("sky-status").textContent)'), "")
+
+    def test_sky_end_materializes_own_range(self):
+        """First End edit materializes the own range, keeping the displayed start."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        half = s + 12 * 3600000
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % half)
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, half])
+        self.assertEqual(interp.evaljs("state.options.skyDays"), 0.5)
+        self.assertEqual(interp.evaljs('String($("sky-start").value)'),
+                         "2026-11-25 00:00")
+
+    def test_sky_end_at_or_before_start_rejected(self):
+        """An end at or before the start is not committed; the status says so."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % s)
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        self.assertIsNone(interp.evaljs("state.options.skyStart"))
+        self.assertIn("ignored",
+                      interp.evaljs('String($("sky-status").textContent)'))
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, e])
+
+    def test_sky_start_bad_text_keeps_range(self):
+        """Unusable Start text is not committed; the range is unchanged."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-start").value = "junk"; 0')
+        interp.evaljs('$("sky-start").dispatchEvent({ type: "input" }); 0')
+        self.assertIsNone(interp.evaljs("state.options.skyStart"))
+        self.assertNotEqual(
+            interp.evaljs('String($("sky-status").textContent)'), "")
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(r, [s, e])
+
+    def test_sky_time_uses_own_range(self):
+        """With an own range, setSkyTime clamps and the default is its midpoint."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-start").value = "2026-11-25 06:00"; 0')
+        interp.evaljs('$("sky-start").dispatchEvent({ type: "input" }); 0')
+        s2 = s + 6 * 3600000
+        interp.evaljs("setSkyTime(%d);" % s)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s2)
+        interp.evaljs("state.options.skyTime = null; 0")
+        r = json.loads(interp.evaljs("JSON.stringify(skyRange())"))
+        self.assertEqual(interp.evaljs("skyTimeMs()"), (r[0] + r[1]) // 2)
+
+    def test_readout_includes_local_lst_and_ut(self):
+        """The readout gives local time, LST (against astropy, 1 min), and UT."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        label = interp.evaljs('String($("sky-time-label").textContent)')
+        m = re.match(r"^Sky time (\d{2}):(\d{2}) local, LST (\d{2}):(\d{2}),"
+                     r" (\d{2}):(\d{2}) UT$", label)
+        self.assertIsNotNone(m, label)
+        self.assertEqual(m.group(1) + ":" + m.group(2), "12:00")
+        self.assertEqual(m.group(5) + ":" + m.group(6), "19:00")
+        t = Time("2026-11-25T19:00:00", scale="utc")
+        lst_min = t.sidereal_time("mean", longitude=-109.88906).hour * 60.0
+        got_min = int(m.group(3)) * 60 + int(m.group(4))
+        self.assertTrue(abs(got_min - lst_min) <= 1.0,
+                        "LST %s vs %s min" % (m.group(3) + ":" + m.group(4),
+                                              lst_min))
+
+    def test_play_button_advances_and_stops_at_end(self):
+        """Play sweeps at one day per 30 s (720000 ms per 250 ms tick) and stops at the end."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        interp.evaljs("setSkyTime(%d);" % s)
+        interp.evaljs('$("sky-play-btn").click(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
+        for _ in range(5):
+            interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 100 * 720000)
+        for _ in range(3):
+            interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
+
+    def test_play_replay_restarts_from_range_start(self):
+        """After finishing, Play restarts the sweep from the range start."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        interp.evaljs("setSkyTime(%d);" % e)
+        interp.evaljs('$("sky-play-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
+        interp.evaljs("flushTimers(); 0")
+        self.assertGreater(interp.evaljs("state.options.skyTime"), s)
+        self.assertLess(interp.evaljs("state.options.skyTime"), e)
+
+    def test_unchecking_sky_stops_play(self):
+        """Unchecking the panel stops the sweep and hides the panel."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        interp.evaljs("setSkyTime(%d);" % s)
+        interp.evaljs('$("sky-play-btn").click(); 0')
+        interp.evaljs("flushTimers(); 0")
+        interp.evaljs('$("sky-chk").checked = false; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
+        self.assertEqual(
+            interp.evaljs('String($("sky-panel").style.display)'), "none")
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
