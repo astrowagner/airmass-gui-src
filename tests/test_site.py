@@ -5334,16 +5334,15 @@ Meteoblue meteogram for the site's coordinates. The
           return JSON.stringify(out);
         })()"""))
         rows = report["rows"]
-        self.assertEqual(rows[0], ["Date", "Condition", "Tmin", "Tmax",
-                                   "Rain %", "Cloud %", "Wind max",
-                                   "Moon %"])
+        self.assertEqual(rows[0], ["Date", "Condition", "Tmin (\u00b0C)",
+                                   "Tmax (\u00b0C)", "Rain %", "Cloud %",
+                                   "Wind max (km/h)", "Moon %"])
         self.assertEqual(len(rows), 9)
         cur = self.body["current"]
         self.assertIn("Now:", report["text"])
         c = cur["temperature_2m"]
-        self.assertIn("%s \u00b0C (%s \u00b0F)" % ("%.1f" % c,
-                                                  "%.1f" % (c * 9 / 5 + 32)),
-                      report["text"])
+        self.assertIn("%s \u00b0C" % ("%.1f" % c), report["text"])
+        self.assertNotIn("\u00b0F", report["text"])
         self.assertIn("wind %s km/h" % ("%.1f" % cur["wind_speed_10m"]),
                       report["text"])
         self.assertIn("cloud %d%%" % cur["cloud_cover"], report["text"])
@@ -5376,6 +5375,89 @@ Meteoblue meteogram for the site's coordinates. The
             "https://www.weather.gov/", "https://www.wunderground.com/",
             "https://www.meteoblue.com/en/weather/forecast"
             "?latitude=32.70131&longitude=-109.88906"])
+
+    def test_report_imperial_units(self):
+        """The panel's Units dropdown switches to Fahrenheit and mph.
+
+        The same recorded reply, with the option set to imperial,
+        shows every temperature in degrees Fahrenheit and every
+        wind speed in mph, in the current line, the table
+        headers, and the day rows.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "state.options.wxUnits = 'imperial';"
+            "syncAllControls(); 0")
+        self.assertEqual(interp.evaljs('$("wx-units").value'),
+                         "imperial")
+        interp.evaljs("__wxReportCache = { key: 'seed', fetchedMs: %d,"
+                      " body: %s }; 0" % (self.NOW, json.dumps(self.body)))
+        interp.evaljs("renderWxReport(); 0")
+        report = json.loads(interp.evaljs("""(function () {
+          var out = { rows: [], text: "" };
+          var walk = function (el) {
+            if (el.textContent) out.text += el.textContent + " ";
+            if (el.tagName === "TR")
+              out.rows.push((el.children || []).map(function (c) {
+                return c.textContent; }));
+            (el.children || []).forEach(walk);
+          };
+          walk($("wxreport"));
+          return JSON.stringify(out);
+        })()"""))
+        rows = report["rows"]
+        self.assertEqual(rows[0], ["Date", "Condition", "Tmin (\u00b0F)",
+                                   "Tmax (\u00b0F)", "Rain %", "Cloud %",
+                                   "Wind max (mph)", "Moon %"])
+        cur = self.body["current"]
+        c = cur["temperature_2m"]
+        self.assertIn("%s \u00b0F" % ("%.1f" % (c * 9 / 5 + 32)),
+                      report["text"])
+        self.assertNotIn("\u00b0C", report["text"])
+        self.assertIn("wind %s mph" % ("%.1f" % (cur["wind_speed_10m"]
+                                                * 0.621371)),
+                      report["text"])
+        d = self.body["daily"]
+        for i, day in enumerate(d["time"]):
+            row = rows[1 + i]
+            self.assertEqual(row[2],
+                             "%.1f \u00b0F"
+                             % (d["temperature_2m_min"][i] * 9 / 5 + 32))
+            self.assertEqual(row[3],
+                             "%.1f \u00b0F"
+                             % (d["temperature_2m_max"][i] * 9 / 5 + 32))
+            self.assertEqual(row[6], "%.1f mph"
+                             % (d["wind_speed_10m_max"][i] * 0.621371))
+
+    def test_units_choice_renders_and_saves(self):
+        """Choosing units in the panel re-renders in those units and
+        saves the choice.
+
+        The default is metric (normalizeState seeds the option);
+        moving the panel's dropdown to imperial re-renders the
+        report in Fahrenheit and mph and stores the choice with
+        the state, so it survives a reload.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        self.assertEqual(interp.evaljs('$("wx-units").value'), "metric")
+        interp.evaljs("__wxReportCache = { key: 'seed', fetchedMs: %d,"
+                      " body: %s }; 0" % (self.NOW, json.dumps(self.body)))
+        interp.evaljs("renderWxReport(); 0")
+        interp.evaljs('$("wx-units").value = "imperial";'
+                      '$("wx-units").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(interp.evaljs("state.options.wxUnits"),
+                         "imperial")
+        report = interp.evaljs(
+            '(function () { var out = "";'
+            ' (function walk(el) {'
+            '   if (el.textContent) out += el.textContent + " ";'
+            '   (el.children || []).forEach(walk); })($("wxreport"));'
+            ' return out; })()')
+        self.assertIn("\u00b0F", report)
+        self.assertIn("mph", report)
+        self.assertNotIn("\u00b0C", report)
 
     def test_refresh_fetches_once_then_reuses(self):
         """wxReportRefresh fetches once and serves later calls from cache.
