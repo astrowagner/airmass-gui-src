@@ -26,7 +26,7 @@ and figure stars, from Stellarium's modern sky culture with
 Hipparcos J2000 coordinates, in constellations.json beside the
 page), the workspace targets as colored dots (dimmed just outside
 the rim while below the horizon), and a time the user scrolls with
-the slider, the wheel (15-minute steps), or the Now button.
+the slider, the ctrl/⌘ wheel (15-minute steps), or the Now button.
 Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and clicking the
 encircled crosshair on a hovered finding-chart object (marked on the
@@ -499,7 +499,7 @@ footer li { margin-bottom: 0.2rem; }
     <label class="field"><span>Annual calendar</span><input id="calendar-chk" type="checkbox" checked></label>
     <label class="field"><span>Finding chart</span><input id="finding-chk" type="checkbox"></label>
     <label class="field"><span>SED</span><input id="sed-chk" type="checkbox" title="Plot the selected target's spectral energy distribution from its Simbad photometry"></label>
-    <label class="field"><span>Sky view</span><input id="sky-chk" type="checkbox" title="Show the sky above the observatory with the constellation figures and the targets; scroll the time with the slider, the wheel, or the Now button"></label>
+    <label class="field"><span>Sky view</span><input id="sky-chk" type="checkbox" title="Show the sky above the observatory with the constellation figures and the targets; scroll the time with the slider, the ctrl/⌘ wheel, or the Now button"></label>
     <label class="field"><span>Notes</span><input id="notes-chk" type="checkbox" checked title="Show or hide the Notes panel; the text stays saved with the workspace either way"></label>
   </div>
   <div class="panel" id="panel-targets">
@@ -665,7 +665,7 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
-<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle in the direction it will rise or set. The sky time is scrollable: the slider sets it, the mouse wheel over the view steps it by 15 minutes (up steps forward), and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window resizes like the other panels and follows the page theme.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle in the direction it will rise or set. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
@@ -708,7 +708,7 @@ three-decimal exponential notation for the Vega-calibrated bands
 record states one; it hides when the pointer leaves the point or
 the canvas, when the panel updates or the canvases redraw, and
 while a panel or plot drag is in progress.</li>
-<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, in the azimuth where it will rise or set. The sky time &mdash; the slider, the wheel (15-minute steps), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time.</li>
+<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, in the azimuth where it will rise or set. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time.</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -5213,10 +5213,13 @@ function skyPoint(raDeg, decDeg, jd, latDeg, lonDeg, c, r) {
  * targets sit on top: solid dots in their colors with their names
  * while above the horizon, dimmed just outside the rim along their
  * azimuth while below it. The view time is skyTimeMs (the slider,
- * the wheel's 15-minute steps, and the Now button all set it
- * through setSkyTime); the readout gives it in the observatory's
- * local time and UT. The canvas is sized to its window, follows
- * the page theme, and redraws as the panel resizes.
+ * the ctrl/⌘ wheel's 15-minute steps, and the Now button all set
+ * it through setSkyTime); the readout gives it in the observatory's
+ * local time and UT. The canvas fills its window (a manual panel
+ * height, once set, is respected; otherwise its height is 450 px
+ * on first draw, above the 200 px floor a manual panel height
+ * allows), follows the page theme, and redraws as the panel
+ * resizes.
  *
  * Outputs: the sky canvas drawn at the view time; the slider's
  *     min/max/step/value and the time readout synced to the range
@@ -5229,7 +5232,11 @@ function drawSky() {
   var el = $("sky-canvas");
   var dpr = window.devicePixelRatio || 1;
   var w = Math.max(320, el.clientWidth || 720);
-  var h = Math.max(300, ($("sky-panel").clientHeight || 0) - 108);
+  var panel = $("sky-panel");
+  var ph = parseFloat(panel.style.height);
+  var h = (panel.style.height !== "" && isFinite(ph))
+    ? Math.max(200, ph - 108)
+    : Math.max(450, (panel.clientHeight || 0) - 108);
   el.style.height = h + "px";
   el.width = Math.max(1, Math.round(w * dpr));
   el.height = Math.max(1, Math.round(h * dpr));
@@ -11211,7 +11218,10 @@ __skySlider.addEventListener("input", function () {
 $("sky-now-btn").addEventListener("click", function () {
   setSkyTime(Date.now());
 });
+// Wheel over the sky view: a plain wheel is left alone so the page
+// scrolls normally; ctrl/meta steps the sky time by 15 minutes.
 $("sky-canvas").addEventListener("wheel", function (e) {
+  if (!e.ctrlKey && !e.metaKey) return;
   if (!state.options.sky) return;
   var s = startUtcMs();
   var en = endUtcMs();

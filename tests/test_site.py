@@ -6986,9 +6986,10 @@ class SkyViewTimeTests(unittest.TestCase):
     skyTimeMs is the view instant: state.options.skyTime when set,
     else now when now falls in the range, else the range's midpoint,
     all clamped to the range. setSkyTime clamps and stores. The
-    wheel on the canvas steps 15 minutes (up forward, down back),
-    the Now button sets now clamped to the range, and the slider
-    and its readout stay in sync with the state.
+    ctrl/⌘ wheel on the canvas steps 15 minutes (up forward, down
+    back); a plain wheel leaves the time alone so the page scrolls
+    normally. The Now button sets now clamped to the range, and the
+    slider and its readout stay in sync with the state.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -7053,11 +7054,11 @@ class SkyViewTimeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("state.options.skyTime"), e)
 
     def test_wheel_steps_fifteen_minutes(self):
-        """The wheel steps 15 minutes, clamped at the range ends."""
+        """A ctrl/⌘ wheel steps 15 minutes, clamped at the range ends."""
         interp = self._interp()
         s, e = self._pin_range(interp)
         wheel = ('$("sky-canvas").dispatchEvent({ type: "wheel", deltaY: '
-                 "%d, preventDefault: function () {} }); 0")
+                 "%d, ctrlKey: true, preventDefault: function () {} }); 0")
         interp.evaljs("setSkyTime(%d + 3600000);" % s)
         interp.evaljs(wheel % -120)
         self.assertEqual(interp.evaljs("state.options.skyTime"),
@@ -7067,6 +7068,17 @@ class SkyViewTimeTests(unittest.TestCase):
         interp.evaljs("setSkyTime(%d);" % e)
         interp.evaljs(wheel % -120)
         self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+
+    def test_plain_wheel_leaves_time_alone(self):
+        """A plain wheel over the view does not step the time (page scrolls)."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs("setSkyTime(%d + 3600000);" % s)
+        interp.evaljs(
+            '$("sky-canvas").dispatchEvent({ type: "wheel", deltaY: -120, '
+            'preventDefault: function () {} }); 0')
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 3600000)
 
     def test_now_button_clamps_to_range_end(self):
         """With now past the range, the Now button lands on the range end."""
