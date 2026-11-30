@@ -3127,12 +3127,12 @@ class TimeRangeHardeningTests(unittest.TestCase):
         self.assertIsNone(self.interp.evaljs("__bdErr"))
 
     def test_today_button_sets_range_to_today(self):
-        """Today sets the range to the current local day for one day, ending at the next midnight.
+        """Today sets a one-day range centered on tonight's midpoint.
 
-        The clock is pinned to 2026-11-25 00:00 America/Phoenix, so the
-        current local day is 2026-11-25: the range becomes
-        2026-11-25 00:00 to 2026-11-26 00:00 no matter the previous
-        duration, as in clicking Today and then the 1 button.
+        The clock is pinned to 2026-11-25 00:00 America/Phoenix, so
+        tonight is 2026-11-25 and its closing midnight is 2026-11-26
+        00:00: the range becomes 2026-11-25 12:00 to 2026-11-26 12:00
+        no matter the previous duration.
         """
         pin = int(calendar.timegm((2026, 11, 25, 7, 0, 0)) * 1000)
         base = {
@@ -3151,12 +3151,12 @@ class TimeRangeHardeningTests(unittest.TestCase):
             interp = self._fresh_interp(stored, pin_ms=pin)
             interp.evaljs('$("today-btn").click(); 0')
             self.assertEqual(interp.evaljs("state.time_range.start"),
-                             "2026-11-25 00:00")
+                             "2026-11-25 12:00")
             self.assertEqual(interp.evaljs("state.time_range.days"), 1.0)
             self.assertEqual(interp.evaljs('$("start").value'),
-                             "2026-11-25 00:00")
+                             "2026-11-25 12:00")
             self.assertEqual(interp.evaljs('$("end").value'),
-                             "2026-11-26 00:00")
+                             "2026-11-26 12:00")
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
