@@ -14,10 +14,10 @@ the cutout's field of view tracks the chart's diameter.
 The Workspace panel's Simbad mirror dropdown picks which of the three
 CDS mirrors the page's Simbad links and lookups use: on load each
 mirror is probed with a quiet GET (6 s timeout, no loading badge) and
-gets a dot, green when it answered and red when it did not; without a
-choice the first mirror that answers is used, a choice is saved with
-the workspace, and the lookups fail over through the other mirrors in
-order.
+gets a dot, green when it answered and red when it did not; the first
+mirror that answers is used unless a saved choice is up; a choice is
+saved with the workspace, and the lookups fail over through the other
+mirrors in order.
 The SED panel plots a target's photometry from its Simbad record
 (fetched once per name on first use, then stored with the target)
 as magnitudes or, for the eight Vega-calibrated bands U, B, V, R,
@@ -698,7 +698,7 @@ the magnitude with its uncertainty when stated, both flux values
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
-<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots beside the dropdown show which of the three CDS mirrors answered the online check on load, green for up and red for down; without a choice the first answering mirror is used, and the choice is saved with the workspace), and reset to the initial state.</li>
+<li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
@@ -717,7 +717,7 @@ LST axis option), the top one UTC; hovering shows both times plus each target&rs
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages &mdash; the print layout is flattened to plain blocks so the chart's break rule is honored, and a chart that does not fit in the remaining space moves whole to the top of the next page; Export JSON keeps the desktop-app file shape).</li>
-<li>Simbad mirrors: the Simbad mirror dropdown in the Workspace panel picks which of the three CDS Simbad mirrors (simbad.cfa.harvard.edu, simbad.idia.ac.za, simbad.u-strasbg.fr) the page&rsquo;s Simbad links and lookups use; on load each mirror is probed with a bare GET (6 s timeout, no loading badge) and gets a dot &mdash; green when it answered with a 2xx reply, red when it did not, faint while not yet checked. Without a choice the first mirror that answered (in list order) is used and the dropdown follows it; a choice is saved with the workspace. The name lookup and the finding-chart star query try the chosen mirror first and fail over through the others in order; changing the choice re-renders the targets list, the observing windows, and the annual calendar&rsquo;s Simbad links, and the finding chart&rsquo;s and sky view&rsquo;s links update on their next redraw.</li>
+<li>Simbad mirrors: the Simbad mirror dropdown in the Workspace panel picks which of the three CDS Simbad mirrors (simbad.cfa.harvard.edu, simbad.idia.ac.za, simbad.u-strasbg.fr) the page&rsquo;s Simbad links and lookups use; on load each mirror is probed with a bare GET (6 s timeout, no loading badge) and gets a dot &mdash; green when it answered with a 2xx reply, red when it did not, faint while not yet checked. Without a choice, or a choice on a down mirror, the first mirror that answered (in list order) is used and the dropdown follows it; a choice is saved with the workspace. The name lookup and the finding-chart star query try the chosen mirror first and fail over through the others in order; changing the choice re-renders the targets list, the observing windows, and the annual calendar&rsquo;s Simbad links, and the finding chart&rsquo;s and sky view&rsquo;s links update on their next redraw.</li>
 <li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it.</li>
 <li>Performance: the chart&rsquo;s astronomy &mdash; each target&rsquo;s altitude and azimuth, the Moon&rsquo;s, and the Sun&rsquo;s horizon crossings &mdash; is computed once per state, at grid times one minute apart (capped at one per hour for very long ranges), and reused on every redraw and by the summary and calendar panels, so panning, zooming, and resizing stay fast on long ranges; a view narrower than 64 grid steps computes its target and Moon curves exactly instead of reading the grid.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
@@ -10012,9 +10012,8 @@ $("add-btn").addEventListener("click", function () {
  *
  * The page keeps one selected mirror (state.options.simbadMirror)
  * for its links and lookups: the Workspace panel's Simbad mirror
- * dropdown sets it, and the dots beside it show which mirrors
- * answered the last online check. With no selection, the first
- * mirror that answers is used.
+ * dropdown sets it, the dots beside it show which mirrors answered
+ * the last online check, and simbadMirrorIndex picks the one in use.
  */
 var SIMBAD_ENDPOINTS = [
   "https://simbad.cfa.harvard.edu/simbad/sim-id",
@@ -10050,19 +10049,22 @@ function simbadBestIndex() {
 /**
  * The SIMBAD mirror the page's links and lookups use.
  *
- * The Workspace panel's selection (state.options.simbadMirror) when
- * the user has chosen one; else the first mirror that answered the
- * last online check (simbadBestIndex), so a fresh page defaults to
- * the best mirror that is up.
+ * The Workspace panel's selection (state.options.simbadMirror) while
+ * its mirror is not down by the last online check; else the first
+ * mirror that answered (simbadBestIndex), so both a fresh page and
+ * a stale choice use the best mirror up.
  *
  * @returns {number} An index into SIMBAD_ENDPOINTS.
  */
 function simbadMirrorIndex() {
   var m = state && state.options ? state.options.simbadMirror : null;
-  if (typeof m === "number" && isFinite(m) &&
-      m >= 0 && m < SIMBAD_ENDPOINTS.length)
-    return m | 0;
-  return simbadBestIndex();
+  if (typeof m !== "number" || m < 0 || m >= SIMBAD_ENDPOINTS.length)
+    return simbadBestIndex();
+  m = m | 0;
+  if (simbadStatus[m] !== "down")
+    return m;
+  var best = simbadBestIndex();
+  return simbadStatus[best] === "up" ? best : m;
 }
 
 /**

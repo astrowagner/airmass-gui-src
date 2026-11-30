@@ -1010,7 +1010,8 @@ class SimbadMirrorTests(unittest.TestCase):
     it did not, faint while unchecked) sets
     state.options.simbadMirror; with no choice the first mirror that
     answers is used, and lookups fail over through the remaining
-    mirrors in order.
+    mirrors in order; a choice on a mirror that is down yields to the
+    first mirror that answers.
     """
 
     @classmethod
@@ -1141,11 +1142,12 @@ class SimbadMirrorTests(unittest.TestCase):
         """An explicit choice, else the best answering mirror, drives the URLs.
 
         simbadNameUrl and simbadHipUrl build from the mirror in use
-        (simbadMirrorIndex): the dropdown's choice when set, else the
-        first mirror that answered the last check.
+        (simbadMirrorIndex): the dropdown's choice when set and its
+        mirror answered the last check, else the first mirror that
+        answered.
         """
         self.interp.evaljs(
-            "simbadStatus[0] = 'up'; simbadStatus[1] = 'down';"
+            "simbadStatus[0] = 'up'; simbadStatus[1] = 'up';"
             " simbadStatus[2] = 'down'; state.options.simbadMirror = null; 0")
         base = self.endpoints[0]
         self.assertEqual(self.interp.evaljs("simbadNameUrl('Vega')"),
@@ -1207,6 +1209,38 @@ class SimbadMirrorTests(unittest.TestCase):
             self.assertIn(g["cls"].split(" ")[1],
                           ("unknown", "up", "down"))
 
+    def test_stale_choice_falls_back_to_best_online_mirror(self):
+        """A saved choice on a down mirror yields to the best online mirror.
+
+        simbadMirrorIndex honors state.options.simbadMirror only while
+        its mirror is not down: with the saved mirror down and a
+        different mirror up, the page uses the first up mirror, the
+        lookup order (simbadMirrorOrder) starts from it, and the
+        dropdown's displayed selection (renderSimbadMirror) follows,
+        so a stale saved choice cannot hold the page on a dead
+        mirror. A choice on an up mirror is kept, and with no mirror
+        up the saved choice is kept.
+        """
+        self.interp.evaljs(
+            "simbadStatus[0] = 'down'; simbadStatus[1] = 'up';"
+            " simbadStatus[2] = 'down'; state.options.simbadMirror = 0;"
+            " renderSimbadMirror(); 0")
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 1)
+        self.assertEqual(
+            self.interp.evaljs("JSON.stringify(simbadMirrorOrder())"),
+            "[1,2,0]")
+        self.assertEqual(self.interp.evaljs("$('simbad-mirror').value"),
+                         "1")
+        self.interp.evaljs("state.options.simbadMirror = 1;"
+                           " renderSimbadMirror(); 0")
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 1)
+        self.interp.evaljs("simbadStatus[1] = 'down';"
+                           " renderSimbadMirror(); 0")
+        self.assertEqual(self.interp.evaljs("simbadMirrorIndex()"), 1)
+        self.interp.evaljs(
+            "state.options.simbadMirror = null; simbadStatus[1] = 'up';"
+            " renderSimbadMirror(); 0")
+
     def test_simbad_coo_lookup_tries_chosen_mirror_first(self):
         """The finding-chart star query tries the chosen mirror first.
 
@@ -1215,7 +1249,9 @@ class SimbadMirrorTests(unittest.TestCase):
         with every reply empty (no objects in any response) it fails
         after trying all three.
         """
-        self.interp.evaljs("state.options.simbadMirror = 1; 0")
+        self.interp.evaljs(
+            "simbadStatus[0] = 'down'; simbadStatus[1] = 'up';"
+            " simbadStatus[2] = 'down'; state.options.simbadMirror = 1; 0")
         self._settle_driver(r"""
           (async function () {
             try {
@@ -1247,7 +1283,9 @@ class SimbadMirrorTests(unittest.TestCase):
         with every reply empty (no record in any response) the
         lookup fails after trying all three.
         """
-        self.interp.evaljs("state.options.simbadMirror = 2; 0")
+        self.interp.evaljs(
+            "simbadStatus[0] = 'down'; simbadStatus[1] = 'down';"
+            " simbadStatus[2] = 'up'; state.options.simbadMirror = 2; 0")
         self._settle_driver(r"""
           (async function () {
             try {
