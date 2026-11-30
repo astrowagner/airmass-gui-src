@@ -5200,6 +5200,54 @@ function skyPoint(raDeg, decDeg, jd, latDeg, lonDeg, c, r) {
 }
 
 /**
+ * Project a constellation segment to the sky view, clipped to the
+ * visible sky.
+ *
+ * Both ends go through skyPoint. A segment that crosses the
+ * horizon is re-terminated at the point where its great circle
+ * actually crosses the horizon (the chord between the two
+ * direction vectors, intersected with the horizon plane) rather
+ * than at the rim point of the hidden end's azimuth, so the
+ * figure tracks the true horizon crossing; a segment whose ends
+ * are both below the horizon is not drawn at all.
+ *
+ * @param {number} ra1Deg - J2000 right ascension of end 1, degrees.
+ * @param {number} dec1Deg - J2000 declination of end 1, degrees.
+ * @param {number} ra2Deg - J2000 right ascension of end 2, degrees.
+ * @param {number} dec2Deg - J2000 declination of end 2, degrees.
+ * @param {number} jd - Julian date of the view time.
+ * @param {number} latDeg - Geodetic latitude, degrees.
+ * @param {number} lonDeg - East longitude, degrees.
+ * @param {{x: number, y: number}} c - Circle center, CSS px.
+ * @param {number} r - Circle radius, CSS px.
+ * @returns {?{a: {x: number, y: number, alt: number, az: number},
+ *     b: {x: number, y: number, alt: number, az: number}}} The
+ *     two projected endpoints, the hidden end replaced by the
+ *     horizon crossing (alt zero), or null when both ends are
+ *     below the horizon.
+ */
+function skySegment(ra1Deg, dec1Deg, ra2Deg, dec2Deg, jd, latDeg, lonDeg,
+                    c, r) {
+  var p1 = skyPoint(ra1Deg, dec1Deg, jd, latDeg, lonDeg, c, r);
+  var p2 = skyPoint(ra2Deg, dec2Deg, jd, latDeg, lonDeg, c, r);
+  if (p1.alt >= 0 && p2.alt >= 0) return { a: p1, b: p2 };
+  if (p1.alt < 0 && p2.alt < 0) return null;
+  var vis = p1.alt >= 0 ? p1 : p2;
+  var hid = p1.alt >= 0 ? p2 : p1;
+  var cv = Math.cos(d2r(vis.alt)), sv = Math.sin(d2r(vis.alt));
+  var v1 = { x: cv * Math.sin(d2r(vis.az)), y: cv * Math.cos(d2r(vis.az)), z: sv };
+  var ch = Math.cos(d2r(hid.alt)), sh = Math.sin(d2r(hid.alt));
+  var v2 = { x: ch * Math.sin(d2r(hid.az)), y: ch * Math.cos(d2r(hid.az)), z: sh };
+  var t = v1.z / (v1.z - v2.z);
+  var nx = v1.x + t * (v2.x - v1.x);
+  var ny = v1.y + t * (v2.y - v1.y);
+  var nlen = Math.sqrt(nx * nx + ny * ny);
+  var cross = { x: c.x - r * nx / nlen, y: c.y - r * ny / nlen, alt: 0,
+                az: (Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360 };
+  return p1.alt >= 0 ? { a: p1, b: cross } : { a: cross, b: p2 };
+}
+
+/**
  * Draw the sky view.
  *
  * An orthographic view of the sky above the observatory, the
@@ -5207,7 +5255,9 @@ function skyPoint(raDeg, decDeg, jd, latDeg, lonDeg, c, r) {
  * precess-to-date and horizon transform the chart uses, so it
  * agrees with the chart to ~0.01 deg. The constellation figures
  * are clipped to the circle: each line segment ends on the rim
- * when one end is below the horizon, the figure stars are dots
+ * where it crosses the horizon when one end is below it (a
+ * segment fully below the horizon is not drawn), the figure
+ * stars are dots
  * sized by V magnitude, and each figure's name is drawn at its
  * label while the label is above the horizon. The workspace
  * targets sit on top: solid dots in their colors with their names
@@ -5310,11 +5360,12 @@ function drawSky() {
     var cn = cons[ci];
     for (var li = 0; li < cn.lines.length; li++) {
       var seg = cn.lines[li];
-      var p1 = skyPoint(seg[0], seg[1], jd, lat, lon, c, r);
-      var p2 = skyPoint(seg[2], seg[3], jd, lat, lon, c, r);
+      var sp = skySegment(seg[0], seg[1], seg[2], seg[3], jd, lat, lon,
+                          c, r);
+      if (!sp) continue;
       ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
+      ctx.moveTo(sp.a.x, sp.a.y);
+      ctx.lineTo(sp.b.x, sp.b.y);
       ctx.stroke();
     }
     var lab = skyPoint(cn.label[0], cn.label[1], jd, lat, lon, c, r);

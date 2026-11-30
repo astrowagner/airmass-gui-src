@@ -7200,6 +7200,61 @@ class SkyViewGeometryTests(unittest.TestCase):
         daz = (got["az"] - float(want.az.deg) + 180) % 360 - 180
         self.assertAlmostEqual(daz, 0.0, delta=0.05)
 
+    def test_sky_segment_horizon_clips(self):
+        """Constellation segments clip at the horizon, not the rim.
+
+        A segment crossing the horizon must end where it actually
+        crosses (the great circle's horizon point), not at the
+        hidden star's azimuth on the rim; a segment fully below the
+        horizon is not drawn at all. The two segments are rows of
+        constellations.json (an Andromeda line and an Aquila line)
+        at 2026-11-25 12:00 UTC at the LBT preset; the expected
+        crossing is computed from astropy's pressure-free AltAz
+        altitudes and azimuths.
+        """
+        interp = self._interp()
+        t = Time("2026-11-25T12:00:00", scale="utc")
+        loc = EarthLocation.from_geodetic(lat=32.70131, lon=-109.88906,
+                                          height=3221.0)
+        frame = AltAz(obstime=t, location=loc, pressure=0)
+
+        def altaz(ra, dec):
+            c = SkyCoord(ra=ra, dec=dec, unit="deg", frame="icrs")
+            tr = c.transform_to(frame)
+            return float(tr.alt.deg), float(tr.az.deg)
+
+        (alt1, az1), (alt2, az2) = altaz(9.831667, 30.861222), \
+            altaz(17.4325, 35.620833)
+        self.assertLess(alt1, 0.0)
+        self.assertGreater(alt2, 0.0)
+
+        def unit(alt, az):
+            a, z = np.radians(alt), np.radians(az)
+            return np.array([np.cos(a) * np.sin(z),
+                             np.cos(a) * np.cos(z), np.sin(a)])
+
+        vis, hid = unit(alt2, az2), unit(alt1, az1)
+        cross = vis + vis[2] / (vis[2] - hid[2]) * (hid - vis)
+        ex = cross[0] / np.hypot(cross[0], cross[1])
+        ey = cross[1] / np.hypot(cross[0], cross[1])
+        got = json.loads(interp.evaljs(
+            "(function () {"
+            "  var jd = jdFromUtcMs(Date.UTC(2026, 10, 25, 12, 0, 0));"
+            "  var c = { x: 400, y: 300 };"
+            "  return JSON.stringify(skySegment(9.831667, 30.861222,"
+            " 17.4325, 35.620833, jd, 32.70131, -109.88906, c, 200));"
+            "})()"))
+        self.assertAlmostEqual(got["a"]["x"], 400.0 - 200.0 * ex, delta=1.0)
+        self.assertAlmostEqual(got["a"]["y"], 300.0 - 200.0 * ey, delta=1.0)
+        self.assertGreater(got["b"]["alt"], 0.0)
+        self.assertIsNone(interp.evaljs(
+            "(function () {"
+            "  var jd = jdFromUtcMs(Date.UTC(2026, 10, 25, 12, 0, 0));"
+            "  var c = { x: 400, y: 300 };"
+            "  return skySegment(298.828208, 6.407944, 297.6945, 8.867389,"
+            " jd, 32.70131, -109.88906, c, 200);"
+            "})()"))
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewFetchTests(unittest.TestCase):
