@@ -8266,7 +8266,7 @@ class SkyViewRangeTests(unittest.TestCase):
     containing now (local noon to local noon; before local noon the
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range at
-    about one day per 30 s (250 ms ticks advancing 720000 ms), stops
+    about one day per 20 s (250 ms ticks advancing 480000 ms), stops
     at the range end, and a replay after finishing restarts from the
     range start; unchecking the panel or Reset stops it.
     """
@@ -8498,7 +8498,7 @@ class SkyViewRangeTests(unittest.TestCase):
                                               lst_min))
 
     def test_play_button_advances_and_stops_at_end(self):
-        """Play sweeps at one day per 30 s (720000 ms per 250 ms tick) and stops at the end."""
+        """Play sweeps at one day per 20 s (480000 ms per 250 ms tick) and stops at the end."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % s)
@@ -8508,8 +8508,8 @@ class SkyViewRangeTests(unittest.TestCase):
         for _ in range(5):
             interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 100 * 720000)
-        for _ in range(3):
+                         s + 100 * 480000)
+        for _ in range(5):
             interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"), e)
         self.assertEqual(
