@@ -753,7 +753,9 @@ async function __main() {
                  canvasH: "", rows: -1 };
       for (var j = 0; j < wrap.children[i].children.length; j++) {
         var c = wrap.children[i].children[j];
-        if (c.tagName === "H3") sec.name = c.textContent;
+        if (c.tagName === "H3") sec.name = (c.children.length
+              && c.children[0].tagName === "A")
+        ? c.children[0].textContent : c.textContent;
         if (c.className === "sed-target-status")
           sec.status = c.textContent;
         if (c.tagName === "CANVAS") {

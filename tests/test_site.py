@@ -5924,7 +5924,9 @@ class SimbadLinkTests(unittest.TestCase):
     The Targets panel's name cell is an anchor to the sim-basic
     name-search page on the primary Simbad mirror (new tab;
     double-click renames in place, Enter or blur commits, Esc
-    cancels). The star chart's caption carries the same link for
+    cancels). The same link appears on the chart legend's target
+    entries, the Target details window's heading (and its no-record
+    line), and each All targets SED section's heading. The star chart's caption carries the same link for
     the selected target, and a click on the hovered object's
     encircled crosshair opens that object's page. The DSS2 pane no
     longer offers an open-image-in-a-new-tab link. The URL shape
@@ -6118,6 +6120,81 @@ class SimbadLinkTests(unittest.TestCase):
             " $('finding-chart').dispatchEvent(ev); 0")
         self.assertEqual(
             len(json.loads(interp.evaljs("JSON.stringify(__opened)"))), 1)
+
+    def test_chart_legend_links_target_names(self):
+        """The chart legend links each named target's name to Simbad; the others stay plain text."""
+        interp = self._interp()
+        self._state(interp, [{"name": "Vega", "ra": "18:36:56.3",
+                              "dec": "+38:47:01.5"}])
+        interp.evaljs(
+            "renderLegend([{ name: 'Vega', color: '#ff0000',"
+            " objName: 'Vega' }, { name: 'Target 2',"
+            " color: '#00ff00' }, { name: 'Moon', color: '#9aa5c4' }]); 0")
+        rows = json.loads(interp.evaljs(
+            "JSON.stringify($('legend').children.map(function (e) {"
+            " var l = e.children[e.children.length - 1];"
+            " return { tag: l.tagName, text: l.textContent,"
+            "          href: l.href != null ? l.href : null };"
+            " }))"))
+        self.assertEqual(rows[0]["tag"], "A")
+        self.assertEqual(rows[0]["text"], "Vega")
+        self.assertEqual(rows[0]["href"], self._url("Vega"))
+        self.assertEqual(rows[1]["tag"], "SPAN")
+        self.assertEqual(rows[2]["tag"], "SPAN")
+
+    def test_target_details_heading_links(self):
+        """The Target details window's heading links the target's name to Simbad."""
+        interp = self._interp()
+        self._state(interp, [{"name": "Vega", "ra": "18:36:56.3",
+                              "dec": "+38:47:01.5", "spec": "A0V",
+                              "plx": 12.94, "plxErr": 0.03}])
+        interp.evaljs(
+            "state.options.extraInfo = true; renderTargetDetails(); 0")
+        kids = json.loads(interp.evaljs(
+            "JSON.stringify($('target-details').children.map("
+            " function (c) {"
+            "  return { tag: c.tagName, href: c.href != null"
+            "    ? c.href : null };"
+            " }))"))
+        self.assertEqual(kids[0]["tag"], "H3")
+        self.assertEqual(kids[1]["tag"], "A")
+        self.assertEqual(kids[1]["href"], self._url("Vega"))
+        # The no-record line links a named target too.
+        interp.evaljs(
+            "delete state.objects[0].spec; delete state.objects[0].plx;"
+            " delete state.objects[0].plxErr; renderTargetDetails(); 0")
+        kids = json.loads(interp.evaljs(
+            "JSON.stringify($('target-details').children.map("
+            " function (c) {"
+            "  return { tag: c.tagName, href: c.href != null"
+            "    ? c.href : null };"
+            " }))"))
+        anchors = [k for k in kids if k["tag"] == "A"]
+        self.assertEqual(len(anchors), 1)
+        self.assertEqual(anchors[0]["href"], self._url("Vega"))
+
+    def test_sed_section_heading_links(self):
+        """An All targets SED section's heading links the target's name to Simbad; a nameless one stays plain."""
+        interp = self._interp()
+        sec = json.loads(interp.evaljs(
+            "JSON.stringify((function (s) {"
+            " var h3 = s.el.children[0]; var a = h3.children[0];"
+            " return { tag: h3.tagName, aTag: a ? a.tagName : null,"
+            "          aHref: a && a.href != null ? a.href : null,"
+            "          aText: a ? a.textContent : null };"
+            "})(sedTargetSection('Vega', 'Vega', true)))"))
+        self.assertEqual(sec["tag"], "H3")
+        self.assertEqual(sec["aTag"], "A")
+        self.assertEqual(sec["aHref"], self._url("Vega"))
+        self.assertEqual(sec["aText"], "Vega")
+        plain = json.loads(interp.evaljs(
+            "JSON.stringify((function (s) {"
+            " var h3 = s.el.children[0]; var a = h3.children[0];"
+            " return { aTag: a ? a.tagName : null,"
+            "          text: h3.textContent };"
+            "})(sedTargetSection('Target 2', '', false)))"))
+        self.assertIsNone(plain["aTag"])
+        self.assertEqual(plain["text"], "Target 2")
 
     def test_image_new_tab_link_removed(self):
         """The DSS2 pane no longer offers an open-in-new-tab link."""

@@ -191,12 +191,14 @@ class TestFindingDetailsLive(unittest.TestCase):
         """renderTargets builds the toggleable Target details window per target."""
         info = self._details_result()
         self.assertEqual(info["display"], "")
-        self.assertIn("<h3>Vega</h3>", info["html"])
+        self.assertIn('<h3><a href="https://simbad.cfa.harvard.edu/simbad/sim-basic?Ident=Vega" target="_blank" rel="noopener">Vega</a></h3>',
+                    info["html"])
         self.assertIn("130.23 \u00b1 0.36 mas", info["html"])
         self.assertIn("7.68 pc \u00b1 0.02 pc", info["html"])
         self.assertIn("RA +200.94\u00b10.32 / Dec +286.23\u00b10.40 mas/yr",
                       info["html"])
         self.assertIn("TIC 157587146 (+ 64 more)", info["html"])
-        self.assertIn("Other: no Simbad record", info["html"])
+        self.assertIn('<a href="https://simbad.cfa.harvard.edu/simbad/sim-basic?Ident=Other" target="_blank" rel="noopener">Other</a>: no Simbad record',
+                    info["html"])
         self.assertEqual(info["rowText"], "\u00d7")
         self.assertEqual(info["displayOff"], "none")
