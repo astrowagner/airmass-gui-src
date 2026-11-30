@@ -465,6 +465,7 @@ footer li { margin-bottom: 0.2rem; }
       <option value="airmass">Airmass</option>
       <option value="altitude">Altitude</option>
       <option value="azimuth">Azimuth</option>
+      <option value="pa">Parallactic angle</option>
     </select></label>
     <label class="field"><span>LST axis</span><input id="lst-axis-chk" type="checkbox" title="Label the bottom time axis in local sidereal time (LST) instead of local time"></label>
     <label class="field"><span>Moon</span><input id="moon-chk" type="checkbox"></label>
@@ -613,11 +614,11 @@ footer li { margin-bottom: 0.2rem; }
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
 <li><b>Time range</b>: the start date in local time and the number of days shown; the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
-<li><b>Display</b>: curve mode (airmass, altitude, or azimuth); the LST axis option
+<li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle); the LST axis option
 relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it.</li>
-<li><b>Main chart</b>: left axis airmass, right axis altitude; bottom axis local time (or LST with the LST axis option), top UTC.
+<li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC.
 Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
@@ -638,7 +639,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <details id="extra-details">
 <summary>Extra details</summary>
 <ul>
-<li>Airmass: Kasten &amp; Young (1989), normalized so X(90&deg;) = 1; the airmass and altitude curves are hidden below the horizon, and in airmass mode the dotted line marks X = 2.</li>
+<li>Airmass: Kasten &amp; Young (1989), normalized so X(90&deg;) = 1; the airmass and altitude curves are hidden below the horizon, and in airmass mode the dotted line marks X = 2. The azimuth and parallactic-angle curves are drawn over the whole window, above and below the horizon alike, and break where their value wraps by more than 180&deg; between samples; the parallactic angle (0&deg; on the meridian, positive west of it) spans -180&deg; to +180&deg; on the left axis.</li>
 <li>Twilight shading marks day / civil / nautical / astro / night.</li>
 <li>Entered ICRS coordinates are precessed to the mean equator/equinox of date (IAU 2006; nutation omitted), so altitudes agree with the desktop app to ~0.01&deg;. The Simbad button looks a name up in CDS Simbad (needs internet; mirrors tried in order).</li>
 <li>Chart navigation: the wheel scrolls the page as usual, Ctrl/&#8984;+wheel anywhere over the chart zooms about the cursor, and the + / &minus; buttons zoom, the scrollbar under the chart pans (drag the thumb) or jumps (click the track), dragging inside the plot pans, dragging the left or right plot edge resizes the window, dragging the chart&rsquo;s right edge, bottom edge, or bottom-right corner resizes it (the same edges resize any panel), dragging the strip at the right edge of the left column resizes the whole column, and double-clicking or the &#8634; button resets to the full range; the &#9678; button expands the time range symmetrically about the current time: the longer of the before-now and after-now portions is kept and mirrored onto the shorter side, so the current time sits exactly at the middle of the range (when the current time is outside the range, the range grows until it is contained), and the zoomed view resets to the full range; the arrow keys pan by 10% of the visible window, + / &minus; zoom, and 0 or R resets. The bottom time axis is local (or local sidereal time with the
@@ -3039,7 +3040,7 @@ function normalizeState(s) {
   if (s.options) {
     for (var k in opts) { if (s.options[k] != null) opts[k] = s.options[k]; }
   }
-  if (opts.curve !== "airmass" && opts.curve !== "altitude" && opts.curve !== "azimuth")
+  if (opts.curve !== "airmass" && opts.curve !== "altitude" && opts.curve !== "azimuth" && opts.curve !== "pa")
     opts.curve = "airmass";
   var nobj = Array.isArray(s.objects) ? s.objects.length : 0;
   opts.windowsTarget = clampPanelTarget(opts.windowsTarget, nobj);
@@ -6826,11 +6827,12 @@ function astroGridKey() {
 /**
  * Compute the shared astronomy grid for the current state.
  *
- * One grid covers the full time range: each target's altitude and
- * azimuth at every grid time (objCoords, precessIcrsToTete and
- * horizonCoords, so ephemeris targets move), the topocentric
- * Moon's (moonTopocentric) altitude and azimuth, and the Sun's
- * 0/-6/-12/-18 deg crossings (gridSunEventsFull). Grid times run
+ * One grid covers the full time range: each target's altitude,
+ * azimuth and parallactic angle at every grid time (objCoords,
+ * precessIcrsToTete, horizonCoords and parallacticAngle, so
+ * ephemeris targets move), the topocentric Moon's
+ * (moonTopocentric) altitude, azimuth and parallactic angle, and
+ * the Sun's 0/-6/-12/-18 deg crossings (gridSunEventsFull). Grid times run
  * one minute apart, capped at 8784 points, i.e. one per hour. The
  * grid is rebuilt only when astroGridKey changes; an invalid range
  * clears it.
@@ -6839,10 +6841,11 @@ function astroGridKey() {
  *     {key (the astroGridKey value), t (grid times, epoch ms), n,
  *     stepMs (grid spacing in ms), targets (one row per
  *     state.objects entry: null when the target is unparseable,
- *     else {alt, az (arrays of n, degrees), maxAlt (maximum grid
- *     altitude, degrees)}), moon ({alt, az}, arrays of n,
- *     degrees), sun (the gridSunEventsFull rows for the full
- *     range)}.
+ *     else {alt, az, pa (arrays of n, degrees: altitude,
+ *     azimuth, parallactic angle), maxAlt (maximum grid altitude,
+ *     degrees)}), moon ({alt, az, pa}, arrays of n, degrees:
+ *     altitude, azimuth, parallactic angle), sun (the
+ *     gridSunEventsFull rows for the full range)}.
  */
 function ensureAstroGrid() {
   var key = astroGridKey();
@@ -6860,7 +6863,7 @@ function ensureAstroGrid() {
   state.objects.forEach(function (obj) {
     try { parseRa(obj.ra); parseDec(obj.dec); }
     catch (e) { targets.push(null); return; }
-    var alt = new Array(n), az = new Array(n), maxAlt = -90;
+    var alt = new Array(n), az = new Array(n), pa = new Array(n), maxAlt = -90;
     for (var i = 0; i < n; i++) {
       var jd = jdFromUtcMs(t[i]);
       var c = objCoords(obj, t[i]);
@@ -6868,20 +6871,22 @@ function ensureAstroGrid() {
       var hd = horizonCoords(tt.raDeg / 15, tt.dec, jd, obs.lat, obs.lon);
       alt[i] = hd.alt;
       az[i] = hd.az;
+      pa[i] = parallacticAngle(tt.raDeg / 15, tt.dec, jd, obs.lat, obs.lon);
       if (hd.alt > maxAlt) maxAlt = hd.alt;
     }
-    targets.push({ alt: alt, az: az, maxAlt: maxAlt });
+    targets.push({ alt: alt, az: az, pa: pa, maxAlt: maxAlt });
   });
-  var moonAlt = new Array(n), moonAz = new Array(n);
+  var moonAlt = new Array(n), moonAz = new Array(n), moonPa = new Array(n);
   for (var j = 0; j < n; j++) {
     var mjd = jdFromUtcMs(t[j]);
     var m = moonTopocentric(mjd, obs.lat, obs.lon, obs.elevation_m);
     var mhd = horizonCoords(m.raH, m.dec, mjd, obs.lat, obs.lon);
     moonAlt[j] = mhd.alt;
     moonAz[j] = mhd.az;
+    moonPa[j] = parallacticAngle(m.raH, m.dec, mjd, obs.lat, obs.lon);
   }
   astroGrid = { key: key, t: t, n: n, stepMs: stepMs, targets: targets,
-                moon: { alt: moonAlt, az: moonAz },
+                moon: { alt: moonAlt, az: moonAz, pa: moonPa },
                 sun: gridSunEventsFull(startMs, endMs, obs.lat, obs.lon) };
   return astroGrid;
 }
@@ -7096,9 +7101,13 @@ function gridMoonRiseSet(d0, d1) {
  * (fill height encodes the hourly percentage, capped at 30% of the
  * plot height) and twilight-line overlays, the grid and axis labels of
  * the selected curve
- * (state.options.curve: "airmass", "altitude", or "azimuth"), one curve
+ * (state.options.curve: "airmass", "altitude", "azimuth", or
+ * "pa", the parallactic angle on its own -180 to +180 degree
+ * left axis, with the right axis and its labels omitted), one curve
  * per target (interpolated from objCoords for moving targets, with
- * segments below the horizon omitted), an optional dashed Moon curve,
+ * segments below the horizon omitted; the azimuth and pa curves are
+ * drawn over the whole window and break where their value wraps), an
+ * optional dashed Moon curve,
  * and, in airmass mode only, the threshold
  * line, the X = 2 reference, and, when state.options.bands is set, the
  * per-target usable-window bands with transit ticks, and a red now marker
@@ -7181,12 +7190,13 @@ function draw(fast) {
   var gk0 = Math.max(0, Math.floor((v0 - grid.t[0]) / grid.stepMs));
   var gk1 = Math.min(grid.n - 1, Math.ceil((v1 - grid.t[0]) / grid.stepMs));
   var curve = state.options.curve;
-  var yMax = curve === "azimuth" ? 360 : 90;
+  var yMin = curve === "pa" ? -180 : 0;
+  var ySpan = curve === "pa" ? 360 : curve === "azimuth" ? 360 : 90;
   var lstMode = state.options.lstAxis;
   lastCurve = curve;
   function X(ms) { return plot.x + ((ms - v0) / (v1 - v0)) * plot.w; }
-  /** Map a curve value (altitude for the airmass and altitude curves, azimuth for the azimuth curve) to pixel y. */
-  function Y(v) { return plot.y + (1 - v / yMax) * plot.h; }
+  /** Map a curve value (altitude for the airmass and altitude curves, azimuth for the azimuth curve, parallactic angle for the pa curve) to pixel y. */
+  function Y(v) { return plot.y + (1 - (v - yMin) / ySpan) * plot.h; }
 
   // axis background + twilight shading
   ctx.fillStyle = THEME.axes_bg;
@@ -7299,8 +7309,14 @@ function draw(fast) {
   var altTicks = [0, 15, 30, 45, 60, 75, 90];
   var airTicks = [1, 1.5, 2, 4, 8, 20];
   var azTicks = [0, 45, 90, 135, 180, 225, 270, 315, 360];
+  var paTicks = [-180, -90, 0, 90, 180];
   var gridVals, leftVals, leftF, leftFmt, rightVals = null, rightF = null, rightFmt = null;
-  if (curve === "azimuth") {
+  if (curve === "pa") {
+    gridVals = paTicks;
+    leftVals = paTicks;
+    leftF = function (v) { return Y(v); };
+    leftFmt = function (v) { return v + "\u00b0"; };
+  } else if (curve === "azimuth") {
     gridVals = azTicks;
     leftVals = azTicks;
     leftF = function (v) { return Y(v); };
@@ -7428,7 +7444,7 @@ function draw(fast) {
     var pts = [];
     if (grow != null) {
       for (var gk = gk0; gk <= gk1; gk++)
-        pts.push([grid.t[gk], grow.alt[gk], grow.az[gk], airmass(grow.alt[gk])]);
+        pts.push([grid.t[gk], grow.alt[gk], grow.az[gk], airmass(grow.alt[gk]), grow.pa[gk]]);
     } else {
       for (var k = 0; k < n; k++) {
         var ms = v0 + k * step;
@@ -7437,10 +7453,11 @@ function draw(fast) {
         var c = objCoords(tobj, ms);
         var tt = precessIcrsToTete(c.raDeg, c.dec, jd);
         var hd = horizonCoords(tt.raDeg / 15, tt.dec, jd, obs.lat, obs.lon);
-        pts.push([ms, hd.alt, hd.az, airmass(hd.alt)]);
+        pts.push([ms, hd.alt, hd.az, airmass(hd.alt),
+                  parallacticAngle(tt.raDeg / 15, tt.dec, jd, obs.lat, obs.lon)]);
       }
     }
-    var vi = curve === "azimuth" ? 2 : (curve === "airmass" ? 3 : 1);
+    var vi = curve === "azimuth" ? 2 : (curve === "airmass" ? 3 : (curve === "pa" ? 4 : 1));
     var finite = pts.filter(function (p) {
       return isFinite(p[vi]) && p[0] >= v0 && p[0] <= v1; });
     if (finite.length === 0) return;
@@ -7485,8 +7502,8 @@ function draw(fast) {
       if (!isFinite(val) || (curve === "altitude" && val <= 0)) {
         open = false; prevVal = null; continue;
       }
-      if (open && curve === "azimuth" && prevVal !== null &&
-          Math.abs(val - prevVal) > 180) open = false;
+      if (open && (curve === "azimuth" || curve === "pa") &&
+          prevVal !== null && Math.abs(val - prevVal) > 180) open = false;
       var px = X(pts[pi][0]), py = curve === "airmass" ? Y(altFromAirmass(val)) : Y(val);
       if (!open) { ctx.moveTo(px, py); open = true; } else ctx.lineTo(px, py);
       prevVal = val;
@@ -7510,7 +7527,7 @@ function draw(fast) {
     var mpts = [];
     if (wide) {
       for (var mgk = gk0; mgk <= gk1; mgk++)
-        mpts.push([grid.t[mgk], grid.moon.alt[mgk], grid.moon.az[mgk]]);
+        mpts.push([grid.t[mgk], grid.moon.alt[mgk], grid.moon.az[mgk], grid.moon.pa[mgk]]);
     } else {
       for (var mk = 0; mk < n; mk++) {
         var ms = v0 + mk * step;
@@ -7518,7 +7535,8 @@ function draw(fast) {
         var jd = jdFromUtcMs(ms);
         var mr = moonTopocentric(jd, obs.lat, obs.lon, obs.elevation_m);
         var mhd = horizonCoords(mr.raH, m.dec, jd, obs.lat, obs.lon);
-        mpts.push([ms, mhd.alt, mhd.az]);
+        mpts.push([ms, mhd.alt, mhd.az,
+                   parallacticAngle(mr.raH, m.dec, jd, obs.lat, obs.lon)]);
       }
     }
     ctx.save();
@@ -7533,12 +7551,12 @@ function draw(fast) {
     var mprev = null;
     for (var mpi = 0; mpi < mpts.length; mpi++) {
       var mval = curve === "azimuth" ? mpts[mpi][2]
-                 : (curve === "airmass" ? airmass(mpts[mpi][1]) : mpts[mpi][1]);
+                 : (curve === "airmass" ? airmass(mpts[mpi][1]) : (curve === "pa" ? mpts[mpi][3] : mpts[mpi][1]));
       if (!isFinite(mval) || (curve === "altitude" && mval <= 0)) {
         moonOpen = false; mprev = null; continue;
       }
-      if (moonOpen && curve === "azimuth" && mprev !== null &&
-          Math.abs(mval - mprev) > 180) moonOpen = false;
+      if (moonOpen && (curve === "azimuth" || curve === "pa") &&
+          mprev !== null && Math.abs(mval - mprev) > 180) moonOpen = false;
       var mpx = X(mpts[mpi][0]), mpy = curve === "airmass" ? Y(altFromAirmass(mval)) : Y(mval);
       if (!moonOpen) { ctx.moveTo(mpx, mpy); moonOpen = true; } else ctx.lineTo(mpx, mpy);
       mprev = mval;
@@ -7660,14 +7678,14 @@ function draw(fast) {
   ctx.fillText(lstMode ? "Local sidereal time (LST)"
     : "Local time (" + (obs.timezone || "UTC") + ")",
     plot.x + plot.w / 2, h - 8);
-  var leftAxis = curve === "azimuth" ? "Azimuth" : curve === "altitude" ? "Altitude" : "Airmass X";
+  var leftAxis = curve === "azimuth" ? "Azimuth" : curve === "pa" ? "Parallactic angle" : curve === "altitude" ? "Altitude" : "Airmass X";
   var rightAxis = curve === "altitude" ? "Airmass X" : "Altitude";
   ctx.save();
   ctx.translate(12, plot.y + plot.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.fillText(leftAxis, 0, 0);
   ctx.restore();
-  if (curve !== "azimuth") {
+  if (curve !== "azimuth" && curve !== "pa") {
     ctx.save();
     ctx.translate(w - 8, plot.y + plot.h / 2);
     ctx.rotate(Math.PI / 2);

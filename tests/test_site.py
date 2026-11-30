@@ -489,11 +489,12 @@ class SitePageTests(unittest.TestCase):
             self.assertRegex(self.core, rf"function {name}\(")
 
     def test_curve_control_present(self):
-        """The Display panel offers the three curve modes and a handler."""
+        """The Display panel offers the four curve modes and a handler."""
         self.assertIn('<select id="curve-sel">', self.page)
         for mode, label in (("airmass", "Airmass"),
                             ("altitude", "Altitude"),
-                            ("azimuth", "Azimuth")):
+                            ("azimuth", "Azimuth"),
+                            ("pa", "Parallactic angle")):
             self.assertIn('<option value="%s">%s</option>' % (mode, label), self.page)
         self.assertIn('$("curve-sel").addEventListener("change"', self.page)
         self.assertIn('state.options.curve = this.value', self.page)
@@ -1221,6 +1222,183 @@ class LstAxisTests(unittest.TestCase):
         self.assertEqual([t for t in texts
                           if re.fullmatch(r"\d+(?:\.\d+)?h", t)], [])
         self.assertIn("Local time (America/Phoenix)", texts)
+
+
+class PaCurveTests(unittest.TestCase):
+    """The parallactic angle curve mode.
+
+    With state.options.curve set to "pa", the chart draws each
+    target's parallactic angle against time on the left axis,
+    spanning -180 to +180 degrees, with the right axis and its
+    labels omitted; the curve breaks where the angle wraps, and
+    the Moon curve reads its angle from the same formula. The
+    default stays airmass, so existing states are unaffected.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.loads(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps(om_body))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, days=1.0):
+        """Load a one-target Vega state at the LBT preset, curve pa."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3", dec: "38:47:01.5"}],'
+            " options: { windows: false, bands: false, dusk: false,"
+            ' calendar: false, curve: "pa" },'
+            " time_range: { start: '2026-11-25T00:00', days: " + str(days)
+            + " } });")
+        self.interp.evaljs(code)
+
+    def _ref_pa_deg(self, ms, lon_deg, tet_ra_deg, tet_dec_deg):
+        """astropy's parallactic angle in degrees at the given UTC ms.
+
+        The hour angle is the mean sidereal time minus the target's
+        right ascension in the TETE frame of date.
+
+        Parameters
+        ----------
+        ms : float
+            Time in epoch ms, UTC.
+        lon_deg : float
+            Observer longitude in degrees, positive east.
+        tet_ra_deg : float
+            Target right ascension in degrees, TETE frame.
+        tet_dec_deg : float
+            Target declination in degrees, TETE frame.
+        """
+        t = Time(ms / 86400000 + 2440587.5, format="jd")
+        ha = (t.sidereal_time("mean", longitude=lon_deg * u.deg)
+              - tet_ra_deg * u.deg).to_value(u.deg)
+        return _enu_parallactic_deg(math.radians(ha), LBT.lat, tet_dec_deg)
+
+    def test_normalize_state_accepts_pa(self):
+        """curve "pa" survives normalizeState; an unknown curve resets."""
+        expr = ("normalizeState({ observatory: { name: 'X', lat: 1, lon: 2,"
+                ' elevation_m: 0, timezone: \'UTC\' },'
+                ' objects: [{name: "Vega", ra: "18:36:56.3",'
+                ' dec: "38:47:01.5"}],'
+                " options: { curve: '%s' },"
+                " time_range: { start: '2026-11-25T00:00', days: 1 } }"
+                ").options.curve")
+        self.assertEqual(self.interp.evaljs(expr % "pa"), "pa")
+        self.assertEqual(self.interp.evaljs(expr % "bogus"), "airmass")
+
+    def test_pa_axis_labels_and_no_right_axis(self):
+        """Left axis carries the -180..180 labels and title; no right degree label."""
+        self._set_state()
+        self.interp.evaljs(
+            "__ctx.__texts = []; var __origFillText = __ctx.fillText;"
+            " __ctx.fillText = function (s, x, y) {"
+            "   __ctx.__texts.push([String(s), x, y]);"
+            "   __origFillText.apply(__ctx, arguments); }; 0")
+        self.interp.evaljs("draw(); 0")
+        texts = json.loads(self.interp.evaljs("JSON.stringify(__ctx.__texts)"))
+        plot = json.loads(self.interp.evaljs(
+            "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+            " w: lastPlot.w, h: lastPlot.h })"))
+        left = [t for t, x, y in texts if x < plot["x"] + 10]
+        for lab in ("-180\u00b0", "-90\u00b0", "0\u00b0",
+                    "90\u00b0", "180\u00b0"):
+            self.assertIn(lab, left)
+        self.assertIn("Parallactic angle", left)
+        right = [t for t, x, y in texts
+                 if x >= plot["x"] + plot["w"] - 2 and "\u00b0" in t]
+        self.assertEqual(right, [])
+
+    def test_pa_curve_matches_reference(self):
+        """Drawn PA values match astropy's PA within 3 deg, both paths."""
+        # Runs twice: a one-hour view computes the curve exactly, a
+        # one-day view reads it from the shared grid. Each captured
+        # lineTo endpoint maps exactly onto its sample time, so the
+        # tolerance covers only the core's astrophysics relative to
+        # astropy (Meeus GMST, the precession fit).
+        for days in (1.0 / 24.0, 1.0):
+            self._set_state(days=days)
+            self.interp.evaljs(
+                "__ctx.__segs = []; __ctx.lineTo = function () {};"
+                " var __origLineTo = __ctx.lineTo;"
+                " __ctx.lineTo = function (x, y) {"
+                "   if (__ctx.strokeStyle === (state.objects[0].color || PALETTE[0]))"
+                "     __ctx.__segs.push([x, y]);"
+                "   __origLineTo.apply(__ctx, arguments); }; 0")
+            self.interp.evaljs("draw(); 0")
+            segs = json.loads(self.interp.evaljs("JSON.stringify(__ctx.__segs)"))
+            plot = json.loads(self.interp.evaljs(
+                "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+                " w: lastPlot.w, h: lastPlot.h })"))
+            v0 = self.interp.evaljs("startUtcMs()")
+            v1 = self.interp.evaljs("endUtcMs()")
+            self.assertGreater(len(segs), 100)
+            for px, py in segs:
+                ms = v0 + (px - plot["x"]) / plot["w"] * (v1 - v0)
+                t = Time(ms / 86400000 + 2440587.5, format="jd")
+                tet = VEGA.transform_to(TETE(obstime=t))
+                ref = self._ref_pa_deg(ms, LBT.lon, tet.ra.deg, tet.dec.deg)
+                val = -180 + (1 - (py - plot["y"]) / plot["h"]) * 360
+                dq = abs(val - ref) % 360
+                self.assertLess(
+                    min(dq, 360 - dq), 3.0,
+                    msg=(days, round(ms / 3600000, 3), round(val, 3),
+                         round(ref, 3)))
+
+    def test_grid_carries_parallactic_angle(self):
+        """The grid's pa arrays equal the exact per-sample parallacticAngle."""
+        self._set_state(days=3.0)
+        self.interp.evaljs("g = ensureAstroGrid(); 0")
+        idxs = [0, 137, 274, 2000, 4320]
+        rows = json.loads(self.interp.evaljs(
+            "JSON.stringify((function () {"
+            " var out = []; var obj = state.objects[0];"
+            " var obs = state.observatory; var jds = %s;"
+            " for (var i = 0; i < jds.length; i++) {"
+            "  var ms = g.t[jds[i]]; var jd = jdFromUtcMs(ms);"
+            "  var c = objCoords(obj, ms);"
+            "  var tt = precessIcrsToTete(c.raDeg, c.dec, jd);"
+            "  var m = moonTopocentric(jd, obs.lat, obs.lon,"
+            "   obs.elevation_m);"
+            "  out.push([g.targets[0].pa[jds[i]],"
+            "   parallacticAngle(tt.raDeg / 15, tt.dec, jd,"
+            "    obs.lat, obs.lon),"
+            "   g.moon.pa[jds[i]],"
+            "   parallacticAngle(m.raH, m.dec, jd, obs.lat, obs.lon)]);"
+            " }"
+            " return out; })())" % json.dumps(idxs)))
+        for grid_pa, exact_pa, grid_m, exact_m in rows:
+            self.assertAlmostEqual(grid_pa, exact_pa, places=6)
+            self.assertAlmostEqual(grid_m, exact_m, places=6)
 
 
 class AstroGridCacheTests(unittest.TestCase):

@@ -73,7 +73,7 @@ Weather report. Target names (in the Targets panel, the observing-windows panel,
 the annual calendar), the star chart's caption, and the encircled
 crosshair on a hovered finding-chart object each open the object's
 CDS Simbad name-search page in a new tab.
-The chart, calendar, and summary work offline. Open the page
+The Curve dropdown in the Display panel offers the airmass, altitude, azimuth, and parallactic-angle curves; the azimuth and parallactic-angle curves are drawn over the whole window, breaking where their value wraps, and the parallactic angle (0° on the meridian, positive west of it) carries its own -180° to +180° degree axis. The chart, calendar, and summary work offline. Open the page
 directly in a browser or drop the file into a GitHub Pages repository.
 
 The page is fully interactive: edit the observatory (preset or custom
