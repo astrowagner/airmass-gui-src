@@ -6947,6 +6947,116 @@ class SedUnitsNoteTests(unittest.TestCase):
                          self.interp.evaljs("$('sed-status').textContent"))
 
 
+class SedInfoTableTests(unittest.TestCase):
+    """The SED panel's Info checkbox shows or hides its tables.
+
+    The Info checkbox in the panel's controls row (id
+    sed-info-chk, on by default) turns the band tables beneath
+    the plot on and off in every target selection: a toggle
+    updates the tables already rendered, and a panel rebuild
+    renders them hidden while the option is off. A stored
+    state keeps its choice through normalizeState, and a
+    missing sedInfo means on. The tables alone change; the
+    plots and the panel's layout do not.
+    """
+
+    OBS = (" observatory: { name: 'Mount Graham (LBT)', lat: 32.70131,"
+           " lon: -109.88906, elevation_m: 3221.0,"
+           " timezone: 'America/Phoenix',"
+           " preset: 'Mount Graham (LBT)' },"
+           " time_range: { start: '2026-11-20T12:00', days: 1.0 },")
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+            script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+            all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+            obs = json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1))
+            tz_table = {"UTC": 0, "America/Phoenix": -7}
+            for o in obs:
+                tz_table.setdefault(o["timezone"], -7)
+            stubs = (STUBS
+                     .replace("__ALL_IDS__", json.dumps(all_ids))
+                     .replace("__TZ_TABLE__", json.dumps(tz_table))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+            cls.interp = dukpy.JSInterpreter()
+            cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+            cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def setUp(self):
+        self.interp.evaljs(
+            "$('sed-chart').getContext = function () "
+            "{ return __ctx; }; 0")
+
+    def _settle(self):
+        self.interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "})(); 0")
+
+    def _state(self, options):
+        """One target with a stored V magnitude and the given options."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s objects: [{ name: 'Vega',"
+            " ra: '279.2347', dec: '38.7837',"
+            " fluxes: { V: { value: 0.03, err: null } } }],"
+            " options: %s }); 0" % (self.OBS, json.dumps(options)))
+
+    def test_info_checkbox_present_default_on(self):
+        """The controls row carries the Info checkbox, on by default."""
+        self.assertIn('id="sed-info-chk"', self.page)
+        self.assertTrue(self.interp.evaljs("$('sed-info-chk').checked"))
+        self.assertTrue(self.interp.evaljs("state.options.sedInfo"))
+
+    def test_toggle_hides_and_restores_rendered_tables(self):
+        """Off hides the rendered tables; on shows them again."""
+        self._state({"sed": True})
+        self.interp.evaljs("updateSedPanel(); 0")
+        self._settle()
+        self.assertEqual(self.interp.evaljs("sedTables.length"), 1)
+        self.assertEqual(self.interp.evaljs(
+            "sedTables[0].style.display"), "")
+        self.interp.evaljs(
+            "$('sed-info-chk').checked = false;"
+            " $('sed-info-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertFalse(self.interp.evaljs("state.options.sedInfo"))
+        self.assertEqual(self.interp.evaljs(
+            "sedTables[0].style.display"), "none")
+        self.interp.evaljs(
+            "$('sed-info-chk').checked = true;"
+            " $('sed-info-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertEqual(self.interp.evaljs(
+            "sedTables[0].style.display"), "")
+
+    def test_rebuild_with_info_off_renders_hidden(self):
+        """With the option off, a rebuild renders the tables hidden."""
+        self._state({"sed": True, "sedInfo": False})
+        self.interp.evaljs("updateSedPanel(); 0")
+        self._settle()
+        self.assertEqual(self.interp.evaljs("sedTables.length"), 1)
+        self.assertEqual(self.interp.evaljs(
+            "sedTables[0].style.display"), "none")
+
+    def test_normalize_state_keeps_sedinfo(self):
+        """normalizeState defaults sedInfo to true and keeps a false."""
+        self.assertTrue(self.interp.evaljs(
+            "normalizeState({ %s objects: [], options: {} })"
+            ".options.sedInfo" % self.OBS))
+        self.assertFalse(self.interp.evaljs(
+            "normalizeState({ %s objects: [], options: { sedInfo: false"
+            " } }).options.sedInfo" % self.OBS))
+
+
 class StickyHeaderTests(unittest.TestCase):
     """The header bar stays pinned at the top of the page while it
     scrolls, with a Top button that smooth-scrolls back to the

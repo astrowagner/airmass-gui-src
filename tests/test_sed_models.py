@@ -534,10 +534,11 @@ if dukpy is not None:
 
         def test_fit_unavailable(self):
             """The !ok texts for the unavailable-fit cases, and the
-            error-less fallback: eight U-K bands with no stated
-            error still fit (the error-less bands are used, equally
-            weighted), while no U-K photometry at all, or a single
-            U-K band, does not."""
+            error fallbacks: eight U-K bands with a single stated
+            error fit all eight bands equally weighted (that error
+            is ignored), as do eight with no stated error, while no
+            U-K photometry at all, or a single U-K band, does not
+            fit."""
             bands_err = json.dumps([
                 {"band": b, "um": PIVOTS[b], "mag": 0.0,
                  "err": (0.02 if b == "J" else None), "ref": None}
@@ -560,10 +561,22 @@ if dukpy is not None:
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % bands_err))
-            self.assertFalse(fit["ok"])
-            self.assertEqual(fit["text"],
-                             "Only one U\u2013K magnitude with a stated "
-                             "error; need at least two for a fit.")
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["bandsUsed"], list("UBVRIJHK"))
+            self.assertEqual(fit["dof"], 7)
+            grid = json.loads(GRID_PATH.read_text(encoding="utf-8"))
+            band_flux = dict(zip("UBVRIJHK",
+                                 grid["models"][fit["key"]]["band_flux"]))
+            nF = nM = 0.0
+            for b in "UBVRIJHK":
+                nF += FL[b] * band_flux[b]
+                nM += band_flux[b] ** 2
+            n_py = nF / nM
+            chi2_py = sum((FL[b] - n_py * band_flux[b]) ** 2
+                          for b in "UBVRIJHK")
+            self.assertAlmostEqual(fit["N"], n_py, delta=abs(n_py) * 1e-12)
+            self.assertAlmostEqual(fit["chi2"], chi2_py,
+                                   delta=abs(chi2_py) * 1e-9)
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % no_err))
@@ -657,13 +670,14 @@ if dukpy is not None:
             self.assertNotIn("rSun", fit)
 
         def test_grid_fit_unavailable_texts(self):
-            """The no-photometry texts when the fit cannot run.
+            """The error fallbacks for the one-error and
+            no-error records.
 
             Eight U-K bands, only one stating an error,
-            still fails: a mixed record fits only its
-            error-stating bands, one of them. Eight bands,
-            none stating an error, now fits, equally
-            weighted, over all of them."""
+            fits: that error is ignored and all eight
+            bands are used, equally weighted, with dof
+            7. Eight bands, none stating an error, fit
+            the same way."""
             bands_one = json.dumps([
                 {"band": b, "um": PIVOTS[b], "mag": 0.0,
                  "err": (0.02 if b == "J" else None), "ref": None}
@@ -677,10 +691,9 @@ if dukpy is not None:
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % bands_one))
-            self.assertFalse(fit["ok"])
-            self.assertEqual(fit["text"],
-                             "Only one U\u2013K magnitude with a stated "
-                             "error; need at least two for a fit.")
+            self.assertTrue(fit["ok"])
+            self.assertEqual(fit["bandsUsed"], list("UBVRIJHK"))
+            self.assertEqual(fit["dof"], 7)
             fit = json.loads(self._js(
                 "JSON.stringify(sedModelFit(%s, 100, 5))"
                 % bands_none))
