@@ -9393,7 +9393,7 @@ function simbadNameUrl(name) {
 }
 
 /**
- * Fetch a SIMBAD mirror response as text, with a 30 s timeout.
+ * Fetch a SIMBAD mirror response as text, with a 10 s timeout.
  *
  * @param {string} url - Fully formed SIMBAD query URL.
  * @returns {Promise<string>} Response body.
@@ -9405,7 +9405,7 @@ function simbadNameUrl(name) {
 function simbadFetchText(url) {
   beginLoad("Simbad");
   var controller = new AbortController();
-  var timer = setTimeout(function () { controller.abort(); }, 30000);
+  var timer = setTimeout(function () { controller.abort(); }, 10000);
   return fetch(url, { signal: controller.signal })
     .catch(function (error) {
       throw new Error(error && error.name === "AbortError" ? "timed out" : error.message);

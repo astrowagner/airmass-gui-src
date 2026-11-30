@@ -6202,6 +6202,41 @@ class SimbadLinkTests(unittest.TestCase):
         self.assertNotIn("open the image in a new tab", self.page)
         self.assertNotIn(".finding-link", self.page)
 
+    def test_simbad_fetch_abandons_slow_mirror_quickly(self):
+        """simbadFetchText aborts a hanging mirror after 10 s, not 30.
+
+        The fallback list (SIMBAD_ENDPOINTS) only helps when a dead
+        mirror is abandoned quickly: on 2026-11-29 the primary mirror
+        answered a name query with a 504 after about 50 s and then
+        hung with no reply, so at the old 30 s per-mirror wait every
+        lookup cost a full 30 s before the healthy mirror, which
+        answers in about 1 s, was reached. The abort timer's delay
+        (the one the stub's setTimeout records) must therefore be
+        10000 ms.
+        """
+        interp = self._interp()
+        interp.evaljs(r"""
+          var __toMs = [];
+          var __realSt = setTimeout;
+          setTimeout = function (fn, ms) { __toMs.push(ms);
+                                           return __realSt(fn, ms); };
+          var __ftDone = false, __ftErr = null;
+          (async function () {
+            try {
+              await simbadFetchText(
+                "https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=smoke");
+              __ftDone = true;
+            } catch (e) { __ftErr = String(e && e.message || e); }
+          })();
+        """)
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__ftDone === true"),
+                        "fetch did not settle")
+        self.assertIsNone(interp.evaljs("__ftErr"))
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(__toMs)")),
+                         [10000])
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class NotesPanelTests(unittest.TestCase):

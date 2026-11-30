@@ -60,14 +60,14 @@ def _first_match(pattern: re.Pattern, lines: list[str]) -> re.Match | None:
     return None
 
 
-def simbad_lookup(name: str, timeout: float = 30.0) -> dict:
+def simbad_lookup(name: str, timeout: float = 10.0) -> dict:
     """Look up a target name in SIMBAD, trying each mirror in turn.
 
     Parameters
     ----------
     name : str
         Object name or identifier as sent in the Ident parameter.
-    timeout : float, default 30.0
+    timeout : float, default 10.0
         Per-request timeout in seconds.
 
     Returns
@@ -83,6 +83,17 @@ def simbad_lookup(name: str, timeout: float = 30.0) -> dict:
         "err"} magnitudes per "Flux X" line), idents (alternative
         identifiers) and idTotal (their count), and info (a short
         ", "-joined summary for display).
+
+    Notes
+    -----
+    A mirror that does not answer within ``timeout`` is abandoned for
+    the next, so a dead mirror adds at most ``timeout`` to a lookup.
+    Ten seconds leaves the healthy mirrors, which answer in about a
+    second, ample headroom; on 2026-11-29 the primary mirror answered
+    a name query with a 504 after about 50 s and then hung with no
+    reply (IDIA answered in about 1 s, U-Strasburg with a 404), so
+    the former 30 s default made every lookup cost a full 30 s before
+    the healthy mirror was reached.
 
     Raises
     ------

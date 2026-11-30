@@ -47,6 +47,27 @@ class ParseRecordTest(unittest.TestCase):
             lookup._parse_ascii_record("C.D.S.  -  SIMBAD4\n\nSome object\n"))
 
 
+class TimeoutTest(unittest.TestCase):
+    """The per-mirror timeout bounds a downed mirror's hold on a lookup.
+
+    The mirrors are tried in order; a mirror that does not answer is
+    abandoned after the timeout, so the wait a dead mirror adds to a
+    lookup equals the timeout. On 2026-11-29 the primary mirror
+    (simbad.cfa.harvard.edu) answered a name query with a 504 after
+    about 50 s and then hung with no reply, while the IDIA mirror
+    answered in about 1 s; at the old 30 s default every lookup
+    therefore cost a full 30 s before the healthy mirror was tried.
+    """
+
+    def test_default_timeout_is_ten_seconds(self):
+        """The default per-request timeout is 10 s, leaving healthy
+        mirrors (about 1 s) ample headroom while a dead mirror adds at
+        most 10 s instead of 30."""
+        import inspect
+        param = inspect.signature(lookup.simbad_lookup).parameters["timeout"]
+        self.assertEqual(param.default, 10.0)
+
+
 class LookupTest(unittest.TestCase):
     """Live Simbad lookup (skipped when the mirrors are unreachable)."""
     def test_vega_lookup(self):
