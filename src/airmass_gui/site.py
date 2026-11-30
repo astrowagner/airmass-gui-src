@@ -30,9 +30,11 @@ crossing - the rising point - and unmarked when they never
 rise), and a time the user scrolls with
 the slider, the ctrl/⌘ wheel (15-minute steps), or the Now button;
 hovering a figure star shows its name and V magnitude in a
-tooltip; the name is the star's proper name where one is
+tooltip (the name is the star's proper name where one is
 listed, its Bayer or Flamsteed designation where only a
-designation is listed, and its Hipparcos id where neither.
+designation is listed, and its Hipparcos id where neither),
+and clicking it opens the star's CDS Simbad object page in
+a new tab.
 Target names (in the Targets panel, the observing-windows panel, and
 the annual calendar), the star chart's caption, and clicking the
 encircled crosshair on a hovered finding-chart object (marked on the
@@ -674,7 +676,7 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
-<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, and the Now button jumps to the present moment, each choice clamped to the chart&rsquo;s time range; the readout gives it in the chart&rsquo;s time zone and in UT. The window starts 450 px tall, resizes like the other panels, and follows the page theme. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
@@ -717,7 +719,7 @@ three-decimal exponential notation for the Vega-calibrated bands
 record states one; it hides when the pointer leaves the point or
 the canvas, when the panel updates or the canvases redraw, and
 while a panel or plot drag is in progress.</li>
-<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time. Hovering a figure star (within 8 px of it) shows its name and V magnitude in a tooltip beside the star; the name is the star&rsquo;s proper name where the common-name file lists one, its Bayer or Flamsteed designation where only a designation is listed, and its Hipparcos id where neither.</li>
+<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), or the Now button &mdash; is clamped to the chart&rsquo;s range, the readout shows it in the chart&rsquo;s time zone and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time. Hovering a figure star (within 8 px of it) shows its name and V magnitude in a tooltip beside the star; the name is the star&rsquo;s proper name where the common-name file lists one, its Bayer or Flamsteed designation where only a designation is listed, and its Hipparcos id where neither; clicking a star opens its CDS Simbad object page in a new tab (the exact Hipparcos-id lookup, so a star with only a catalogue name still reaches its record).</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -9992,6 +9994,24 @@ function simbadNameUrl(name) {
 }
 
 /**
+ * CDS Simbad object page URL for a Hipparcos id.
+ *
+ * The primary mirror's sim-id path with the Hipparcos catalogue
+ * name as the Ident parameter; sim-id takes an exact identifier,
+ * so the reply is the object's page, not a name-search results
+ * page. The URL shape was verified against the live service on
+ * 2026-11-30 (HTTP 200 object page for Ident=HIP+91262, via the
+ * simbad.idia.ac.za mirror; the other two mirrors were
+ * unreachable from here at the time).
+ *
+ * @param {string} hip - Hipparcos id, digits only.
+ * @returns {string} Fully formed object-page URL.
+ */
+function simbadHipUrl(hip) {
+  return SIMBAD_ENDPOINTS[0] + "?Ident=HIP+" + hip;
+}
+
+/**
  * Fetch a SIMBAD mirror response as text, with a 10 s timeout.
  *
  * @param {string} url - Fully formed SIMBAD query URL.
@@ -11468,6 +11488,16 @@ $("sky-canvas").addEventListener("mousemove", function (e) {
 $("sky-canvas").addEventListener("mouseleave", function () {
   __skyMouse = null;
   hideSkyStarTip();
+});
+// A click on a figure star (the same 8 px reach as the hover)
+// opens its CDS Simbad object page in a new tab.
+$("sky-canvas").addEventListener("click", function (e) {
+  if (!SKY_VIEW) return;
+  var rect = this.getBoundingClientRect();
+  var hit = skyStarAt(e.clientX - rect.left, e.clientY - rect.top,
+                      SKY_VIEW.c, SKY_VIEW.r, SKY_VIEW.jd,
+                      SKY_VIEW.lat, SKY_VIEW.lon);
+  if (hit) window.open(simbadHipUrl(hit.hip), "_blank", "noopener");
 });
 $("sed-target").addEventListener("change", function () {
   state.options.sedTarget = this.value;

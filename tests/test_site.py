@@ -7609,6 +7609,106 @@ class SkyViewFetchTests(unittest.TestCase):
             "})())"))
         self.assertEqual(tip2["display"], "none")
 
+    def test_sky_star_click_opens_simbad(self):
+        """Clicking a figure star opens its CDS Simbad page; other clicks do not.
+
+        With the panel on and the constellation file fetched, a
+        click at Vega's projected point opens the sim-id object page
+        for its Hipparcos id in a new tab (the window.open stub
+        records the request); a click at a point at least 8 px from
+        every visible star (found by a 20 px grid scan of the 800
+        by 500 canvas) opens nothing. The view time is the first
+        time in 2026-11-25 (UTC) when Vega is above 35 deg of
+        altitude at the LBT preset; the mock canvas reports left
+        and top zero, so the mouse's client coordinates are the
+        canvas coordinates.
+        """
+        interp = self._interp()
+        interp.evaljs(
+            "state.time_range.start = '2026-11-25 00:00'; 0")
+        interp.evaljs("state.time_range.days = 2; 0")
+        interp.evaljs('$("sky-chk").checked = true; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        url = json.loads(interp.evaljs(
+            "JSON.stringify(simbadHipUrl('91262'))"))
+        self.assertEqual(
+            url,
+            "https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=HIP+91262")
+        interp.evaljs(
+            "(function () {"
+            "  var c = SKY_VIEW.c, r = SKY_VIEW.r;"
+            "  var s = startUtcMs(), e = endUtcMs();"
+            "  var t = null;"
+            "  for (var i = 0; i < 2880; i++) {"
+            "    var ms = s + i * 60000;"
+            "    if (ms > e) break;"
+            "    var jd = jdFromUtcMs(ms);"
+            "    if (skyPoint(279.2347, 38.7837, jd, 32.70131,"
+            " -109.88906, c, r).alt > 35) { t = ms; break; }"
+            "  }"
+            "  if (t === null)"
+            "    throw new Error('Vega never above 35 deg in the range');"
+            "  state.options.skyTime = t;"
+            "  drawSky();"
+            "  var p = skyPoint(279.2347, 38.7837, jdFromUtcMs(t),"
+            " 32.70131, -109.88906, c, r);"
+            "  var ev = { type: 'click', clientX: p.x, clientY: p.y };"
+            "  ev.preventDefault = function () {};"
+            "  $('sky-canvas').dispatchEvent(ev);"
+            "})(); 0")
+        self.assertEqual(
+            json.loads(interp.evaljs("JSON.stringify(__opened)")),
+            [[url, "_blank", "noopener"]],
+            "click on the star did not open its Simbad page")
+        interp.evaljs(
+            "(function () {"
+            "  var c = SKY_VIEW.c, r = SKY_VIEW.r;"
+            "  var jd = jdFromUtcMs(state.options.skyTime);"
+            "  var stars = SKY_CONSTELLATIONS.stars;"
+            "  var vis = [];"
+            "  for (var hip in stars) {"
+            "    var sp = skyPoint(stars[hip][0], stars[hip][1], jd,"
+            " 32.70131, -109.88906, c, r);"
+            "    if (sp.alt >= 0) vis.push([sp.x, sp.y]);"
+            "  }"
+            "  var free = null;"
+            "  for (var x = 10; x < 800 && free === null; x += 20) {"
+            "    for (var y = 10; y < 450 && free === null; y += 20) {"
+            "      var ok = true;"
+            "      for (var i = 0; i < vis.length; i++) {"
+            "        if (Math.abs(vis[i][0] - x) <= 8 &&"
+            " Math.abs(vis[i][1] - y) <= 8) { ok = false; break; }"
+            "      }"
+            "      if (ok) free = [x, y];"
+            "    }"
+            "  }"
+            "  if (!free) throw new Error('no free point found');"
+            "  var ev = { type: 'click', clientX: free[0], clientY: free[1] };"
+            "  ev.preventDefault = function () {};"
+            "  $('sky-canvas').dispatchEvent(ev);"
+            "})(); 0")
+        self.assertEqual(
+            len(json.loads(interp.evaljs("JSON.stringify(__opened)"))), 1,
+            "a click away from every star opened a page")
+
 
 if __name__ == "__main__":
     unittest.main()
