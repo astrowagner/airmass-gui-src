@@ -3126,6 +3126,38 @@ class TimeRangeHardeningTests(unittest.TestCase):
                         "badge driver did not finish")
         self.assertIsNone(self.interp.evaljs("__bdErr"))
 
+    def test_today_button_sets_range_to_today(self):
+        """Today sets the range to the current local day for one day, ending at the next midnight.
+
+        The clock is pinned to 2026-11-25 00:00 America/Phoenix, so the
+        current local day is 2026-11-25: the range becomes
+        2026-11-25 00:00 to 2026-11-26 00:00 no matter the previous
+        duration, as in clicking Today and then the 1 button.
+        """
+        pin = int(calendar.timegm((2026, 11, 25, 7, 0, 0)) * 1000)
+        base = {
+            "observatory": {"name": "Mount Graham (LBT)",
+                            "lat": 32.70131, "lon": -109.88906,
+                            "elevation_m": 3221.0,
+                            "timezone": "America/Phoenix",
+                            "preset": "Mount Graham (LBT)"},
+            "objects": [{"name": "t", "ra": "18:36:56.3",
+                         "dec": "+38:47:01.5"}],
+        }
+        for days in (2, 1):
+            stored = dict(base)
+            stored["time_range"] = {"start": "2026-11-20 00:00",
+                                    "days": days}
+            interp = self._fresh_interp(stored, pin_ms=pin)
+            interp.evaljs('$("today-btn").click(); 0')
+            self.assertEqual(interp.evaljs("state.time_range.start"),
+                             "2026-11-25 00:00")
+            self.assertEqual(interp.evaljs("state.time_range.days"), 1.0)
+            self.assertEqual(interp.evaljs('$("start").value'),
+                             "2026-11-25 00:00")
+            self.assertEqual(interp.evaljs('$("end").value'),
+                             "2026-11-26 00:00")
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class LoadHardeningTests(unittest.TestCase):

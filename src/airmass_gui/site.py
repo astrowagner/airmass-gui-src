@@ -449,7 +449,7 @@ footer li { margin-bottom: 0.2rem; }
     <h2>Time range (local)</h2>
     <div class="field-row">
       <label class="field"><span>Start</span><input id="start" type="text" placeholder="YYYY-MM-DD HH:MM" spellcheck="false"></label>
-      <button id="today-btn" title="Center the range on tonight's midnight (keeps the duration)">Today</button>
+      <button id="today-btn" title="Set the range to today, ending at tomorrow's midnight">Today</button>
     </div>
     <div class="field-row">
       <label class="field"><span>End</span><input id="end" type="text" placeholder="YYYY-MM-DD HH:MM" spellcheck="false"></label>
@@ -626,7 +626,7 @@ footer li { margin-bottom: 0.2rem; }
 <summary>Instructions</summary>
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
-<li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
+<li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets the range to the current local day (its 00:00) for one day, ending at the next midnight; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle); the LST axis option
 relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
@@ -3305,10 +3305,9 @@ function refreshNightOf() {
  *
  * The loaded state is passed through migratePresetRename before
  * normalization. When the state comes from the embedded workspace (a
- * first visit), its start is set the way the Today button does it,
- * centering the range on tonight's local midnight and keeping its
- * duration; a state from the URL fragment or the browser's storage
- * keeps its own start.
+ * first visit), its range is centered on tonight's local midnight,
+ * keeping its duration; a state from the URL fragment or the browser's
+ * storage keeps its own start.
  *
  * A stored range that is unusable would otherwise open the page
  * with every time control dead (the 1/2/3 duration buttons, the
@@ -9126,13 +9125,17 @@ $("end").addEventListener("input", function () {
   saveState();
   scheduleRedraw();
 });
-// Today button: center the range on tonight's midnight (the 00:00
-// that ends tonight, in the observatory's time zone), keeping the
-// duration, and commit it like typing into the Start field.
+// Today button: set the range to the current local day in the
+// observatory's time zone - its 00:00 for one day, ending at the next
+// midnight (today + 1) - like the Night of dropdown does for a chosen
+// night.
 $("today-btn").addEventListener("click", function () {
-  var s = todayStart(state);
-  $("start").value = s;
-  state.time_range.start = s;
+  var tz = resolveTz(state.observatory.timezone);
+  var p = tzParts(tz, Date.now());
+  state.time_range.start = localStamp(
+      wallToUtc(tz, p.year, p.month, p.day, 0, 0, 0));
+  state.time_range.days = 1;
+  syncAllControls();
   invalidateView();
   saveState();
   scheduleRedraw();
