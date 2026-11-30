@@ -5,6 +5,7 @@ embedded JS astronomy core in a real JS engine (dukpy / Duktape) and compare
 against astropy, with tolerances chosen from the documented differences
 (e.g. Meeus low-precision Sun vs. astropy: ~0.4 deg in RA).
 """
+import calendar
 import json
 import math
 import random
@@ -2937,6 +2938,172 @@ class TimeRangeControlsTests(unittest.TestCase):
         self.interp.evaljs('$("shift-nmo").click(); 0')
         self.assertEqual(self.interp.evaljs("state.time_range.start"),
                          "2025-12-15 12:00")
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class TimeRangeHardeningTests(unittest.TestCase):
+    """Start and End text is validated, a dead saved range self-heals, and the header badge names the in-flight fetch."""
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.script = script
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        cls.stubs = (
+            STUBS
+            .replace("__ALL_IDS__", json.dumps(all_ids))
+            .replace("__TZ_TABLE__", json.dumps(
+                {"UTC": 0, "America/Phoenix": -7}))
+            .replace("__SIMBAD_BODY__", json.dumps(""))
+            .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+            .replace("__OPEN_METEO_BODY__", json.dumps(json.dumps({})))
+        )
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(cls.stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, start, days):
+        """Load a one-target state with the given start stamp and days."""
+        self.interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{"name": "t", "ra": "18:36:56.3",'
+            ' "dec": "+38:47:01.5"}],'
+            ' time_range: { start: "' + start + '", days: ' + repr(days)
+            + ' } }); $("end").value = ""; syncAllControls(); 0')
+
+    def _fresh_interp(self, stored, pin_ms=None):
+        """Run the page script with seeded storage, optionally at a pinned clock."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";\n0")
+        if pin_ms is not None:
+            interp.evaljs(
+                "Date.now = function () { return %d; }; 0" % pin_ms)
+        if stored is not None:
+            interp.evaljs(
+                'localStorage.setItem("airmass-gui-site-state", '
+                + json.dumps(json.dumps(stored)) + "); 0")
+        interp.evaljs(self.script + ";\n0")
+        return interp
+
+    def test_start_accepts_bare_date(self):
+        """A bare date in the Start field commits, completed to local midnight."""
+        self._set_state("2026-11-25 06:00", 1)
+        self.interp.evaljs(
+            '$("start").value = "2026-11-25";'
+            ' $("start").dispatchEvent(new Event("input")); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                         "2026-11-25 00:00")
+        self.assertEqual(self.interp.evaljs('$("start").value'),
+                         "2026-11-25 00:00")
+        self.assertEqual(self.interp.evaljs('$("end").value'),
+                         "2026-11-26 00:00")
+
+    def test_invalid_start_text_is_ignored(self):
+        """Unusable Start text keeps the last usable range and says what the field wants."""
+        self._set_state("2026-11-25 06:00", 1)
+        for bad in ("2026-13-99 25:99", "banana", "2026-11-2"):
+            self.interp.evaljs(
+                '$("start").value = "%s";'
+                ' $("start").dispatchEvent(new Event("input")); 0' % bad)
+            self.assertEqual(self.interp.evaljs("state.time_range.start"),
+                             "2026-11-25 06:00")
+            self.assertEqual(self.interp.evaljs('$("end").value'),
+                             "2026-11-26 06:00")
+        self.assertIn("YYYY-MM-DD",
+                      self.interp.evaljs('$("status").textContent'))
+
+    def test_end_bare_date_sets_duration(self):
+        """A bare date in the End field sets the duration from the start; an end at the start is ignored."""
+        self._set_state("2026-11-25 00:00", 1)
+        self.interp.evaljs(
+            '$("end").value = "2026-11-27";'
+            ' $("end").dispatchEvent(new Event("input")); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 2.0)
+        self.interp.evaljs(
+            '$("end").value = "2026-11-25";'
+            ' $("end").dispatchEvent(new Event("input")); 0')
+        self.assertEqual(self.interp.evaljs("state.time_range.days"), 2.0)
+        self.assertIn("at or before",
+                      self.interp.evaljs('$("status").textContent'))
+
+    def test_dead_saved_range_self_heals(self):
+        """A saved range with an unusable start (or nonpositive days) recenters on tonight at load."""
+        pin = int(calendar.timegm((2026, 11, 25, 7, 0, 0)) * 1000)
+        stored = {
+            "observatory": {"name": "Mount Graham (LBT)",
+                            "lat": 32.70131, "lon": -109.88906,
+                            "elevation_m": 3221.0,
+                            "timezone": "America/Phoenix",
+                            "preset": "Mount Graham (LBT)"},
+            "objects": [{"name": "t", "ra": "18:36:56.3",
+                         "dec": "+38:47:01.5"}],
+            "time_range": {"start": "not-a-date", "days": 2},
+        }
+        interp = self._fresh_interp(stored, pin_ms=pin)
+        self.assertEqual(interp.evaljs("state.time_range.start"),
+                         "2026-11-25 00:00")
+        self.assertEqual(interp.evaljs("state.time_range.days"), 2.0)
+        self.assertIsNotNone(interp.evaljs("startUtcMs()"))
+        stored["time_range"] = {"start": "2026-11-25 00:00", "days": -1}
+        interp = self._fresh_interp(stored, pin_ms=pin)
+        self.assertEqual(interp.evaljs("state.time_range.days"), 1.0)
+        self.assertEqual(interp.evaljs("state.time_range.start"),
+                         "2026-11-25 12:00")
+
+    def test_loading_badge_tracks_loads(self):
+        """beginLoad shows the badge naming the fetch; endLoad hides it when none remain."""
+        self.assertIn('id="loading"', self.page)
+        self.assertIn('class="loading-badge"', self.page)
+        self.assertIn(".loading-badge", self.page)
+        self.interp.evaljs('beginLoad("weather"); 0')
+        self.assertFalse(self.interp.evaljs('$("loading").hidden'))
+        text = self.interp.evaljs('$("loading").textContent')
+        self.assertIn("Loading weather", text)
+        self.assertIn("please wait", text)
+        self.interp.evaljs(
+            'beginLoad("weather"); beginLoad("Simbad");'
+            ' endLoad("weather"); 0')
+        self.assertFalse(self.interp.evaljs('$("loading").hidden'))
+        self.assertNotIn("Loading weather, Simbad",
+                         self.interp.evaljs('$("loading").textContent'))
+        self.assertIn("Simbad", self.interp.evaljs('$("loading").textContent'))
+        self.interp.evaljs('endLoad("Simbad"); 0')
+        self.assertTrue(self.interp.evaljs('$("loading").hidden'))
+
+    def test_badge_follows_simbad_fetch(self):
+        """The badge appears while simbadFetchText is in flight and clears once the reply settles."""
+        self.interp.evaljs(r"""
+          var __bdDone = false;
+          var __bdErr = null;
+          (async function () {
+            try {
+              var p = simbadFetchText("http://smoke/simbad");
+              if ($("loading").hidden)
+                throw new Error("badge not shown in flight");
+              var inFlight = String($("loading").textContent);
+              if (inFlight.indexOf("Simbad") < 0)
+                throw new Error("no name in badge: " + inFlight);
+              for (var q = 0; q < 40; q++) await Promise.resolve();
+              if (!$("loading").hidden)
+                throw new Error("badge still shown after the reply");
+            } catch (e) { __bdErr = String(e && e.message || e); }
+            __bdDone = true;
+          })();
+        """)
+        for _ in range(10):
+            self.interp.evaljs("0")
+        self.assertTrue(self.interp.evaljs("__bdDone === true"),
+                        "badge driver did not finish")
+        self.assertIsNone(self.interp.evaljs("__bdErr"))
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")

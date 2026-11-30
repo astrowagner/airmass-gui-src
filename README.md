@@ -83,7 +83,7 @@ buttons), and the target list,
 pick which target the observing-windows and annual-calendar panels list
 (the first by default, any target, or All targets in each panel's Target
 dropdown), and reorder the panel windows with the up/down arrows in
-their headers, with the chart re-rendering live. The LST axis option in the
+their headers, with the chart re-rendering live; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, or a finding-chart sky image), a badge in the header names what is being fetched. The LST axis option in the
 Display panel relabels the chart's bottom time axis in local
 sidereal time; the top axis keeps showing UTC. The Notes panel is
 free text saved with the workspace state (the browser's storage, the

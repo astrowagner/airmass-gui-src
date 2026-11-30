@@ -183,6 +183,8 @@ header .header-row { display: flex; align-items: baseline; gap: 1rem; }
 header .theme-field { margin-left: auto; display: flex; align-items: center;
                       gap: 0.4rem; font-size: 0.83rem; color: var(--fg-dim); }
 header .theme-field select { flex: none; }
+header .loading-badge { font-size: 0.83rem; color: var(--fg-dim);
+                        font-style: italic; }
 html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-32deg)
                               saturate(3.2) brightness(1.08); }
 .layout { display: grid; grid-template-columns: 340px 1fr; gap: 1rem; margin-top: 1rem; }
@@ -430,6 +432,7 @@ footer li { margin-bottom: 0.2rem; }
   <option value="red">Red (night)</option>
 </select></label>
 <button id="top-btn" type="button">Top</button>
+<span id="loading" class="loading-badge" hidden>Loading&hellip; please wait</span>
 </div>
 </header>
 <div class="layout" id="layout">
@@ -623,7 +626,7 @@ footer li { margin-bottom: 0.2rem; }
 <summary>Instructions</summary>
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
-<li><b>Time range</b>: the Start and End fields bound the range in local time; editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
+<li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button centers the window on the current night; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle); the LST axis option
 relabels the bottom time axis in local sidereal time; Windows adds the airmass threshold line, the transit ticks, and the per-night list; Usable bands toggles the shaded bands showing when each target is at or below the threshold; Moon, the twilight overlays, Weather, Weather report, Notes, and Extra info toggle their features.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
@@ -642,7 +645,7 @@ the magnitude with its uncertainty when stated, both flux values
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), and reset to the initial state.</li>
-<li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top.</li>
+<li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, or a finding-chart sky image) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
 </ul>
 </details>
@@ -2932,6 +2935,65 @@ function $(id) { return document.getElementById(id); }
  */
 function setStatus(msg) { $("status").textContent = msg || ""; }
 
+/**
+ * Short names of the network fetches currently in flight.
+ */
+var LOADING_NAMES = [];
+
+/**
+ * Start showing the header's loading badge for one fetch.
+ *
+ * The badge stays hidden until a fetch begins; the fetch's name is
+ * added only once, so two in-flight fetches of the same kind share
+ * one entry, and endLoad hides the badge as soon as the first of
+ * them settles.
+ *
+ * @param {string} name - The fetch's short name, e.g. "weather".
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the #loading badge's visibility and text.
+ */
+function beginLoad(name) {
+  if (LOADING_NAMES.indexOf(name) === -1) LOADING_NAMES.push(name);
+  updateLoadingBadge();
+}
+
+/**
+ * Stop showing the header's loading badge for one fetch.
+ *
+ * The fetch's name is removed when present; the badge hides when no
+ * names remain.
+ *
+ * @param {string} name - The fetch's short name, e.g. "weather".
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the #loading badge's visibility and text.
+ */
+function endLoad(name) {
+  var i = LOADING_NAMES.indexOf(name);
+  if (i >= 0) LOADING_NAMES.splice(i, 1);
+  updateLoadingBadge();
+}
+
+/**
+ * Draw the header's loading badge from LOADING_NAMES.
+ *
+ * The badge shows while any network reply is in flight, naming the
+ * fetches ("Loading weather, Simbad\u2026 please wait"); it hides
+ * when none are.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the #loading badge's visibility and text.
+ */
+function updateLoadingBadge() {
+  var el = $("loading");
+  el.hidden = LOADING_NAMES.length === 0;
+  el.textContent = LOADING_NAMES.length
+    ? "Loading " + LOADING_NAMES.join(", ") + "\u2026 please wait"
+    : "Loading\u2026 please wait";
+}
+
 // ------------------------------------------------------------------- state
 /**
  * Deep-copy a JSON-compatible value.
@@ -3224,6 +3286,14 @@ function refreshNightOf() {
  * duration; a state from the URL fragment or the browser's storage
  * keeps its own start.
  *
+ * A stored range that is unusable would otherwise open the page
+ * with every time control dead (the 1/2/3 duration buttons, the
+ * shift buttons, centering, and the zoom controls all key off the
+ * start stamp), so before normalization a nonpositive or missing
+ * duration is set to one day, and when either the start or the
+ * duration is unusable the range is re-centered on tonight's local
+ * midnight (todayStart), keeping the (now positive) duration.
+ *
  * @returns {Object} Normalized state.
  */
 function loadState() {
@@ -3246,6 +3316,10 @@ function loadState() {
     s.time_range.start = todayStart(s);
   }
   migratePresetRename(s);
+  var badDays = !isFinite(s.time_range.days) || s.time_range.days <= 0;
+  var badStart = !parseStamp(s.time_range.start);
+  if (badDays) s.time_range.days = 1;
+  if (badDays || badStart) s.time_range.start = todayStart(s);
   return normalizeState(s);
 }
 
@@ -3400,6 +3474,36 @@ function nextLocalMidnight(tz, afterMs) {
     ms = mid + 86400000;
   }
   return afterMs;
+}
+
+/**
+ * Parse a local wall-clock stamp, normalizing to 'YYYY-MM-DD HH:MM'.
+ *
+ * Accepts 'YYYY-MM-DD HH:MM' (a space or 'T' separator) and a bare
+ * 'YYYY-MM-DD', which completes to local midnight. Out-of-range
+ * parts (a month outside 1-12, a day beyond the month's length, an
+ * hour above 23, or a minute above 59) and anything else return
+ * null, so the caller can keep the last usable value.
+ *
+ * @param {string} text - The stamp text to parse.
+ * @returns {?string} The stamp as 'YYYY-MM-DD HH:MM', or null when
+ *     the text does not parse.
+ */
+function parseStamp(text) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(String(text));
+  var y, mo, d, h = 0, mi = 0, dm;
+  if (m) {
+    y = +m[1]; mo = +m[2]; d = +m[3]; h = +m[4]; mi = +m[5];
+  } else {
+    dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text));
+    if (!dm) return null;
+    y = +dm[1]; mo = +dm[2]; d = +dm[3];
+  }
+  if (mo < 1 || mo > 12 || d < 1 || d > monthLen(y, mo) ||
+      h > 23 || mi > 59)
+    return null;
+  return y + "-" + pad2(mo) + "-" + pad2(d) + " " +
+         pad2(h) + ":" + pad2(mi);
 }
 /**
  * Time-axis tick instants for a view.
@@ -4789,10 +4893,14 @@ var __sedGridPromise = null;
  *
  * @returns {Promise} A promise for the parsed grid (SED_MODEL_GRID);
  *     rejects with the fetch or parse error.
+ *
+ * Outputs: the header's loading badge (shown as "SED models" while
+ *     the grid fetch is in flight, hidden once it settles).
  */
 function sedModelGrid() {
   if (SED_MODEL_GRID) return Promise.resolve(SED_MODEL_GRID);
   if (__sedGridPromise) return __sedGridPromise;
+  beginLoad("SED models");
   __sedGridPromise = fetch(SED_GRID_URL, { cache: "force-cache" })
       .then(function (resp) {
         if (!resp.ok) throw new Error("HTTP " + resp.status);
@@ -4806,7 +4914,8 @@ function sedModelGrid() {
       .catch(function (error) {
         __sedGridPromise = null;
         throw error;
-      });
+      })
+      .finally(function () { endLoad("SED models"); });
   return __sedGridPromise;
 }
 // The solar radius and the parsec, m, for the radius the fit
@@ -8937,23 +9046,46 @@ $("preset").addEventListener("change", function () {
 });
 // The time zone is a dropdown: commit on change, like the other fields.
 $("tz").addEventListener("change", onObsField);
-// Start stamp: store as 'YYYY-MM-DD HH:MM'; invalidate the zoomed view.
+// Start stamp: parseStamp normalizes the text (a bare date completes
+// to local midnight); unusable text is not committed, the last
+// usable range is kept, and the status line says what the field
+// wants.
 $("start").addEventListener("input", function () {
-  if (this.value) state.time_range.start = this.value.replace("T", " ");
+  var st = parseStamp(this.value);
+  if (st === null) {
+    setStatus("Start needs YYYY-MM-DD HH:MM (or YYYY-MM-DD).");
+    return;
+  }
+  state.time_range.start = st;
+  if (this.value !== st) this.value = st;
+  var e = endUtcMs();
+  $("end").value = e == null ? "" : localStamp(e);
+  setStatus("");
   invalidateView();
   saveState();
   scheduleRedraw();
 });
-// End stamp: 'YYYY-MM-DD HH:MM' local; commits as a new duration
-// (end minus start); an end at or before the start is ignored.
+// End stamp: parseStamp normalizes the text (a bare date completes
+// to local midnight); commits as a new duration (end minus start);
+// an end at or before the start is ignored, and unusable text is
+// not committed, with the status line saying what the field wants.
 $("end").addEventListener("input", function () {
-  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(this.value);
+  var st = parseStamp(this.value);
   var s = startUtcMs();
-  if (!m || s == null) return;
+  if (st === null || s == null) {
+    setStatus("End needs YYYY-MM-DD HH:MM (or YYYY-MM-DD).");
+    return;
+  }
+  var p = st.split(" "), d = p[0].split("-"), tm = p[1].split(":");
   var e = wallToUtc(resolveTz(state.observatory.timezone),
-                    +m[1], +m[2], +m[3], +m[4], +m[5], 0);
-  if (e <= s) return;
+                    +d[0], +d[1], +d[2], +tm[0], +tm[1], 0);
+  if (e <= s) {
+    setStatus("End is at or before the start; ignored.");
+    return;
+  }
   state.time_range.days = Math.round((e - s) / 86400000 * 10000) / 10000;
+  if (this.value !== st) this.value = st;
+  setStatus("");
   invalidateView();
   saveState();
   scheduleRedraw();
@@ -9201,8 +9333,12 @@ function simbadNameUrl(name) {
  * @param {string} url - Fully formed SIMBAD query URL.
  * @returns {Promise<string>} Response body.
  * @throws {Error} On timeout, network failure, or non-2xx status.
+ *
+ * Outputs: the header's loading badge (shown as "Simbad" while the
+ *     reply is in flight, hidden once it settles).
  */
 function simbadFetchText(url) {
+  beginLoad("Simbad");
   var controller = new AbortController();
   var timer = setTimeout(function () { controller.abort(); }, 30000);
   return fetch(url, { signal: controller.signal })
@@ -9213,7 +9349,7 @@ function simbadFetchText(url) {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.text();
     })
-    .finally(function () { clearTimeout(timer); });
+    .finally(function () { clearTimeout(timer); endLoad("Simbad"); });
 }
 
 /**
@@ -9310,8 +9446,12 @@ function wxDailyRequest(obs) {
  *     usable hourly block. For a non-2xx response, the open-meteo error
  *     reason (e.g. a date range outside its coverage) is surfaced when
  *     the error body carries one, otherwise the HTTP status code.
+ *
+ * Outputs: the header's loading badge (shown as "weather" while the
+ *     reply is in flight, hidden once it settles).
  */
 function fetchWeather(url) {
+  beginLoad("weather");
   var controller = new AbortController();
   var timer = setTimeout(function () { controller.abort(); }, 30000);
   return fetch(url, { signal: controller.signal })
@@ -9331,7 +9471,7 @@ function fetchWeather(url) {
         return body;
       });
     })
-    .finally(function () { clearTimeout(timer); });
+    .finally(function () { clearTimeout(timer); endLoad("weather"); });
 }
 
 /**
@@ -9345,8 +9485,12 @@ function fetchWeather(url) {
  *     for the latter, the open-meteo error reason is surfaced when
  *     the error body carries one, otherwise the HTTP status code. A
  *     body without a usable daily block also throws.
+ *
+ * Outputs: the header's loading badge (shown as "weather report"
+ *     while the reply is in flight, hidden once it settles).
  */
 function fetchWxDaily(url) {
+  beginLoad("weather report");
   var controller = new AbortController();
   var timer = setTimeout(function () { controller.abort(); }, 30000);
   return fetch(url, { signal: controller.signal })
@@ -9366,7 +9510,7 @@ function fetchWxDaily(url) {
         return body;
       });
     })
-    .finally(function () { clearTimeout(timer); });
+    .finally(function () { clearTimeout(timer); endLoad("weather report"); });
 }
 
 var __wxCache = { key: null, fetchedMs: 0, hours: null };
@@ -10419,7 +10563,11 @@ function buildFindingRows() {
         window.open(simbadNameUrl(String(row.name).trim()),
                     "_blank", "noopener");
     });
+    img.addEventListener("load", function () {
+      endLoad("sky image");
+    });
     img.addEventListener("error", function () {
+      endLoad("sky image");
       this.style.display = "none";
       slotRef.scale.style.display = "none";
       slotRef.imgStatus.textContent =
@@ -10485,6 +10633,7 @@ function updateFindingSlot(slot, idx) {
     s.img.style.display = "";
     s.imgStatus.textContent = "";
     s.img.src = imgUrl;
+    beginLoad("sky image");
   }
   var fovArcmin = radiusArcmin * 2.0;
   var scaleArcmin = findingScaleArcmin(fovArcmin);
@@ -10747,7 +10896,11 @@ $("finding-zoom").addEventListener("input", function () {
   liveFindingZoom();
   scheduleFinding();
 });
+$("finding-img").addEventListener("load", function () {
+  endLoad("sky image");
+});
 $("finding-img").addEventListener("error", function () {
+  endLoad("sky image");
   this.style.display = "none";
   $("finding-scale").style.display = "none";
   $("finding-img-status").textContent =
