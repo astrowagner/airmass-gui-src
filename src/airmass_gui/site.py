@@ -5086,7 +5086,9 @@ var __skyConstPromise = null;
  * Load the constellation figures, once.
  *
  * The file (constellations.json beside the page) is fetched on
- * first use with a force-cached fetch, JSON.parsed, and cached in
+ * first use with a no-store fetch (the file changes with each
+ * build, so a browser-cached copy must not be served), JSON.parsed,
+ * and cached in
  * SKY_CONSTELLATIONS; concurrent calls share the in-flight fetch,
  * later calls the cache, and a failed fetch clears the promise so a
  * later call re-fetches.
@@ -5101,7 +5103,7 @@ function skyConstellations() {
   if (SKY_CONSTELLATIONS) return Promise.resolve(SKY_CONSTELLATIONS);
   if (__skyConstPromise) return __skyConstPromise;
   beginLoad("Sky constellations");
-  __skyConstPromise = fetch(SKY_CONST_URL, { cache: "force-cache" })
+  __skyConstPromise = fetch(SKY_CONST_URL, { cache: "no-store" })
       .then(function (resp) {
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         return resp.text();

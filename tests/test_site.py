@@ -7441,12 +7441,13 @@ class SkyViewGeometryTests(unittest.TestCase):
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewFetchTests(unittest.TestCase):
-    """The constellation file fetches once, force-cached, and caches.
+    """The constellation file fetches once, no-store, and caches.
 
     Enabling the panel fetches constellations.json beside the page
-    exactly once (cache mode force-cache) and stores the parsed
-    file in SKY_CONSTELLATIONS, which the panel then draws from
-    without re-fetching.
+    exactly once (cache mode no-store; the file changes with each
+    build, so a browser-cached copy must not be served) and stores
+    the parsed file in SKY_CONSTELLATIONS, which the panel then
+    draws from without re-fetching.
     """
 
     @classmethod
@@ -7477,8 +7478,16 @@ class SkyViewFetchTests(unittest.TestCase):
         interp.evaljs(self.script + ";" + chr(10) + "0")
         return interp
 
-    def test_constellations_fetched_once_force_cached(self):
-        """Enabling the panel fetches the file once and caches the parse."""
+    def test_constellations_fetched_once_no_store(self):
+        """Enabling the panel fetches the file once, no-store, and caches the parse.
+
+        The file changes with each build (the star names were added
+        after the first deployment); a force-cached fetch served a
+        browser's stale copy, in which every star's tooltip fell
+        back to its Hipparcos id, so the fetch must ask for
+        no-store; the parsed file is still cached in
+        SKY_CONSTELLATIONS for the session.
+        """
         interp = self._interp()
         self.assertEqual(interp.evaljs("SKY_CONST_URL"), "constellations.json")
         interp.evaljs('$("sky-chk").checked = true; 0')
@@ -7497,7 +7506,7 @@ class SkyViewFetchTests(unittest.TestCase):
             "      throw new Error('fetches: ' + hits.length);"
             "    var opts = __fetchOptsLog.filter(function (o) {"
             "      return o.url.indexOf('constellations') !== -1; });"
-            "    if (opts.length !== 1 || opts[0].cache !== 'force-cache')"
+            "    if (opts.length !== 1 || opts[0].cache !== 'no-store')"
             "      throw new Error('opts: ' + JSON.stringify(opts));"
             "    __svDone = true;"
             "  } catch (err) {"
