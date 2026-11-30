@@ -7356,6 +7356,324 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertTrue(opts["sky"])
         self.assertEqual(opts["skyTime"], 123)
 
+    def _slice(self, begin, end):
+        """The page between two markers: first begin to the first end after it."""
+        a = self.page.index(begin)
+        return self.page[a:self.page.index(end, a)]
+
+    def test_display_checks_moved_to_chart_box(self):
+        """The chart overlays' checkboxes sit above the chart, not in Display."""
+        disp = self._slice('id="panel-display"', 'id="panel-targets"')
+        for cid in ("lst-axis-chk", "moon-chk", "civil-chk",
+                    "nautical-chk", "dusk-chk", "weather-chk", "bands-chk"):
+            self.assertNotIn('id="%s"' % cid, disp)
+        box = self._slice('class="chart-box"', '<canvas id="chart">')
+        for cid in ("lst-axis-chk", "moon-chk", "civil-chk",
+                    "nautical-chk", "dusk-chk", "weather-chk"):
+            self.assertIn('id="%s"' % cid, box)
+
+    def test_display_panel_keeps_its_controls(self):
+        """Display keeps the Windows, threshold, curve, and panel toggles."""
+        disp = self._slice('id="panel-display"', 'id="panel-targets"')
+        for cid in ("windows-chk", "threshold", "curve-sel", "wxreport-chk",
+                    "calendar-chk", "finding-chk", "sed-chk", "sky-chk",
+                    "notes-chk"):
+            self.assertIn('id="%s"' % cid, disp)
+
+    def test_usable_bands_in_observing_windows(self):
+        """Usable bands sits in the Observing windows panel's action row."""
+        summ = self._slice('id="summary-panel"', 'id="wxreport-panel"')
+        self.assertIn('id="bands-chk"', summ)
+
+    def test_sky_panel_markup_order(self):
+        """Sky panel: slider row, the two checkboxes, scale, status, canvas."""
+        sky = self._slice('id="sky-panel"', 'id="summary-panel"')
+        pos = [sky.index('id="%s"' % c) for c in
+               ("sky-slider", "sky-shade-chk", "sky-cons-chk",
+                "sky-scale", "sky-status", "sky-canvas")]
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn('<input id="sky-shade-chk" type="checkbox" checked',
+                      sky)
+        self.assertIn('<input id="sky-cons-chk" type="checkbox" checked',
+                      sky)
+
+    def test_normalize_state_sky_shade_and_cons(self):
+        """normalizeState defaults skyShade and skyCons to on; false stays."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertTrue(opts["skyShade"])
+        self.assertTrue(opts["skyCons"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyShade: false, skyCons: false } }).options)"))
+        self.assertFalse(opts["skyShade"])
+        self.assertFalse(opts["skyCons"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyShade: 'x', skyCons: 0 } }).options)"))
+        self.assertTrue(opts["skyShade"])
+        self.assertTrue(opts["skyCons"])
+
+    def test_sky_shade_checkbox_toggles_state(self):
+        """Toggling the shading box writes skyShade and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-shade-chk").checked = false; 0')
+        interp.evaljs('$("sky-shade-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skyShade === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skyShade"])
+        interp.evaljs('$("sky-shade-chk").checked = true; 0')
+        interp.evaljs('$("sky-shade-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skyShade === true"))
+        interp.evaljs('state.options.skyShade = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-shade-chk").checked === true'))
+
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SkyViewScaleTests(unittest.TestCase):
+    """The sky view's time scale bar, airmass shading, and panel height.
+
+    renderSkyScale ticks the bar under the slider at every sun and
+    twilight crossing of the range (gridSunEventsFull; letters S/C/N/A
+    for the 0/-6/-12/-18 degree thresholds and an up- or down-arrow for
+    rising or setting); a label whose center would come within 52 px of
+    the previous kept label is dropped, its tick kept. With skyShade,
+    drawSky fills the annulus between the horizon circle and the
+    max-airmass circle (radius r*cos(altFromAirmass(threshold)))
+    light gray; with skyCons off, no constellation stick-figure lines
+    are drawn. The canvas height is the panel's height minus its header
+    (the canvas's offsetTop plus the panel's bottom padding, both read
+    from the layout); with no manual panel height it defaults to
+    788 px (1.75x the original 450 px) and a manual height is clamped
+    at the 200 px floor.
+    """
+    NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+             .timestamp() * 1000)
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter with the clock pinned to 2026-12-15 12:00 UTC."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs("Date.now = function () { return %d; }; 0" % self.NOW)
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def _sky_drawn(self, interp):
+        """Turn the sky view on for 2026-11-25..26 local and settle loading.
+
+        Sets the range, turns the option on, draws once (which triggers
+        the constellation fetch), waits for the async settle, and draws
+        again so the canvas and the scale bar reflect the loaded state.
+
+        @returns {(number, number)} The range (start, end) in UTC ms.
+        """
+        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
+                      " state.time_range.days = 1.0;"
+                      " state.options.sky = true; 0")
+        s = interp.evaljs("startUtcMs()")
+        e = interp.evaljs("endUtcMs()")
+        interp.evaljs("drawSky(); 0")
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        interp.evaljs("drawSky(); 0")
+        return s, e
+
+    def _scale_kids(self, interp):
+        """The scale bar's children as (className, left, text) tuples."""
+        return json.loads(interp.evaljs(
+            "JSON.stringify($('sky-scale').children.map(function (c) {"
+            "  return [c.className, c.style.left, c.textContent]; }))"))
+
+    def test_scale_ticks_match_grid_sun_events(self):
+        """One tick per sun/twilight crossing, placed at its fraction of the range."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        evs = json.loads(interp.evaljs(
+            "JSON.stringify(gridSunEventsFull(startUtcMs(), endUtcMs(),"
+            " state.observatory.lat, state.observatory.lon))"))
+        self.assertGreater(len(evs), 4)
+        kids = self._scale_kids(interp)
+        lefts = [k[1] for k in kids if k[0] == "ss-tick"]
+        self.assertEqual(len(lefts), len(evs))
+        for left, ev in zip(lefts, evs):
+            self.assertAlmostEqual(float(left.rstrip("%")),
+                                   (ev["ms"] - s) / (e - s) * 100,
+                                   delta=1e-4)
+
+    def test_sun_crossing_ticks_and_labels(self):
+        """S-ticks land where astropy puts the horizon crossings (30 s); kept S-labels carry the right arrow at their tick's left."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        start = Time(s / 1000.0, format="unix")
+        end = Time(e / 1000.0, format="unix")
+        intervals = astro.sun_shading_intervals(LBT, start, end)
+        kinds = [k for (_a, _b, k) in intervals]
+        bounds = [float(start.to_value("mjd"))] + [
+            float(b) for (_a, b, _k) in intervals]
+        ref = []
+        for i in range(len(kinds) - 1):
+            if (kinds[i] == "day") != (kinds[i + 1] == "day"):
+                ref.append((bounds[i + 1] - 40587.0) * 86400000.0)
+        evs = json.loads(interp.evaljs(
+            "JSON.stringify(gridSunEventsFull(startUtcMs(), endUtcMs(),"
+            " state.observatory.lat, state.observatory.lon))"))
+        suns = [ev for ev in evs if ev["alt"] == 0]
+        self.assertEqual(len(suns), len(ref))
+        for g, r in zip(suns, ref):
+            self.assertAlmostEqual(g["ms"], r, delta=30000.0)  # 30 s
+        kids = self._scale_kids(interp)
+        ticks = [k for k in kids if k[0] == "ss-tick"]
+        s_labs = [k for k in kids if k[0] == "ss-lab" and
+                  (k[2].endswith("S\u2191") or k[2].endswith("S\u2193"))]
+        self.assertGreaterEqual(len(s_labs), 1)
+        for (_cls, left, text) in s_labs:
+            same = [t for t in ticks if t[1] == left]
+            self.assertEqual(len(same), 1, text)
+            dirn = 1 if text.endswith("S\u2191") else -1
+            ms = s + float(left.rstrip("%")) / 100.0 * (e - s)
+            self.assertTrue(any(ev["dir"] == dirn and
+                                abs(ev["ms"] - ms) <= 30000
+                                for ev in suns), text)
+
+    def test_close_labels_drop_but_ticks_keep(self):
+        """Two crossings 1 s apart: two ticks, one label (the 52 px rule)."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp)
+        interp.evaljs(
+            "__origGSEF = gridSunEventsFull;"
+            " gridSunEventsFull = function (a, b, c, d) {"
+            "   return [{ ms: %d + 1000000, alt: 0, dir: -1 },"
+            "           { ms: %d + 1001000, alt: -6, dir: -1 }];"
+            " }; 0" % (s, s))
+        try:
+            interp.evaljs("drawSky(); 0")
+            kids = self._scale_kids(interp)
+            self.assertEqual(len([k for k in kids if k[0] == "ss-tick"]),
+                             2)
+            self.assertEqual(len([k for k in kids if k[0] == "ss-lab"]),
+                             1)
+        finally:
+            interp.evaljs("gridSunEventsFull = __origGSEF; 0")
+
+    def test_airmass_shade_annulus(self):
+        """skyShade fills the annulus to the threshold-altitude circle."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__arcs = [];"
+            " var __origArc = __ctx.arc;"
+            " __ctx.arc = function (x, y, r, a0, a1, ccw) {"
+            "   __arcs.push({ r: r, ccw: !!ccw });"
+            " }; 0")
+        try:
+            interp.evaljs("drawSky(); 0")
+            arcs = json.loads(interp.evaljs("JSON.stringify(__arcs)"))
+            r_in = float(interp.evaljs(
+                "SKY_VIEW.r * Math.cos(d2r(altFromAirmass("
+                "state.options.threshold)))"))
+            ccw = [a for a in arcs if a["ccw"]]
+            self.assertEqual(len(ccw), 1)
+            self.assertAlmostEqual(ccw[0]["r"], r_in, delta=1e-6)
+        finally:
+            interp.evaljs("__ctx.arc = __origArc; 0")
+
+    def test_shade_toggle(self):
+        """skyShade off: no counterclockwise arc is drawn."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__arcs = [];"
+            " var __origArc = __ctx.arc;"
+            " __ctx.arc = function (x, y, r, a0, a1, ccw) {"
+            "   __arcs.push({ r: r, ccw: !!ccw });"
+            " }; 0")
+        try:
+            interp.evaljs("state.options.skyShade = false; drawSky(); 0")
+            arcs = json.loads(interp.evaljs("JSON.stringify(__arcs)"))
+            self.assertFalse(any(a["ccw"] for a in arcs))
+        finally:
+            interp.evaljs("__ctx.arc = __origArc; 0")
+
+    def test_constellation_toggle(self):
+        """skyCons on draws the stick figures; off draws none."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__lt = 0;"
+            " var __origLT = __ctx.lineTo;"
+            " __ctx.lineTo = function () { __lt++; }; 0")
+        try:
+            interp.evaljs("state.options.skyCons = true; drawSky(); 0")
+            on = interp.evaljs("__lt")
+            interp.evaljs("__lt = 0;"
+                          " state.options.skyCons = false; drawSky(); 0")
+            off = interp.evaljs("__lt")
+        finally:
+            interp.evaljs("__ctx.lineTo = __origLT; 0")
+        self.assertGreater(on, 0)
+        self.assertEqual(off, 0)
+
+    def test_canvas_height_defaults_to_788(self):
+        """No manual panel height: the canvas takes 788 px (1.75 x 450)."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        self.assertEqual(
+            interp.evaljs('String($("sky-canvas").style.height)'),
+            "788px")
+
+    def test_manual_panel_height_sets_canvas(self):
+        """A manual panel height drives the canvas, clamped at 200 px."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs('$("sky-panel").style.height = "600px"; drawSky(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-canvas").style.height)'),
+            "600px")
+        interp.evaljs('$("sky-panel").style.height = "150px"; drawSky(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-canvas").style.height)'),
+            "200px")
+
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class SkyViewTimeTests(unittest.TestCase):
