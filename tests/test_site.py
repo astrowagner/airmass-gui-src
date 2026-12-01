@@ -8072,12 +8072,97 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertFalse(interp.evaljs(
             '$("sky-shade-chk").checked === true'))
 
+    def test_sky_meridian_and_zenith_checkboxes(self):
+        """The Meridian and Zenith boxes are on by default, in order after the Chart line box."""
+        sky = self._slice('id="sky-panel"', 'id="summary-panel"')
+        pos = [sky.index('id="%s"' % c) for c in
+               ("sky-sync-chk", "sky-meridian-chk", "sky-zenith-chk",
+                "sky-status", "sky-canvas")]
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn(
+            '<input id="sky-meridian-chk" type="checkbox" checked', sky)
+        self.assertIn(
+            '<input id="sky-zenith-chk" type="checkbox" checked', sky)
+
+    def test_scale_bar_title_sun_only(self):
+        """The scale bar's tooltip speaks of the sun's rise and set, with no twilight thresholds."""
+        sky = self._slice('id="sky-panel"', 'id="summary-panel"')
+        i = sky.index('id="sky-scale"')
+        j = sky.index('title="', i)
+        k = sky.index('"', j + 7)
+        title = sky[j:k]
+        self.assertIn("rise and set", title)
+        self.assertNotIn("twilight", title)
+        self.assertNotIn("civil", title)
+
+    def test_normalize_state_sky_meridian_and_zenith(self):
+        """normalizeState defaults skyMeridian and skyZenith to on; false stays."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertTrue(opts["skyMeridian"])
+        self.assertTrue(opts["skyZenith"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyMeridian: false, skyZenith: false } }).options)"))
+        self.assertFalse(opts["skyMeridian"])
+        self.assertFalse(opts["skyZenith"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skyMeridian: 'x', skyZenith: 0 } }).options)"))
+        self.assertTrue(opts["skyMeridian"])
+        self.assertTrue(opts["skyZenith"])
+
+    def test_sky_meridian_checkbox_toggles_state(self):
+        """Toggling the Meridian box writes skyMeridian and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-meridian-chk").checked = false; 0')
+        interp.evaljs(
+            '$("sky-meridian-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skyMeridian === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skyMeridian"])
+        interp.evaljs('$("sky-meridian-chk").checked = true; 0')
+        interp.evaljs(
+            '$("sky-meridian-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skyMeridian === true"))
+        interp.evaljs(
+            'state.options.skyMeridian = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-meridian-chk").checked === true'))
+
+    def test_sky_zenith_checkbox_toggles_state(self):
+        """Toggling the Zenith box writes skyZenith and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-zenith-chk").checked = false; 0')
+        interp.evaljs(
+            '$("sky-zenith-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skyZenith === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skyZenith"])
+        interp.evaljs('$("sky-zenith-chk").checked = true; 0')
+        interp.evaljs(
+            '$("sky-zenith-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skyZenith === true"))
+        interp.evaljs('state.options.skyZenith = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-zenith-chk").checked === true'))
+
+    def test_sky_time_label_constant_width(self):
+        """The time readout is monospace and unbroken, so its width never changes with its text."""
+        i = self.page.index("#sky-time-label {")
+        block = self.page[i:self.page.index("}", i)]
+        self.assertIn("white-space: nowrap", block)
+        self.assertIn("monospace", block)
+
 
 class SkyScaleSliderAlignmentTests(unittest.TestCase):
     """The sky view's scale bar sits on the slider's own track.
 
     The scale bar under the sky view's slider must correspond to
-    the slider: a tick at a sun or twilight crossing sits exactly
+    the slider: a tick at a sun crossing sits exactly
     where the slider's thumb is when the slider shows that time.
     The bar therefore lives in the slider's own flex cell, directly
     under the slider (not in its own full-width row, which is
@@ -8157,11 +8242,11 @@ class SkyScaleSliderAlignmentTests(unittest.TestCase):
 class SkyViewScaleTests(unittest.TestCase):
     """The sky view's time scale bar, airmass shading, and panel height.
 
-    renderSkyScale ticks the bar under the slider at every sun and
-    twilight crossing of the range (gridSunEventsFull; letters S/C/N/A
-    for the 0/-6/-12/-18 degree thresholds and an up- or down-arrow for
-    rising or setting); a label whose center would come within 52 px of
-    the previous kept label is dropped, its tick kept. With skyShade,
+    renderSkyScale ticks the bar under the slider at the sun's 0
+    degree crossings of the range (gridSunEventsFull filtered to the
+    0 degree threshold; an up- or down-arrow for rising or setting);
+    a label whose center would come within 52 px of the previous kept
+    label is dropped, its tick kept. With skyShade,
     drawSky fills the annulus between the horizon circle and the
     max-airmass circle (radius r*cos(altFromAirmass(threshold)))
     light gray; with skyCons off, no constellation stick-figure lines
@@ -8246,23 +8331,25 @@ class SkyViewScaleTests(unittest.TestCase):
             "  return [c.className, c.style.left, c.textContent]; }))"))
 
     def test_scale_ticks_match_grid_sun_events(self):
-        """One tick per sun/twilight crossing, placed at its fraction of the range."""
+        """One tick per sun (0 degree) crossing, placed at its fraction of the range."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         evs = json.loads(interp.evaljs(
             "JSON.stringify(gridSunEventsFull(startUtcMs(), endUtcMs(),"
             " state.observatory.lat, state.observatory.lon))"))
-        self.assertGreater(len(evs), 4)
+        suns = [ev for ev in evs if ev["alt"] == 0]
+        self.assertGreater(len(evs), len(suns))
+        self.assertEqual(len(suns), 2)
         kids = self._scale_kids(interp)
         lefts = [k[1] for k in kids if k[0] == "ss-tick"]
-        self.assertEqual(len(lefts), len(evs))
-        for left, ev in zip(lefts, evs):
+        self.assertEqual(len(lefts), len(suns))
+        for left, ev in zip(lefts, suns):
             self.assertAlmostEqual(float(left.rstrip("%")),
                                    (ev["ms"] - s) / (e - s) * 100,
                                    delta=1e-4)
 
     def test_sun_crossing_ticks_and_labels(self):
-        """S-ticks land where astropy puts the horizon crossings (30 s); kept S-labels carry the right arrow at their tick's left."""
+        """Sun ticks land where astropy puts the horizon crossings (30 s); kept labels carry the right arrow at their tick's left."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         start = Time(s / 1000.0, format="unix")
@@ -8284,13 +8371,15 @@ class SkyViewScaleTests(unittest.TestCase):
             self.assertAlmostEqual(g["ms"], r, delta=30000.0)  # 30 s
         kids = self._scale_kids(interp)
         ticks = [k for k in kids if k[0] == "ss-tick"]
-        s_labs = [k for k in kids if k[0] == "ss-lab" and
-                  (k[2].endswith("S\u2191") or k[2].endswith("S\u2193"))]
-        self.assertGreaterEqual(len(s_labs), 1)
-        for (_cls, left, text) in s_labs:
+        labs = [k for k in kids if k[0] == "ss-lab"]
+        self.assertGreaterEqual(len(labs), 1)
+        for (_cls, left, text) in labs:
+            m = re.match(r"^(\d{2}:\d{2})(\u2191|\u2193)$", text)
+            self.assertIsNotNone(m,
+                                 "label not HH:MM with an arrow: " + text)
             same = [t for t in ticks if t[1] == left]
             self.assertEqual(len(same), 1, text)
-            dirn = 1 if text.endswith("S\u2191") else -1
+            dirn = 1 if m.group(2) == "\u2191" else -1
             ms = s + float(left.rstrip("%")) / 100.0 * (e - s)
             self.assertTrue(any(ev["dir"] == dirn and
                                 abs(ev["ms"] - ms) <= 30000
@@ -8304,7 +8393,7 @@ class SkyViewScaleTests(unittest.TestCase):
             "__origGSEF = gridSunEventsFull;"
             " gridSunEventsFull = function (a, b, c, d) {"
             "   return [{ ms: %d + 1000000, alt: 0, dir: -1 },"
-            "           { ms: %d + 1001000, alt: -6, dir: -1 }];"
+            "           { ms: %d + 1001000, alt: 0, dir: -1 }];"
             " }; 0" % (s, s))
         try:
             interp.evaljs("drawSky(); 0")
@@ -8364,7 +8453,9 @@ class SkyViewScaleTests(unittest.TestCase):
             " var __origLT = __ctx.lineTo;"
             " __ctx.lineTo = function () { __lt++; }; 0")
         try:
-            interp.evaljs("state.options.skyCons = true; drawSky(); 0")
+            interp.evaljs("state.options.skyMeridian = false;"
+                          " state.options.skyZenith = false;"
+                          " state.options.skyCons = true; drawSky(); 0")
             on = interp.evaljs("__lt")
             interp.evaljs("__lt = 0;"
                           " state.options.skyCons = false; drawSky(); 0")
@@ -8373,6 +8464,71 @@ class SkyViewScaleTests(unittest.TestCase):
             interp.evaljs("__ctx.lineTo = __origLT; 0")
         self.assertGreater(on, 0)
         self.assertEqual(off, 0)
+
+    def _segments(self, interp):
+        """One drawSky's line segments, each with the dash set at its lineTo."""
+        interp.evaljs(
+            "__segs = [];"
+            " var __dash = [], __start = null;"
+            " var __origMD = __ctx.moveTo, __origLT = __ctx.lineTo,"
+            "     __origDash = __ctx.setLineDash;"
+            " __ctx.moveTo = function (x, y) { __start = [x, y]; };"
+            " __ctx.lineTo = function (x, y) {"
+            "   if (__start) {"
+            "     __segs.push({ x1: __start[0], y1: __start[1], x2: x,"
+            "                   y2: y, dash: __dash.slice() });"
+            "   }"
+            "   __start = [x, y]; };"
+            " __ctx.setLineDash = function (a) { __dash = a.slice(); }; 0")
+        try:
+            interp.evaljs("drawSky(); 0")
+            return json.loads(interp.evaljs("JSON.stringify(__segs)"))
+        finally:
+            interp.evaljs("__ctx.moveTo = __origMD; __ctx.lineTo = __origLT;"
+                          " __ctx.setLineDash = __origDash; 0")
+
+    def test_meridian_dashed_line(self):
+        """skyMeridian draws a dashed north-south line through the zenith; off draws none."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        cv = json.loads(interp.evaljs("JSON.stringify(SKY_VIEW)"))
+        cx, cy, r = cv["c"]["x"], cv["c"]["y"], cv["r"]
+
+        def meridian(g):
+            return (abs(g["x1"] - cx) < 1e-6
+                    and abs(g["x2"] - cx) < 1e-6
+                    and abs(min(g["y1"], g["y2"]) - (cy - r)) < 1e-6
+                    and abs(max(g["y1"], g["y2"]) - (cy + r)) < 1e-6)
+        self.assertTrue(any(meridian(g) and len(g["dash"]) >= 2
+                            for g in self._segments(interp)),
+                        "no dashed meridian line")
+        interp.evaljs("state.options.skyMeridian = false; 0")
+        self.assertFalse(any(meridian(g) for g in self._segments(interp)),
+                         "meridian drawn while the option is off")
+
+    def test_zenith_cross(self):
+        """skyZenith draws an X at the zenith, both diagonals; off draws none."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        cv = json.loads(interp.evaljs("JSON.stringify(SKY_VIEW)"))
+        cx, cy = cv["c"]["x"], cv["c"]["y"]
+
+        def diagonal(g):
+            if (abs(g["x1"] - cx) > 10 or abs(g["y1"] - cy) > 10
+                    or abs(g["x2"] - cx) > 10 or abs(g["y2"] - cy) > 10):
+                return False
+            dx, dy = g["x2"] - g["x1"], g["y2"] - g["y1"]
+            return abs(abs(dx) - abs(dy)) < 1e-6 and abs(dx) > 0
+        segs = self._segments(interp)
+        self.assertTrue(any(diagonal(g) and g["x2"] > g["x1"]
+                            for g in segs),
+                        "no rising diagonal of the X")
+        self.assertTrue(any(diagonal(g) and g["x2"] < g["x1"]
+                            for g in segs),
+                        "no falling diagonal of the X")
+        interp.evaljs("state.options.skyZenith = false; 0")
+        self.assertFalse(any(diagonal(g) for g in self._segments(interp)),
+                         "zenith X drawn while the option is off")
 
     def test_canvas_height_defaults_to_670(self):
         """No manual panel height: the canvas takes 670 px (0.85 x 788)."""
