@@ -8589,12 +8589,16 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-4.5)"), 0.25)
 
     def test_sky_day_tint_is_semitransparent(self):
-        """drawSky caps the day tint below full opacity so the stars show through it."""
+        """The day tint stays semi-transparent; the red theme runs it two steps darker."""
         interp = self._interp()
-        self.assertGreater(interp.evaljs("SKY_DAY_OPACITY"), 0)
-        self.assertLess(interp.evaljs("SKY_DAY_OPACITY"), 1)
+        base = interp.evaljs("daySkyOpacity('dark')")
+        red = interp.evaljs("daySkyOpacity('red')")
+        self.assertGreater(base, 0)
+        self.assertLess(red, 1)
+        self.assertAlmostEqual(
+            red - base, 2 * interp.evaljs("SKY_DAY_OPACITY_STEP"))
         self.assertIn(
-            "dayA * SKY_DAY_OPACITY",
+            "daySkyOpacity(savedTheme)",
             interp.evaljs("drawSky.toString()"))
 
     def test_sun_symbol_and_moon_glyph_take_a_context(self):
