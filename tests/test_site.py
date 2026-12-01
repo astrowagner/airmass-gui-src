@@ -8026,12 +8026,12 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertIn('id="bands-chk"', summ)
 
     def test_sky_panel_markup_order(self):
-        """Sky panel: date row, slider row, the two checkboxes, scale, status, canvas."""
+        """Sky panel: date row, slider row (the scale bar in the slider's cell), the two checkboxes, status, canvas."""
         sky = self._slice('id="sky-panel"', 'id="summary-panel"')
         pos = [sky.index('id="%s"' % c) for c in
-               ("sky-start", "sky-end", "sky-slider", "sky-play-btn",
-                "sky-now-btn", "sky-shade-chk", "sky-cons-chk",
-                "sky-scale", "sky-status", "sky-canvas")]
+               ("sky-start", "sky-end", "sky-slider", "sky-scale",
+                "sky-play-btn", "sky-now-btn", "sky-shade-chk",
+                "sky-cons-chk", "sky-status", "sky-canvas")]
         self.assertEqual(pos, sorted(pos))
         self.assertIn('<input id="sky-shade-chk" type="checkbox" checked',
                       sky)
@@ -8071,6 +8071,86 @@ class SkyViewMarkupTests(unittest.TestCase):
         interp.evaljs('state.options.skyShade = false; syncAllControls(); 0')
         self.assertFalse(interp.evaljs(
             '$("sky-shade-chk").checked === true'))
+
+
+class SkyScaleSliderAlignmentTests(unittest.TestCase):
+    """The sky view's scale bar sits on the slider's own track.
+
+    The scale bar under the sky view's slider must correspond to
+    the slider: a tick at a sun or twilight crossing sits exactly
+    where the slider's thumb is when the slider shows that time.
+    The bar therefore lives in the slider's own flex cell, directly
+    under the slider (not in its own full-width row, which is
+    wider than the slider because the Play and Now buttons and the
+    time readout share the row), and the slider's track is pinned
+    to known geometry (appearance none, a 14 px thumb whose center
+    runs from 7 px in to 7 px short of the other end) with the bar
+    inset by the same 7 px at each side, so the bar's width is the
+    track's width and a tick at the crossing's fraction of the bar
+    is at the thumb's center for that value.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+
+    def _wrap_span(self):
+        """The page span of the slider's flex cell, open to close."""
+        start = self.page.index('<div class="sky-slider-wrap">')
+        i, depth = start, 0
+        while True:
+            open_at = self.page.find("<div", i)
+            close_at = self.page.find("</div>", i)
+            self.assertNotEqual(close_at, -1, "unbalanced divs")
+            if open_at != -1 and open_at < close_at:
+                depth += 1
+                i = open_at + 4
+            else:
+                depth -= 1
+                i = close_at + 6
+                if depth == 0:
+                    return start, i
+
+    def test_scale_bar_lives_in_the_slider_cell(self):
+        """The scale bar is inside the slider's own flex cell, under the slider; no second full-width bar."""
+        start, end = self._wrap_span()
+        span = self.page[start:end]
+        self.assertIn('id="sky-slider"', span)
+        self.assertIn('id="sky-scale"', span)
+        self.assertLess(span.index('id="sky-slider"'),
+                        span.index('id="sky-scale"'))
+        self.assertEqual(self.page.count('id="sky-scale"'), 1)
+
+    def test_track_and_bar_geometry(self):
+        """The thumb geometry is pinned, and the bar is inset by half of it.
+
+        With appearance none and a 14 px thumb, the thumb's center
+        runs from 7 px to width - 7 px; the bar's 7 px margins at
+        each side make its width the track's width, so a tick at
+        the crossing's fraction of the bar is at the thumb's
+        center for that value.
+        """
+        css = self.page
+        i = css.index("#sky-slider {")
+        block = css[i:css.index("}", i)]
+        self.assertIn("appearance: none", block)
+        self.assertIn("width: 100%", block)
+        for pseudo in ("::-webkit-slider-thumb", "::-moz-range-thumb"):
+            i = css.index("#sky-slider" + pseudo + " {")
+            block = css[i:css.index("}", i)]
+            m = re.search(r"width:\s*(\d+)px", block)
+            self.assertIsNotNone(m, "no thumb width for " + pseudo)
+            self.assertEqual(int(m.group(1)), 14)
+        i = css.index(".sky-scale {")
+        block = css[i:css.index("}", i)]
+        for side in ("left", "right"):
+            m = re.search(r"margin-" + side + r":\s*(\d+)px", block)
+            self.assertIsNotNone(m, "no margin-" + side + " on the bar")
+            self.assertEqual(int(m.group(1)), 14 // 2)
+        self.assertNotIn("border", block)
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
