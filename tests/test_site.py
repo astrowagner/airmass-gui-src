@@ -8588,6 +8588,15 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-1.5)"), 0.75)
         self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-4.5)"), 0.25)
 
+    def test_sky_day_tint_is_semitransparent(self):
+        """drawSky caps the day tint below full opacity so the stars show through it."""
+        interp = self._interp()
+        self.assertGreater(interp.evaljs("SKY_DAY_OPACITY"), 0)
+        self.assertLess(interp.evaljs("SKY_DAY_OPACITY"), 1)
+        self.assertIn(
+            "dayA * SKY_DAY_OPACITY",
+            interp.evaljs("drawSky.toString()"))
+
     def test_sun_symbol_and_moon_glyph_take_a_context(self):
         """drawSunSymbol and drawMoonGlyph draw on the context passed in, in the theme colors."""
         interp = self._interp()
@@ -9461,26 +9470,36 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("state.options.skyTime"), after)
 
     def test_readout_includes_local_lst_and_ut(self):
-        """The readout gives local time, LST (against astropy, to seconds), and UT, with seconds."""
+        """The readout gives the local date and time, LST (against astropy, to seconds), and the UT date and time, with seconds."""
         interp = self._interp()
         self._sky_drawn(interp)
         label = interp.evaljs('String($("sky-time-label").textContent)')
-        m = re.match(r"^Sky time (\d{2}):(\d{2}):(\d{2}) local, LST "
-                     r"(\d{2}):(\d{2}):(\d{2}), (\d{2}):(\d{2}):(\d{2}) UT$",
-                     label)
+        m = re.match(
+            r"^Sky time (\d{4})-(\d{2})-(\d{2}) "
+            r"(\d{2}):(\d{2}):(\d{2}) local, LST "
+            r"(\d{2}):(\d{2}):(\d{2}), "
+            r"(\d{4})-(\d{2})-(\d{2}) "
+            r"(\d{2}):(\d{2}):(\d{2}) UT$",
+            label)
         self.assertIsNotNone(m, label)
-        self.assertEqual(m.group(1) + ":" + m.group(2) + ":" + m.group(3),
+        self.assertEqual(
+            m.group(1) + "-" + m.group(2) + "-" + m.group(3),
+            "2026-11-25")
+        self.assertEqual(m.group(4) + ":" + m.group(5) + ":" + m.group(6),
                          "12:00:00")
-        self.assertEqual(m.group(7) + ":" + m.group(8) + ":" + m.group(9),
+        self.assertEqual(
+            m.group(10) + "-" + m.group(11) + "-" + m.group(12),
+            "2026-11-25")
+        self.assertEqual(m.group(13) + ":" + m.group(14) + ":" + m.group(15),
                          "19:00:00")
         t = Time("2026-11-25T19:00:00", scale="utc")
         lst_sec = (t.sidereal_time("mean", longitude=-109.88906).hour
                    * 3600.0) % 86400
-        got_sec = int(m.group(4)) * 3600 + int(m.group(5)) * 60 + \
-            int(m.group(6))
+        got_sec = int(m.group(7)) * 3600 + int(m.group(8)) * 60 + \
+            int(m.group(9))
         self.assertTrue(abs(got_sec - lst_sec) <= 3.0,
                         "LST %s:%s:%s vs %.2f s"
-                        % (m.group(4), m.group(5), m.group(6), lst_sec))
+                        % (m.group(7), m.group(8), m.group(9), lst_sec))
 
     def test_play_button_loops_at_range_end(self):
         """Play sweeps the range at the Speed (33 ms per tick at 1x, the default) and loops at the range end."""
