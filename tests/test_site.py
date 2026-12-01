@@ -8731,7 +8731,8 @@ class SkyViewRangeTests(unittest.TestCase):
     containing now (local noon to local noon; before local noon the
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range at
-    about one day per 10 s (250 ms ticks advancing 960000 ms), stops
+    in about 10 s (33 ms ticks, 300 of them, each advancing a
+    300th of the range's length at the sweep's start), stops
     at the range end, and a replay after finishing restarts from the
     range start; unchecking the panel or Reset stops it.
     """
@@ -8963,21 +8964,24 @@ class SkyViewRangeTests(unittest.TestCase):
                                               lst_min))
 
     def test_play_button_advances_and_stops_at_end(self):
-        """Play sweeps at one day per 10 s (960000 ms per 250 ms tick) and stops at the end."""
+        """Play sweeps the range in about 10 s (33 ms ticks, 300 total) and stops at the end."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % s)
         interp.evaljs('$("sky-play-btn").click(); 0')
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
-        for _ in range(4):
+        for _ in range(14):
             interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 80 * 960000)
+                         s + 280 * (e - s) // 300)
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"), e)
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
+        # The final setSkyTime leaves one debounced chart redraw pending.
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
+        interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
 
     def test_play_replay_restarts_from_range_start(self):
