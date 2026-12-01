@@ -8327,11 +8327,13 @@ class SkyViewMarkupTests(unittest.TestCase):
         for value, label in (("1", "1x"), ("2", "2x"), ("5", "5x"),
                              ("10", "10x"), ("100", "100x"),
                              ("200", "200x"), ("500", "500x"),
-                             ("1000", "1000x")):
+                             ("1000", "1000x"), ("2000", "2000x"),
+                             ("5000", "5000x"), ("10000", "10000x")):
             self.assertIn('<option value="%s">%s</option>' % (value, label),
                           sel)
         pos = [sel.index('value="%s"' % v) for v in
-               ("1", "2", "5", "10", "100", "200", "500", "1000")]
+               ("1", "2", "5", "10", "100", "200", "500", "1000",
+                "2000", "5000", "10000")]
         self.assertEqual(pos, sorted(pos))
 
     def test_normalize_state_sky_shade_and_cons(self):
@@ -9028,8 +9030,8 @@ class SkyViewRangeTests(unittest.TestCase):
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range at
     the Speed dropdown's multiple of real time (33 ms ticks, each
-    advancing 33 ms times the speed; 1x the default, up to 1000x,
-    a day in about 86 s; a speed change takes effect from the next
+    advancing 33 ms times the speed; 1x the default, up to 10000x,
+    a day in about 9 s; a speed change takes effect from the next
     tick), wrapping at the range end back to the range start
     (keeping the overshoot) and keeping looping until stopped;
     unchecking the panel or Reset stops it, and the Live button
@@ -9496,7 +9498,7 @@ class SkyViewRangeTests(unittest.TestCase):
             'JSON.stringify(normalizeState('
             '{ options: { skySpeed: "junk" } }).options)'))
         self.assertEqual(opts["skySpeed"], 1)
-        for ok in (1, 2, 5, 10, 100, 200, 500, 1000):
+        for ok in (1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000):
             opts = json.loads(interp.evaljs(
                 "JSON.stringify(normalizeState("
                 "{ options: { skySpeed: %s } }).options)" % ok))
