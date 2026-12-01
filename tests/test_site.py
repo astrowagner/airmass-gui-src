@@ -1609,6 +1609,235 @@ class LstAxisTests(unittest.TestCase):
         self.assertIn("Local time (America/Phoenix)", texts)
 
 
+class SkySyncLineTests(unittest.TestCase):
+    """The sky view's shown time is marked on the airmass chart.
+
+    With the sky view on and its Chart line option set (default on),
+    the chart draws a dashed vertical line at the sky view's shown
+    time, labeled with the mean local sidereal time at that instant
+    (the RA transiting there), and carries a legend entry. The line
+    is absent when the sky view or the option is off, and it follows
+    the sky time as setSkyTime moves it, through the debounced
+    redraw. The chart's window is 2026-11-25, a past date, so the
+    red now marker never falls in it.
+    """
+
+    COLOR = "#38bdf8"
+    LON = -109.88906
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.loads(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__",
+                          constellations_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps(om_body))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, days=1.0):
+        """Load a one-target Vega state at the LBT preset, 2026-11-25."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3", dec: "38:47:01.5"}],'
+            " options: { windows: false, bands: false, dusk: false,"
+            " calendar: false },"
+            " time_range: { start: '2026-11-25T00:00', days: " + str(days)
+            + " } });")
+        self.interp.evaljs(code)
+
+    def _prep(self):
+        """Enable sky and the option, stub drawSky, wrap the chart ctx.
+
+        drawSky is stubbed so the chart's own canvas traffic (where
+        the line is drawn) is recorded alone; the ctx wrappers record
+        every stroked path with its stroke style and every fillText.
+        """
+        self.interp.evaljs(
+            "state.options.sky = true; state.options.skySync = true;"
+            " if (typeof __noDrawSky === \"undefined\") { __noDrawSky = true;"
+            "   __origDrawSky = drawSky; drawSky = function () {}; }"
+            " if (!__ctx.__wrapped) {"
+            "   __ctx.__wrapped = true; __ctx.__strokes = [];"
+            "   __ctx.__texts = [];"
+            "   var __ob = __ctx.beginPath, __om = __ctx.moveTo,"
+            "       __ol = __ctx.lineTo, __os = __ctx.stroke,"
+            "       __of = __ctx.fillText;"
+            "   __ctx.beginPath = function () {"
+            "     __ctx.__cur = { pts: [] }; __ob.apply(__ctx, arguments); };"
+            "   __ctx.moveTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __om.apply(__ctx, arguments); };"
+            "   __ctx.lineTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __ol.apply(__ctx, arguments); };"
+            "   __ctx.stroke = function () {"
+            "     if (__ctx.__cur) {"
+            "       __ctx.__cur.style = __ctx.strokeStyle;"
+            "       __ctx.__strokes.push(__ctx.__cur); }"
+            "     __ctx.__cur = null; __os.apply(__ctx, arguments); };"
+            "   __ctx.fillText = function (t, x, y) {"
+            "     __ctx.__texts.push([String(t), x, y]);"
+            "     __of.apply(__ctx, arguments); }; }"
+            " __ctx.__strokes = []; __ctx.__texts = [];"
+            " 0")
+
+    def _lines(self):
+        """The chart's COLOR strokes: full-height verticals in the plot."""
+        strokes = json.loads(self.interp.evaljs(
+            "JSON.stringify(__ctx.__strokes)"))
+        plot = json.loads(self.interp.evaljs(
+            "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+            " w: lastPlot.w, h: lastPlot.h })"))
+        v0 = self.interp.evaljs("startUtcMs()")
+        v1 = self.interp.evaljs("endUtcMs()")
+        out = []
+        for st in strokes:
+            if st["style"] != self.COLOR:
+                continue
+            pts = st["pts"]
+            if len(pts) != 2 or pts[0][0] != pts[1][0]:
+                continue
+            if pts[0][1] == plot["y"] and pts[1][1] == plot["y"] + plot["h"]:
+                out.append({"x": pts[0][0], "plot": plot,
+                            "v0": v0, "v1": v1})
+        return out
+
+    def _legend_texts(self):
+        """The rendered legend's texts."""
+        return json.loads(self.interp.evaljs(
+            "(function () {"
+            " var box = $(\"legend\"); var texts = [];"
+            " var walk = function (el) {"
+            "   if (el.textContent) texts.push(el.textContent);"
+            "   (el.children || []).forEach(walk); };"
+            " walk(box); return JSON.stringify(texts); })()"))
+
+    def _lst_minutes(self, ms):
+        """astropy's mean sidereal time, in minutes, at UTC ms, at LON."""
+        t = Time(ms / 86400000 + 2440587.5, format="jd")
+        return t.sidereal_time("mean",
+                               longitude=self.LON * u.deg).deg * 4.0
+
+    def test_page_has_sky_sync_checkbox(self):
+        """The sky panel carries the Chart line checkbox and its handler."""
+        self.assertIn('id="sky-sync-chk"', self.page)
+        self.assertIn('$("sky-sync-chk").addEventListener("change"',
+                      self.page)
+        self.assertIn("state.options.skySync = this.checked", self.page)
+
+    def test_normalize_state_sky_sync(self):
+        """skySync defaults to on, a saved off survives, junk becomes on."""
+        base = ("normalizeState({ observatory: { name: 'X', lat: 1, lon: 2,"
+                " elevation_m: 0, timezone: 'UTC' },"
+                ' objects: [{name: "Vega", ra: "18:36:56.3",'
+                ' dec: "38:47:01.5"}],'
+                " options: " + "{}" + ", time_range: { start:"
+                " '2026-11-25T00:00', days: 1 } }).options.skySync")
+        self.assertTrue(self.interp.evaljs(base))
+        self.assertFalse(self.interp.evaljs(
+            base.replace("options: {},", "options: { skySync: false },")))
+        self.assertTrue(self.interp.evaljs(
+            base.replace("options: {},", "options: { skySync: 'x' },")))
+
+    def test_sync_line_drawn_at_sky_time_labeled_lst(self):
+        """On, the chart carries the line at the sky time, LST-labeled."""
+        self._set_state()
+        self._prep()
+        ts = int(datetime(2026, 11, 26, 2, 0,
+                          tzinfo=timezone.utc).timestamp() * 1000)
+        self.interp.evaljs("state.options.skyTime = %d; draw(); 0" % ts)
+        lines = self._lines()
+        self.assertEqual(len(lines), 1, "expected one sync line: %r" % lines)
+        line = lines[0]
+        plot, v0, v1 = line["plot"], line["v0"], line["v1"]
+        want_x = plot["x"] + (ts - v0) / (v1 - v0) * plot["w"]
+        self.assertAlmostEqual(line["x"], want_x, delta=0.5)
+        texts = json.loads(self.interp.evaljs(
+            "JSON.stringify(__ctx.__texts)"))
+        labels = [t for t in texts if str(t[0]).startswith("LST ")]
+        self.assertEqual(len(labels), 1, "no single LST label: %r" % labels)
+        m = re.fullmatch(r"LST (\d{2}):(\d{2})", str(labels[0][0]))
+        self.assertIsNotNone(m, "bad LST label %r" % labels[0][0])
+        got_min = int(m.group(1)) * 60 + int(m.group(2))
+        diff = abs((got_min - self._lst_minutes(ts) + 720) % 1440 - 720)
+        self.assertLessEqual(diff, 1.0,
+                             "label off from astropy's LST by %s min" % diff)
+        # The label sits at the top of the line, clamped inside the plot.
+        self.assertAlmostEqual(labels[0][1], want_x, delta=32.5)
+        self.assertAlmostEqual(labels[0][2], plot["y"] + 13, delta=1)
+        self.assertIn("Sky view time", self._legend_texts())
+
+    def test_sync_line_absent_when_option_off(self):
+        """With the option off, no line and no legend entry."""
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("state.options.skySync = false; draw(); 0")
+        self.assertEqual(self._lines(), [])
+        self.assertNotIn("Sky view time", self._legend_texts())
+
+    def test_sync_line_absent_when_panel_off(self):
+        """With the sky view off, no line and no legend entry."""
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("state.options.sky = false; draw(); 0")
+        self.assertEqual(self._lines(), [])
+        self.assertNotIn("Sky view time", self._legend_texts())
+
+    def test_sync_line_follows_set_sky_time(self):
+        """setSkyTime moves the line through the debounced redraw."""
+        self._set_state()
+        self._prep()
+        ts1 = int(datetime(2026, 11, 25, 8, 0,
+                           tzinfo=timezone.utc).timestamp() * 1000)
+        ts2 = int(datetime(2026, 11, 25, 20, 0,
+                           tzinfo=timezone.utc).timestamp() * 1000)
+        self.interp.evaljs("state.options.skyTime = %d; draw(); 0" % ts1)
+        lines = self._lines()
+        self.assertEqual(len(lines), 1)
+        plot, v0, v1 = lines[0]["plot"], lines[0]["v0"], lines[0]["v1"]
+        self.assertAlmostEqual(
+            lines[0]["x"], plot["x"] + (ts1 - v0) / (v1 - v0) * plot["w"],
+            delta=0.5)
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " setSkyTime(%d); flushTimers(); 0" % ts2)
+        lines = self._lines()
+        self.assertEqual(len(lines), 1,
+                         "the line did not move with the sky time")
+        self.assertAlmostEqual(
+            lines[0]["x"], plot["x"] + (ts2 - v0) / (v1 - v0) * plot["w"],
+            delta=0.5)
+
+
 class PaCurveTests(unittest.TestCase):
     """The parallactic angle curve mode.
 
@@ -8530,7 +8759,9 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertLess(interp.evaljs("state.options.skyTime"), e)
 
     def test_unchecking_sky_stops_play(self):
-        """Unchecking the panel stops the sweep and hides the panel."""
+        """Unchecking the panel stops the sweep, hides the panel, and
+        leaves one pending debounced chart redraw (the sky-time line
+        must come off the airmass chart)."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % s)
@@ -8540,6 +8771,8 @@ class SkyViewRangeTests(unittest.TestCase):
         interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
+        interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
         self.assertEqual(
             interp.evaljs('String($("sky-panel").style.display)'), "none")

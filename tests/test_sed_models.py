@@ -267,12 +267,14 @@ class TestSedModelGrid(unittest.TestCase):
 
         The page no longer embeds the grid's JSON (the placeholder is
         gone, the grid variable starts null, the grid URL and loader
-        are present) and the page stays under 524 KiB (raised from
+        are present) and the page stays under 536 KiB (raised from
         470 KiB: the sky view panel's code added ~8 KiB on
         2026-11-30; raised to 520 KiB for the sky view's time scale
         bar, its shading and constellation checkboxes, and the
         display checkboxes moved onto the chart; raised to 524 KiB
         for the weather report's Units dropdown (~1.1 KiB, same
+        day); raised to 536 KiB for the sky view's Chart line, the
+        dashed sky-time line on the airmass chart (~0.7 KiB, same
         day); the page still ships the grid beside itself, not in
         it).
         """
@@ -281,7 +283,7 @@ class TestSedModelGrid(unittest.TestCase):
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 524 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 536 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""
