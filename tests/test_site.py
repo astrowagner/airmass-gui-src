@@ -8733,13 +8733,15 @@ class SkyViewRangeTests(unittest.TestCase):
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range in
     about 10 s (33 ms ticks, 300 of them, each advancing a
-    300th of the range's length at the sweep's start), stops
-    at the range end, and a replay after finishing restarts from the
-    range start; unchecking the panel or Reset stops it. The Live
-    button keeps the range at the current day/night and the view
-    time at now, one tick per second, until clicked again (or the
-    panel is unchecked, or Reset clicked); the live follow and the
-    play sweep stop each other when the other starts.
+    300th of the range's length at the sweep's start), wraps
+    at the range end back to the range start, and keeps
+    looping until stopped; unchecking the panel or Reset
+    stops it. The readout shows the view time with seconds
+    (local, LST, and UT). The Live button keeps the range at
+    the current day/night and the view time at now, one tick
+    per second, until clicked again (or the panel is unchecked,
+    or Reset clicked); the live follow and the play sweep stop
+    each other when the other starts.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -8952,24 +8954,29 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("state.options.skyTime"), after)
 
     def test_readout_includes_local_lst_and_ut(self):
-        """The readout gives local time, LST (against astropy, 1 min), and UT."""
+        """The readout gives local time, LST (against astropy, to seconds), and UT, with seconds."""
         interp = self._interp()
         self._sky_drawn(interp)
         label = interp.evaljs('String($("sky-time-label").textContent)')
-        m = re.match(r"^Sky time (\d{2}):(\d{2}) local, LST (\d{2}):(\d{2}),"
-                     r" (\d{2}):(\d{2}) UT$", label)
+        m = re.match(r"^Sky time (\d{2}):(\d{2}):(\d{2}) local, LST "
+                     r"(\d{2}):(\d{2}):(\d{2}), (\d{2}):(\d{2}):(\d{2}) UT$",
+                     label)
         self.assertIsNotNone(m, label)
-        self.assertEqual(m.group(1) + ":" + m.group(2), "12:00")
-        self.assertEqual(m.group(5) + ":" + m.group(6), "19:00")
+        self.assertEqual(m.group(1) + ":" + m.group(2) + ":" + m.group(3),
+                         "12:00:00")
+        self.assertEqual(m.group(7) + ":" + m.group(8) + ":" + m.group(9),
+                         "19:00:00")
         t = Time("2026-11-25T19:00:00", scale="utc")
-        lst_min = t.sidereal_time("mean", longitude=-109.88906).hour * 60.0
-        got_min = int(m.group(3)) * 60 + int(m.group(4))
-        self.assertTrue(abs(got_min - lst_min) <= 1.0,
-                        "LST %s vs %s min" % (m.group(3) + ":" + m.group(4),
-                                              lst_min))
+        lst_sec = (t.sidereal_time("mean", longitude=-109.88906).hour
+                   * 3600.0) % 86400
+        got_sec = int(m.group(4)) * 3600 + int(m.group(5)) * 60 + \
+            int(m.group(6))
+        self.assertTrue(abs(got_sec - lst_sec) <= 3.0,
+                        "LST %s:%s:%s vs %.2f s"
+                        % (m.group(4), m.group(5), m.group(6), lst_sec))
 
-    def test_play_button_advances_and_stops_at_end(self):
-        """Play sweeps the range in about 10 s (33 ms ticks, 300 total) and stops at the end."""
+    def test_play_button_loops_at_range_end(self):
+        """Play sweeps the range in about 10 s (33 ms ticks, 300 total) and loops at the range end."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % s)
@@ -8980,11 +8987,21 @@ class SkyViewRangeTests(unittest.TestCase):
             interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
                          s + 280 * (e - s) // 300)
+        # The 15th flush (20 ticks) completes the 300 ticks of a full
+        # range: the tick lands exactly on the range end and wraps
+        # back to the range start, still running.
         interp.evaljs("flushTimers(); 0")
-        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
+        # The loop advances from the range start on the next ticks.
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 20 * (e - s) // 300)
+        # Stopping leaves one debounced chart redraw pending.
+        interp.evaljs('$("sky-play-btn").click(); 0')
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
-        # The final setSkyTime leaves one debounced chart redraw pending.
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
@@ -9077,8 +9094,8 @@ class SkyViewRangeTests(unittest.TestCase):
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
 
-    def test_play_replay_restarts_from_range_start(self):
-        """After finishing, Play restarts the sweep from the range start."""
+    def test_play_starts_from_range_start_when_at_end(self):
+        """With the view time at the range end, Play starts the sweep from the range start."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % e)
@@ -9087,8 +9104,8 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
         interp.evaljs("flushTimers(); 0")
-        self.assertGreater(interp.evaljs("state.options.skyTime"), s)
-        self.assertLess(interp.evaljs("state.options.skyTime"), e)
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 20 * (e - s) // 300)
 
     def test_unchecking_sky_stops_play(self):
         """Unchecking the panel stops the sweep, hides the panel, and
