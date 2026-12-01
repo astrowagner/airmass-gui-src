@@ -1838,6 +1838,189 @@ class SkySyncLineTests(unittest.TestCase):
             delta=0.5)
 
 
+class NowMarkerLiveTests(unittest.TestCase):
+    """The chart's now marker tracks the current time live.
+
+    draw() arms the now tick: while the current time lies in the view
+    window, a fast redraw fires once a second, so the red marker moves
+    with real time without any interaction; while it lies before the
+    window, a wake fires at most once a minute until it enters; the
+    tick stops once the current time is past the window's end, and
+    every draw re-arms it to match. The stub's timers ignore their
+    delays, so flushTimers drives the tick (each round re-fires a
+    re-armed one), and the chart's own canvas traffic is recorded
+    through the ctx wrappers (the now marker is the only full-height
+    #ef4444 stroke the chart draws).
+    """
+
+    COLOR = "#ef4444"
+    NOW = int(datetime(2026, 11, 25, 19, 0,
+                       tzinfo=timezone.utc).timestamp() * 1000)
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        om_body = json.loads(json.dumps({
+            "latitude": 32.70131, "longitude": -109.88906,
+            "timezone": "America/Phoenix", "timezone_abbreviation": "MST",
+            "utc_offset_seconds": -25200, "elevation": 3221.0,
+            "generationtime_ms": 0.1, "hourly_units": {},
+            "hourly": {"time": [], "cloud_cover": [],
+                       "precipitation_probability": []},
+        }))
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__",
+                          constellations_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps(om_body))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self, start="2026-11-25T00:00", days=1.0):
+        """Load a one-target Vega state at the LBT preset (MST, UTC-7)."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3", dec: "38:47:01.5"}],'
+            " options: { windows: false, bands: false, dusk: false,"
+            " calendar: false },"
+            " time_range: { start: '%s', days: %s } });"
+            % (start, days))
+        self.interp.evaljs(code)
+
+    def _pin(self, ms):
+        """Pin the clock at the given epoch ms."""
+        self.interp.evaljs("Date.now = function () { return %d; }; 0" % ms)
+
+    def _prep(self):
+        """Wrap the chart ctx to record every stroked path (fresh list)."""
+        self.interp.evaljs(
+            " if (!__ctx.__wrapped) {"
+            "   __ctx.__wrapped = true; __ctx.__strokes = [];"
+            "   var __ob = __ctx.beginPath, __om = __ctx.moveTo,"
+            "       __ol = __ctx.lineTo, __os = __ctx.stroke;"
+            "   __ctx.beginPath = function () {"
+            "     __ctx.__cur = { pts: [] }; __ob.apply(__ctx, arguments); };"
+            "   __ctx.moveTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __om.apply(__ctx, arguments); };"
+            "   __ctx.lineTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __ol.apply(__ctx, arguments); };"
+            "   __ctx.stroke = function () {"
+            "     if (__ctx.__cur) {"
+            "       __ctx.__cur.style = __ctx.strokeStyle;"
+            "       __ctx.__strokes.push(__ctx.__cur); }"
+            "     __ctx.__cur = null; __os.apply(__ctx, arguments); }; }"
+            " __ctx.__strokes = []; 0")
+
+    def _marker(self):
+        """The most recent full-height COLOR vertical, or None."""
+        strokes = json.loads(self.interp.evaljs(
+            "JSON.stringify(__ctx.__strokes)"))
+        plot = json.loads(self.interp.evaljs(
+            "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+            " w: lastPlot.w, h: lastPlot.h })"))
+        v0 = self.interp.evaljs("startUtcMs()")
+        v1 = self.interp.evaljs("endUtcMs()")
+        for st in reversed(strokes):
+            if st["style"] != self.COLOR:
+                continue
+            pts = st["pts"]
+            if len(pts) == 2 and pts[0][0] == pts[1][0] and \
+                    pts[0][1] == plot["y"] and pts[1][1] == plot["y"] + plot["h"]:
+                return {"x": pts[0][0], "plot": plot, "v0": v0, "v1": v1}
+        return None
+
+    def _want_x(self, plot, v0, v1, ms):
+        """The marker's x for the given time in the given window."""
+        return plot["x"] + (ms - v0) / (v1 - v0) * plot["w"]
+
+    def test_now_marker_moves_with_live_tick(self):
+        """One-second ticks move the marker; each firing re-arms it."""
+        self._pin(self.NOW)
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("draw(); 0")
+        m0 = self._marker()
+        self.assertIsNotNone(m0)
+        self.assertAlmostEqual(m0["x"], self._want_x(
+            m0["plot"], m0["v0"], m0["v1"], self.NOW), delta=0.5)
+        later = self.NOW + 2000
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " Date.now = function () { return %d; }; flushTimers(); 0"
+            % later)
+        m1 = self._marker()
+        self.assertIsNotNone(m1, "the tick never redrew the marker")
+        self.assertAlmostEqual(m1["x"], self._want_x(
+            m1["plot"], m1["v0"], m1["v1"], later), delta=0.5)
+        latest = self.NOW + 4000
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " Date.now = function () { return %d; }; flushTimers(); 0"
+            % latest)
+        m2 = self._marker()
+        self.assertIsNotNone(m2, "the tick did not re-arm after firing")
+        self.assertAlmostEqual(m2["x"], self._want_x(
+            m2["plot"], m2["v0"], m2["v1"], latest), delta=0.5)
+
+    def test_wake_before_window(self):
+        """Before the window, wakes redraw but never draw the marker."""
+        self._pin(self.NOW)
+        self._set_state(start="2026-11-25T14:00")
+        self._prep()
+        self.interp.evaljs("draw(); 0")
+        self.assertIsNone(self._marker())
+        self.interp.evaljs("flushTimers(); 0")
+        self.assertIsNone(self._marker(),
+                          "the marker appeared before the window starts")
+        later = int(datetime(2026, 11, 25, 21, 30,
+                             tzinfo=timezone.utc).timestamp() * 1000)
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " Date.now = function () { return %d; }; flushTimers(); 0"
+            % later)
+        m1 = self._marker()
+        self.assertIsNotNone(m1, "the marker never appeared after it entered")
+        self.assertAlmostEqual(m1["x"], self._want_x(
+            m1["plot"], m1["v0"], m1["v1"], later), delta=0.5)
+
+    def test_stops_after_window(self):
+        """Past the window's end, the tick stops; no marker on re-entry."""
+        self._pin(self.NOW + 2 * 86400 * 1000)
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("draw(); 0")
+        self.assertIsNone(self._marker())
+        self.interp.evaljs("flushTimers(); 0")
+        self.assertIsNone(self._marker())
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " Date.now = function () { return %d; }; flushTimers(); 0"
+            % self.NOW)
+        self.assertIsNone(self._marker(),
+                          "a stopped tick redrew the marker on re-entry")
+
+
 class PaCurveTests(unittest.TestCase):
     """The parallactic angle curve mode.
 

@@ -301,6 +301,10 @@ input[type="checkbox"] { flex: none; }
 .finding-row { display: flex; gap: 0.5rem; align-items: center;
                  margin-bottom: 0.4rem; flex-wrap: wrap; }
 .finding-row label.field { flex: 1 1 180px; margin: 0; }
+/* The main chart's control row: content-sized fields, so its
+   checkboxes sit tight together instead of stretching across the
+   wide chart. */
+.chart-controls label.field { flex: 0 0 auto; }
 /* The SED panel's control row: content-sized fields (flex-basis
    auto) so all five controls and the CSV button sit on one line at
    the panel's normal width, wrapping to a second line only when the
@@ -592,7 +596,7 @@ footer li { margin-bottom: 0.2rem; }
 </aside>
 <main class="chart-col">
   <div class="chart-box">
-    <div class="finding-row">
+    <div class="finding-row chart-controls">
       <label class="field"><span>LST axis</span><input id="lst-axis-chk" type="checkbox" title="Label the bottom time axis in local sidereal time (LST) instead of local time"></label>
       <label class="field"><span>Moon</span><input id="moon-chk" type="checkbox"></label>
       <label class="field"><span>Civil twilight</span><input id="civil-chk" type="checkbox"></label>
@@ -734,7 +738,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, and each row's record refresh.</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks, and the weather bands.
-Shading marks day, twilight, and night; the red circle at the top marks the current time. Hover for each target's details. The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
+Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each target's details. The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets, and the Usable bands checkbox toggles the chart's shaded bands; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
 <li><b>Notes</b>: free text saved with the workspace state (the browser's storage, the shared link, and the exported JSON) and printed in PDFs; the Text button downloads it as a notes.txt file.</li>
@@ -767,7 +771,7 @@ LST axis option), the top one UTC; hovering shows both times plus each target&rs
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages &mdash; the print layout is flattened to plain blocks so the chart's break rule is honored, and a chart that does not fit in the remaining space moves whole to the top of the next page; Export JSON keeps the desktop-app file shape).</li>
 <li>Simbad mirrors: the Simbad mirror dropdown in the Workspace panel picks which of the three CDS Simbad mirrors (simbad.cfa.harvard.edu, simbad.idia.ac.za, simbad.u-strasbg.fr) the page&rsquo;s Simbad links and lookups use; on load each mirror is probed with a bare GET (6 s timeout, no loading badge) and gets a dot &mdash; green when it answered with a 2xx reply, red when it did not, faint while not yet checked. Without a choice, or a choice on a down mirror, the first mirror that answered (in list order) is used and the dropdown follows it; a choice is saved with the workspace. The name lookup and the finding-chart star query try the chosen mirror first and fail over through the others in order; changing the choice re-renders the targets list, the observing windows, and the annual calendar&rsquo;s Simbad links, and the finding chart&rsquo;s and sky view&rsquo;s links update on their next redraw.</li>
-<li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it. The sky-time line (with the sky view on and its Chart line option, default on) is a dashed vertical at the sky view's shown time, labeled with the local sidereal time at that instant (the RA transiting there), drawn while that time falls in the window.</li>
+<li>Now: when the current time falls in the displayed window, a red vertical line with a filled circle at the top of the chart marks it, and it stays live without any interaction: a now tick fast-redraws the chart once a second while the current time lies in the window (at most once a minute while it lies before the window), and stops once the current time passes the window's end (the next draw re-arms it to match the window). The sky-time line (with the sky view on and its Chart line option, default on) is a dashed vertical at the sky view's shown time, labeled with the local sidereal time at that instant (the RA transiting there), drawn while that time falls in the window.</li>
 <li>Performance: the chart&rsquo;s astronomy &mdash; each target&rsquo;s altitude and azimuth, the Moon&rsquo;s, and the Sun&rsquo;s horizon crossings &mdash; is computed once per state, at grid times one minute apart (capped at one per hour for very long ranges), and reused on every redraw and by the summary and calendar panels, so panning, zooming, and resizing stay fast on long ranges; a view narrower than 64 grid steps computes its target and Moon curves exactly instead of reading the grid.</li>
 <li>Windows: the dashed line marks your airmass threshold, colored ticks on the time axis mark transits, and the panel below the chart lists, for the target chosen in its Target dropdown (the first by default, any target, or All targets, which adds the any-target cumulative to the header), per-night windows, transit times and airmass, plus the total field (parallactic-angle) rotation accrued while the target is below the threshold, the Moon's phase (illumination and name) at mid-night, that night's Moon rise and set in local time (or a note that the Moon stays up or down for the whole day's part), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li>Annual calendar: for the target chosen in its Target dropdown (the first by default, any target, or All targets for every one), twelve months of coverage &mdash; usable hours, usable nights (distinct days with at least one usable hour), usable hours per night, the span of usable days, and the local time and airmass of the month&rsquo;s lowest-airmass sample above the horizon. An hour is usable while the target is below the threshold and the sky is dark (sun at or below &minus;12&deg;); sampling is one hour, so windows shorter than about an hour may be missed.</li>
@@ -8464,7 +8468,10 @@ function gridMoonRiseSet(d0, d1) {
  * line, the X = 2 reference, and, when state.options.bands is set, the
  * per-target usable-window bands with transit ticks, a red now marker
  * (a vertical line with a filled circle at the top of the plot, shown when
- * the current time lies in the view window), and a dashed sky-time line
+ * the current time lies in the view window, kept live by the now tick, a
+ * fast redraw that fires once a second while the current time lies in the
+ * window, at most once a minute while it lies before the window, and not at
+ * all once it is past the window's end), and a dashed sky-time line
  * (a vertical at the sky view's shown time, labeled with the mean local
  * sidereal time at that instant, the RA transiting there, shown when the
  * sky view is on with its Chart line option and the time lies in the
@@ -8487,7 +8494,8 @@ function gridMoonRiseSet(d0, d1) {
  *     used for live redraws while dragging.
  *
  * Outputs: the canvas contents, lastPlot (plot rectangle), lastCurve
- *     (curve mode used), the status bar (empty on success), and —
+ *     (curve mode used), the status bar (empty on success), the now
+ *     tick's timer (armed or cleared to match the view window), and —
  *     unless fast — the summary and calendar panels.
  */
 function draw(fast) {
@@ -8528,6 +8536,7 @@ function draw(fast) {
   }
   setStatus(msg);
   if (msg !== null) {
+    nowTickStop();
     clearSummary();
     ctx.fillStyle = THEME.error;
     ctx.font = "13px " + FONT;
@@ -8920,6 +8929,9 @@ function draw(fast) {
     ctx.fillStyle = "#ef4444";
     ctx.beginPath(); ctx.arc(nx, plot.y, 4.5, 0, 2 * Math.PI); ctx.fill();
   }
+  // Keep the marker live with the current time: one fast redraw a second
+  // while it lies in the window, a wake at most once a minute before it.
+  nowTickArm(nowMs, v0, v1);
 
   // Sky-time line: a dashed vertical at the sky view's shown time,
   // labeled with the mean local sidereal time at that instant (the
@@ -10254,6 +10266,63 @@ function scheduleRedraw() {
  */
 function drawNow() {
   if (redrawTimer) { clearTimeout(redrawTimer); redrawTimer = null; }
+  draw(true);
+}
+
+// Live now marker: while the current time lies in the view window, the
+// chart redraws (fast) once a second so the red marker tracks real time
+// without any interaction; while it lies before the window, a wake fires
+// at most once a minute until it enters. Every draw (re)arms the timer,
+// so no stale one ever outlives a redraw.
+var nowTickTimer = null;
+/**
+ * Clear any pending now-tick redraw.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: nowTickTimer (cleared).
+ */
+function nowTickStop() {
+  if (nowTickTimer != null) {
+    clearTimeout(nowTickTimer);
+    nowTickTimer = null;
+  }
+}
+
+/**
+ * Arm the next now-tick: one second from now while the current time
+ * lies in the view window, at most one minute away while it lies
+ * before it, and none once it is past the window's end (the next draw
+ * re-arms it).
+ *
+ * @param {number} nowMs - The current time in epoch ms, as read by
+ *     draw, so the schedule lines up with the marker it drew.
+ * @param {number} v0 - The view window's start, in epoch ms.
+ * @param {number} v1 - The view window's end, in epoch ms.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: nowTickTimer.
+ */
+function nowTickArm(nowMs, v0, v1) {
+  nowTickStop();
+  if (nowMs > v1) return;
+  nowTickTimer = setTimeout(nowTick,
+      (nowMs >= v0) ? 1000 : Math.min(v0 - nowMs, 60000));
+}
+
+/**
+ * Fire the now tick: a fast chart redraw, which re-arms or stops the
+ * tick to match the window. A pending debounced full redraw already
+ * covers the redraw, so the tick yields to it.
+ *
+ * @returns {undefined} Nothing returned.
+ *
+ * Outputs: the canvas contents, via draw.
+ */
+function nowTick() {
+  nowTickTimer = null;
+  if (redrawTimer != null) return;
   draw(true);
 }
 
