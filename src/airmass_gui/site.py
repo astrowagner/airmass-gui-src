@@ -316,6 +316,12 @@ input[type="checkbox"] { flex: none; }
            margin-bottom: 0.4rem; flex-wrap: wrap; }
 .sed-row label.field { flex: 1 1 auto; margin: 0; }
 .sky-slider-wrap { flex: 1 1 160px; min-width: 140px; }
+/* The sky view's checkbox row: content-sized fields
+   (flex-basis auto) so all eight options sit on one line at
+   the panel's normal width, wrapping to a second line only
+   when the panel is narrowed. */
+.sky-checks label.field { flex: 0 0 auto; }
+.sky-checks label.field span { flex: 0 0 auto; white-space: nowrap; }
 #sky-speed { flex: none; width: 84px; }
 #sky-slider { -webkit-appearance: none; appearance: none; width: 100%;
               height: 6px; background: var(--border); border-radius: 3px; }
@@ -704,7 +710,7 @@ footer li { margin-bottom: 0.2rem; }
       <button id="sky-today-btn" title="Restore the sky range to its default, the chart's range (clears the sky's Start and End); the view time is kept, clamped to the new range">Today</button>
       <span id="sky-time-label" class="status"></span>
     </div>
-    <div class="finding-row">
+    <div class="finding-row sky-checks">
       <label class="field"><span>Airmass shading</span><input id="sky-shade-chk" type="checkbox" checked title="Shade the region beyond the max-airmass circle, where the targets are too low, light gray"></label>
       <label class="field"><span>Constellations</span><input id="sky-cons-chk" type="checkbox" checked title="Draw the constellations' stick figures and figure stars"></label>
       <label class="field"><span>Chart line</span><input id="sky-sync-chk" type="checkbox" checked title="Mark the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there)"></label>
