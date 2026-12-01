@@ -275,15 +275,16 @@ class TestSedModelGrid(unittest.TestCase):
         for the weather report's Units dropdown (~1.1 KiB, same
         day); raised to 536 KiB for the sky view's Chart line, the
         dashed sky-time line on the airmass chart (~0.7 KiB, same
-        day); the page still ships the grid beside itself, not in
-        it).
+        day); raised to 540 KiB for the sky view's Today button and
+        the sweep step recomputed per tick (~2.4 KiB); the page
+        still ships the grid beside itself, not in it).
         """
         self.assertNotIn("__SED_MODELS__", self.page)
         self.assertIn("var SED_MODEL_GRID = null;", self.page)
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 536 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 540 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""

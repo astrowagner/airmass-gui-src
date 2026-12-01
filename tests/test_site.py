@@ -1617,9 +1617,11 @@ class SkySyncLineTests(unittest.TestCase):
     time, labeled with the mean local sidereal time at that instant
     (the RA transiting there), and carries a legend entry. The line
     is absent when the sky view or the option is off, and it follows
-    the sky time as setSkyTime moves it, through the debounced
-    redraw. The chart's window is 2026-11-25, a past date, so the
-    red now marker never falls in it.
+    the sky time as setSkyTime moves it, at each step with a fast
+    redraw while the debounced redraw is pending (the full redraw
+    settling 150 ms after the last step). The chart's window is
+    2026-11-25, a past date, so the red now marker never falls in
+    it.
     """
 
     COLOR = "#38bdf8"
@@ -1811,6 +1813,46 @@ class SkySyncLineTests(unittest.TestCase):
         self.interp.evaljs("state.options.sky = false; draw(); 0")
         self.assertEqual(self._lines(), [])
         self.assertNotIn("Sky view time", self._legend_texts())
+
+    def test_sync_line_follows_continuous_set_sky_time(self):
+        """Continuous setSkyTime moves the line at each step, without waiting for the debounce."""
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("clearTimeout(redrawTimer); redrawTimer = null; 0")
+        ts1 = int(datetime(2026, 11, 25, 8, 0,
+                           tzinfo=timezone.utc).timestamp() * 1000)
+        ts2 = int(datetime(2026, 11, 25, 9, 0,
+                           tzinfo=timezone.utc).timestamp() * 1000)
+        ts3 = int(datetime(2026, 11, 25, 10, 0,
+                           tzinfo=timezone.utc).timestamp() * 1000)
+        # The first call arms the debounced redraw; no line yet.
+        self.interp.evaljs("setSkyTime(%d); 0" % ts1)
+        self.assertEqual(self._lines(), [])
+        # While the debounce is pending, each further step moves the
+        # line at once with a fast redraw that skips the panels.
+        self.interp.evaljs("setSkyTime(%d); 0" % ts2)
+        lines = self._lines()
+        self.assertEqual(len(lines), 1,
+                         "the line did not move while the debounce is pending")
+        plot, v0, v1 = lines[0]["plot"], lines[0]["v0"], lines[0]["v1"]
+        self.assertAlmostEqual(
+            lines[0]["x"], plot["x"] + (ts2 - v0) / (v1 - v0) * plot["w"],
+            delta=0.5)
+        self.interp.evaljs(
+            "__ctx.__strokes = [];"
+            " setSkyTime(%d); 0" % ts3)
+        lines = self._lines()
+        self.assertEqual(len(lines), 1)
+        self.assertAlmostEqual(
+            lines[0]["x"], plot["x"] + (ts3 - v0) / (v1 - v0) * plot["w"],
+            delta=0.5)
+        # The pending full redraw settles at the last step.
+        self.interp.evaljs("__ctx.__strokes = []; flushTimers(); 0")
+        lines = self._lines()
+        self.assertEqual(len(lines), 1)
+        self.assertAlmostEqual(
+            lines[0]["x"], plot["x"] + (ts3 - v0) / (v1 - v0) * plot["w"],
+            delta=0.5)
 
     def test_sync_line_follows_set_sky_time(self):
         """setSkyTime moves the line through the debounced redraw."""
@@ -8915,16 +8957,23 @@ class SkyViewRangeTests(unittest.TestCase):
     containing now (local noon to local noon; before local noon the
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range in
-    about 10 s (33 ms ticks, 300 of them, each advancing a
-    300th of the range's length at the sweep's start), wraps
+    about 10 s (33 ms ticks, each advancing a 300th of the
+    range's current length, so a range that changes mid-sweep is
+    swept in about 10 s from the change), wraps
     at the range end back to the range start, and keeps
     looping until stopped; unchecking the panel or Reset
-    stops it. The readout shows the view time with seconds
+    stops it. The Today button restores the range to the
+    chart's (the sky's default, clearing the own Start and
+    End), keeping the view time clamped to the new range,
+    and stops the live follow. The readout shows the view
+    time with seconds
     (local, LST, and UT). The Live button keeps the range at
     the current day/night and the view time at now, one tick
     per second, until clicked again (or the panel is unchecked,
-    or Reset clicked); the live follow and the play sweep stop
-    each other when the other starts.
+    or Reset clicked, or the range is manually edited); the
+    live follow and the play sweep stop each other when the
+    other starts, and a committed Start or End edit stops the
+    live follow.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -9263,6 +9312,33 @@ class SkyViewRangeTests(unittest.TestCase):
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
 
+    def test_sky_end_edit_stops_live(self):
+        """A committed Start or End edit stops the live follow, keeping the new range."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertIsNotNone(interp.evaljs("__skyLiveTimer"))
+        live_s = interp.evaljs("stampToUtc(state.options.skyStart)")
+        far = live_s + 3 * 86400000
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % far)
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        self.assertIsNone(interp.evaljs("__skyLiveTimer"))
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'), "Live")
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [live_s, far])
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [live_s, far])
+        # A committed Start edit stops it too.
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertIsNotNone(interp.evaljs("__skyLiveTimer"))
+        interp.evaljs('$("sky-start").value = "2026-12-13 06:00"; 0')
+        interp.evaljs('$("sky-start").dispatchEvent({ type: "input" }); 0')
+        self.assertIsNone(interp.evaljs("__skyLiveTimer"))
+        self.assertEqual(interp.evaljs("state.options.skyStart"),
+                         "2026-12-13 06:00")
+
     def test_unchecking_sky_stops_live(self):
         """Unchecking the panel stops the live follow and leaves one pending debounced chart redraw."""
         interp = self._interp()
@@ -9290,6 +9366,48 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("state.options.skyTime"),
                          s + 20 * (e - s) // 300)
 
+    def test_sky_play_sweeps_far_own_range_to_its_end(self):
+        """Play sweeps an own range set far ahead in full, wrapping at its end, not a day end."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        day = 86400000
+        far = s + 3 * day
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % far)
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [s, far])
+        interp.evaljs("skyPlayToggle(); 0")
+        # 5 flushes = 100 ticks = exactly one day: the sweep crosses
+        # the day boundary without wrapping (each step is a 300th of
+        # the 3-day range).
+        for _ in range(5):
+            interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s + day)
+        # One step short of the far end, the next tick wraps to the start.
+        step = (far - s) // 300
+        interp.evaljs("state.options.skyTime = %d; 0" % (s + 299 * step))
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
+        interp.evaljs("skyStopPlay(); 0")
+
+    def test_sky_play_step_follows_the_range(self):
+        """A range that changes mid-sweep is swept in about 10 s from the change."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs("skyPlayToggle(); 0")
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % (s + 3 * 86400000))
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        # The step is a 300th of the new 3-day range (864000 ms),
+        # not the old one-day range's 300th (288000 ms).
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 864000)
+        interp.evaljs("skyStopPlay(); 0")
+
     def test_unchecking_sky_stops_play(self):
         """Unchecking the panel stops the sweep, hides the panel, and
         leaves one pending debounced chart redraw (the sky-time line
@@ -9308,6 +9426,47 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
         self.assertEqual(
             interp.evaljs('String($("sky-panel").style.display)'), "none")
+
+    def test_sky_today_button_restores_chart_range(self):
+        """Today restores the sky range to the chart's; the view time is kept, clamped to it."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        day = 86400000
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % (s + 3 * day))
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        interp.evaljs('$("sky-start").value = localStamp(%d); 0' % (s + 2 * day))
+        interp.evaljs('$("sky-start").dispatchEvent({ type: "input" }); 0')
+        # Moving the start keeps the duration, so the range is
+        # [s + 2 days, s + 5 days].
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [s + 2 * day, s + 5 * day])
+        interp.evaljs("setSkyTime(%d); 0" % (s + 2 * day + 12 * 3600000))
+        interp.evaljs('$("sky-today-btn").click(); 0')
+        self.assertIsNone(interp.evaljs("state.options.skyStart"))
+        self.assertIsNone(interp.evaljs("state.options.skyDays"))
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [s, e])
+        self.assertEqual(interp.evaljs("state.options.skyTime"), e)
+        self.assertEqual(interp.evaljs('String($("sky-start").value)'),
+                         "2026-11-25 00:00")
+        self.assertEqual(interp.evaljs('String($("sky-end").value)'),
+                         "2026-11-26 00:00")
+        # A view time inside the chart's range is kept without clamping.
+        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % (s + 3 * day))
+        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
+        interp.evaljs("setSkyTime(%d); 0" % (s + 3 * 3600000))
+        interp.evaljs('$("sky-today-btn").click(); 0')
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [s, e])
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 3 * 3600000)
+        # It stops the live follow.
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertIsNotNone(interp.evaljs("__skyLiveTimer"))
+        interp.evaljs('$("sky-today-btn").click(); 0')
+        self.assertIsNone(interp.evaljs("__skyLiveTimer"))
+        self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
+                         [s, e])
 
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
