@@ -295,6 +295,13 @@ class SitePageTests(unittest.TestCase):
         self.assertIn("state.options.dusk", self.page)
         self.assertIn("function sunEvents(", self.core)
 
+    def test_hover_text_checkbox(self):
+        """Hover text checkbox and its handler are present, checked by default."""
+        self.assertIn(
+            '<input id="hover-chk" type="checkbox" checked', self.page)
+        self.assertIn("state.options.hoverText = this.checked",
+                      self.page)
+
     def test_footer_credit_and_details(self):
         """Footer info lives in an 'Extra details' dropdown; the credit names author, site, source, and license."""
         self.assertIn('<details id="extra-details">\n<summary>Extra details</summary>\n<ul>', self.page)
@@ -1607,6 +1614,52 @@ class LstAxisTests(unittest.TestCase):
         self.assertEqual([t for t in texts
                           if re.fullmatch(r"\d+(?:\.\d+)?h", t)], [])
         self.assertIn("Local time (America/Phoenix)", texts)
+
+    def test_hover_text_gates_tooltip_text(self):
+        """The Hover text option gates the hover tooltip's text; the crosshair follows the cursor either way."""
+        self._set_state()
+        self.interp.evaljs("view = null; draw(); 0")
+        plot = json.loads(self.interp.evaljs(
+            "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+            " w: lastPlot.w, h: lastPlot.h })"))
+
+        def hover():
+            self.interp.evaljs(
+                '(function () {'
+                '  var ev = { type: "mousemove", clientX: %f,'
+                '    clientY: %f }; ev.preventDefault = function () {}; '
+                '  $("chart").dispatchEvent(ev); })(); 0'
+                % (plot["x"] + plot["w"] / 2,
+                   plot["y"] + plot["h"] / 2))
+
+        hover()
+        self.assertEqual(
+            self.interp.evaljs('String($("tooltip").style.display)'),
+            "block")
+        self.assertEqual(
+            self.interp.evaljs('String($("xhair").style.display)'),
+            "block")
+        self.assertNotEqual(
+            self.interp.evaljs('String($("tooltip").textContent)'), "")
+        # Unchecked: the crosshair still follows, the text is off.
+        self.interp.evaljs('$("hover-chk").checked = false; 0')
+        self.interp.evaljs(
+            '$("hover-chk").dispatchEvent({ type: "change" }); 0')
+        hover()
+        self.assertEqual(
+            self.interp.evaljs('String($("tooltip").style.display)'),
+            "none")
+        self.assertEqual(
+            self.interp.evaljs('String($("xhair").style.display)'),
+            "block")
+        # Rechecked: the text comes back.
+        self.interp.evaljs('$("hover-chk").checked = true; 0')
+        self.interp.evaljs(
+            '$("hover-chk").dispatchEvent({ type: "change" }); 0')
+        hover()
+        self.assertEqual(
+            self.interp.evaljs('String($("tooltip").style.display)'),
+            "block")
 
 
 class SkySyncLineTests(unittest.TestCase):
@@ -8255,7 +8308,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         sky = self._slice('id="sky-panel"', 'id="summary-panel"')
         pos = [sky.index('id="%s"' % c) for c in
                ("sky-start", "sky-end", "sky-slider", "sky-scale",
-                "sky-play-btn", "sky-live-btn", "sky-now-btn",
+                "sky-play-btn", "sky-speed", "sky-live-btn",
+                "sky-now-btn", "sky-today-btn",
                 "sky-shade-chk",
                 "sky-cons-chk", "sky-status", "sky-canvas")]
         self.assertEqual(pos, sorted(pos))
@@ -8263,6 +8317,22 @@ class SkyViewMarkupTests(unittest.TestCase):
                       sky)
         self.assertIn('<input id="sky-cons-chk" type="checkbox" checked',
                       sky)
+
+    def test_sky_speed_dropdown_markup(self):
+        """The Speed dropdown offers the speed multiples in order, 1x first (the default)."""
+        sky = self._slice('id="sky-panel"', 'id="summary-panel"')
+        self.assertIn('<select id="sky-speed"', sky)
+        sel = sky[sky.index('<select id="sky-speed"'):]
+        sel = sel[:sel.index('</select>')]
+        for value, label in (("1", "1x"), ("2", "2x"), ("5", "5x"),
+                             ("10", "10x"), ("100", "100x"),
+                             ("200", "200x"), ("500", "500x"),
+                             ("1000", "1000x")):
+            self.assertIn('<option value="%s">%s</option>' % (value, label),
+                          sel)
+        pos = [sel.index('value="%s"' % v) for v in
+               ("1", "2", "5", "10", "100", "200", "500", "1000")]
+        self.assertEqual(pos, sorted(pos))
 
     def test_normalize_state_sky_shade_and_cons(self):
         """normalizeState defaults skyShade and skyCons to on; false stays."""
@@ -8956,13 +9026,15 @@ class SkyViewRangeTests(unittest.TestCase):
     geodetic longitude), and UT. The Now button sets the range to the day/night
     containing now (local noon to local noon; before local noon the
     window starts at the previous noon, so now is always inside it)
-    and the view time to now. The Play button sweeps the range in
-    about 10 s (33 ms ticks, each advancing a 300th of the
-    range's current length, so a range that changes mid-sweep is
-    swept in about 10 s from the change), wraps
-    at the range end back to the range start, and keeps
-    looping until stopped; unchecking the panel or Reset
-    stops it. The Today button restores the range to the
+    and the view time to now. The Play button sweeps the range at
+    the Speed dropdown's multiple of real time (33 ms ticks, each
+    advancing 33 ms times the speed; 1x the default, up to 1000x,
+    a day in about 86 s; a speed change takes effect from the next
+    tick), wrapping at the range end back to the range start
+    (keeping the overshoot) and keeping looping until stopped;
+    unchecking the panel or Reset stops it, and the Live button
+    resets the Speed to 1x when it starts. The Today button
+    restores the range to the
     chart's (the sky's default, clearing the own Start and
     End), keeping the view time clamped to the new range,
     and stops the live follow. The readout shows the view
@@ -9208,28 +9280,26 @@ class SkyViewRangeTests(unittest.TestCase):
                         % (m.group(4), m.group(5), m.group(6), lst_sec))
 
     def test_play_button_loops_at_range_end(self):
-        """Play sweeps the range in about 10 s (33 ms ticks, 300 total) and loops at the range end."""
+        """Play sweeps the range at the Speed (33 ms per tick at 1x, the default) and loops at the range end."""
         interp = self._interp()
         s, e = self._sky_drawn(interp)
         interp.evaljs("setSkyTime(%d);" % s)
         interp.evaljs('$("sky-play-btn").click(); 0')
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
-        for _ in range(14):
-            interp.evaljs("flushTimers(); 0")
-        self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 280 * (e - s) // 300)
-        # The 15th flush (20 ticks) completes the 300 ticks of a full
-        # range: the tick lands exactly on the range end and wraps
-        # back to the range start, still running.
-        interp.evaljs("flushTimers(); 0")
-        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
-        self.assertEqual(
-            interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
-        # The loop advances from the range start on the next ticks.
+        # 1x is 33 ms of the range per 33 ms tick; one flushTimers
+        # is 20 ticks.
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 20 * (e - s) // 300)
+                         s + 20 * 33)
+        # A tick that lands past the range end wraps back to the
+        # range start, keeping the overshoot.
+        interp.evaljs("state.options.skyTime = %d; 0" % (e - 10))
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 23)
         # Stopping leaves one debounced chart redraw pending.
         interp.evaljs('$("sky-play-btn").click(); 0')
         self.assertEqual(
@@ -9287,15 +9357,11 @@ class SkyViewRangeTests(unittest.TestCase):
             interp.evaljs('String($("sky-live-btn").textContent)'), "Live")
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
-        # The live range is 2026-12-14/15 local noon to noon
-        # (86400000 ms), so each sweep tick advances 288000 ms; one
-        # flushTimers (20 ticks) advances 20 of them from now.
-        s = int(datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc)
-                .timestamp() * 1000)
-        step = 86400000 // 300
+        # At 1x (the default Speed) each sweep tick advances 33 ms;
+        # one flushTimers (20 ticks) advances 660 ms from now.
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         self.NOW + 20 * step)
+                         self.NOW + 20 * 33)
         # The follow stays stopped while the sweep runs; stopping the
         # sweep and going live again snaps the view time back to now.
         interp.evaljs('$("sky-play-btn").click(); 0')
@@ -9364,7 +9430,7 @@ class SkyViewRangeTests(unittest.TestCase):
             interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 20 * (e - s) // 300)
+                         s + 20 * 33)
 
     def test_sky_play_sweeps_far_own_range_to_its_end(self):
         """Play sweeps an own range set far ahead in full, wrapping at its end, not a day end."""
@@ -9376,37 +9442,88 @@ class SkyViewRangeTests(unittest.TestCase):
         interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
         self.assertEqual(json.loads(interp.evaljs("JSON.stringify(skyRange())")),
                          [s, far])
+        interp.evaljs("state.options.skySpeed = 1000; 0")
         interp.evaljs("skyPlayToggle(); 0")
-        # 5 flushes = 100 ticks = exactly one day: the sweep crosses
-        # the day boundary without wrapping (each step is a 300th of
-        # the 3-day range).
-        for _ in range(5):
-            interp.evaljs("flushTimers(); 0")
-        self.assertEqual(interp.evaljs("state.options.skyTime"), s + day)
-        # One step short of the far end, the next tick wraps to the start.
-        step = (far - s) // 300
-        interp.evaljs("state.options.skyTime = %d; 0" % (s + 299 * step))
+        # At 1000x each tick advances 33000 ms: the tick landing
+        # exactly on the day boundary after the start crosses it
+        # without wrapping (the far range end, not the day end, is
+        # where the sweep wraps).
+        interp.evaljs("state.options.skyTime = %d; 0" % (s + day - 33000))
         interp.evaljs(
             "(function () { var fn = __timers[__skyPlayTimer];"
             " delete __timers[__skyPlayTimer]; fn(); })(); 0")
-        self.assertEqual(interp.evaljs("state.options.skyTime"), s)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s + day)
+        # A tick past the far end wraps back to the range start,
+        # keeping the overshoot.
+        interp.evaljs("state.options.skyTime = %d; 0" % (far - 23000))
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), s + 10000)
         interp.evaljs("skyStopPlay(); 0")
 
-    def test_sky_play_step_follows_the_range(self):
-        """A range that changes mid-sweep is swept in about 10 s from the change."""
+    def test_sky_play_speed_change_takes_effect_next_tick(self):
+        """A speed change mid-sweep takes effect from the next tick."""
         interp = self._interp()
         s, e = self._pin_range(interp)
         interp.evaljs("skyPlayToggle(); 0")
-        interp.evaljs('$("sky-end").value = localStamp(%d); 0' % (s + 3 * 86400000))
-        interp.evaljs('$("sky-end").dispatchEvent({ type: "input" }); 0')
         interp.evaljs(
             "(function () { var fn = __timers[__skyPlayTimer];"
             " delete __timers[__skyPlayTimer]; fn(); })(); 0")
-        # The step is a 300th of the new 3-day range (864000 ms),
-        # not the old one-day range's 300th (288000 ms).
         self.assertEqual(interp.evaljs("state.options.skyTime"),
-                         s + 864000)
+                         s + 33)
+        interp.evaljs('$("sky-speed").value = "1000"; 0')
+        interp.evaljs('$("sky-speed").dispatchEvent({ type: "change" }); 0')
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 33 + 33000)
         interp.evaljs("skyStopPlay(); 0")
+
+    def test_normalize_state_sky_speed(self):
+        """normalizeState keeps skySpeed only as a dropdown value, defaulting to 1."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertEqual(opts["skySpeed"], 1)
+        for junk in (7, -1, 0, 1.5):
+            opts = json.loads(interp.evaljs(
+                "JSON.stringify(normalizeState("
+                "{ options: { skySpeed: %s } }).options)" % junk))
+            self.assertEqual(opts["skySpeed"], 1)
+        opts = json.loads(interp.evaljs(
+            'JSON.stringify(normalizeState('
+            '{ options: { skySpeed: "junk" } }).options)'))
+        self.assertEqual(opts["skySpeed"], 1)
+        for ok in (1, 2, 5, 10, 100, 200, 500, 1000):
+            opts = json.loads(interp.evaljs(
+                "JSON.stringify(normalizeState("
+                "{ options: { skySpeed: %s } }).options)" % ok))
+            self.assertEqual(opts["skySpeed"], ok)
+
+    def test_sky_speed_change_updates_state(self):
+        """Changing the Speed dropdown writes skySpeed to the state and storage, and syncs back."""
+        interp = self._interp()
+        interp.evaljs('$("sky-speed").value = "200"; 0')
+        interp.evaljs('$("sky-speed").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(interp.evaljs("state.options.skySpeed"), 200)
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertEqual(stored["options"]["skySpeed"], 200)
+        interp.evaljs('state.options.skySpeed = 500; syncAllControls(); 0')
+        self.assertEqual(interp.evaljs('$("sky-speed").value'), "500")
+
+    def test_sky_live_resets_speed_to_one(self):
+        """Starting the live follow resets the Speed to 1x."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs("state.options.skySpeed = 1000; 0")
+        interp.evaljs('$("sky-speed").value = "1000"; 0')
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skySpeed"), 1)
+        self.assertEqual(interp.evaljs('$("sky-speed").value'), "1")
+        interp.evaljs('$("sky-live-btn").click(); 0')
 
     def test_unchecking_sky_stops_play(self):
         """Unchecking the panel stops the sweep, hides the panel, and
