@@ -7030,7 +7030,9 @@ class JsCoreNumericTests(unittest.TestCase):
 
     def test_moon_glyph_illum_label(self):
         """The midnight moon glyph is radius 8 and carries its % illumination."""
-        self.assertIn("drawMoonGlyph(mnx, plot.y + 26, 8, mni.elongDeg)", self.page)
+        self.assertIn(
+            "drawMoonGlyph(ctx, mnx, plot.y + 26, 8, mni.elongDeg)",
+            self.page)
         self.assertIn('Math.round(mni.illum * 100) + "%"', self.page)
         self.assertIn("mnSpPx > 46", self.page)
 
@@ -8312,6 +8314,12 @@ class SkyViewMarkupTests(unittest.TestCase):
                 "sky-now-btn", "sky-today-btn",
                 "sky-shade-chk",
                 "sky-cons-chk", "sky-status", "sky-canvas")]
+        pos2 = [sky.index('id="%s"' % c) for c in
+               ("sky-shade-chk", "sky-cons-chk", "sky-sync-chk",
+                "sky-meridian-chk", "sky-zenith-chk",
+                "sky-sun-chk", "sky-moon-chk",
+                "sky-day-chk", "sky-status", "sky-canvas")]
+        self.assertEqual(pos2, sorted(pos2))
         self.assertEqual(pos, sorted(pos))
         self.assertIn('<input id="sky-shade-chk" type="checkbox" checked',
                       sky)
@@ -8455,6 +8463,195 @@ class SkyViewMarkupTests(unittest.TestCase):
         block = self.page[i:self.page.index("}", i)]
         self.assertIn("white-space: nowrap", block)
         self.assertIn("monospace", block)
+
+
+    def test_sky_sun_moon_and_day_checkboxes(self):
+        """The Sun, Moon, and Day background boxes are on by default, in order after the Zenith box."""
+        sky = self._slice('id="sky-panel"', 'id="summary-panel"')
+        pos = [sky.index('id="%s"' % c) for c in
+               ("sky-zenith-chk", "sky-sun-chk", "sky-moon-chk",
+                "sky-day-chk", "sky-status")]
+        self.assertEqual(pos, sorted(pos))
+        for cid in ("sky-sun-chk", "sky-moon-chk", "sky-day-chk"):
+            self.assertIn('<input id="%s" type="checkbox" checked' % cid,
+                          sky)
+
+    def test_normalize_state_sky_sun_moon_and_day(self):
+        """normalizeState defaults skySun, skyMoon, and skyDay to on; false stays."""
+        interp = self._interp()
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ options: {} }).options)"))
+        self.assertTrue(opts["skySun"])
+        self.assertTrue(opts["skyMoon"])
+        self.assertTrue(opts["skyDay"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skySun: false, skyMoon: false,"
+            " skyDay: false } }).options)"))
+        self.assertFalse(opts["skySun"])
+        self.assertFalse(opts["skyMoon"])
+        self.assertFalse(opts["skyDay"])
+        opts = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState("
+            "{ options: { skySun: 'x', skyMoon: 0, skyDay: 1 } })"
+            ".options)"))
+        self.assertTrue(opts["skySun"])
+        self.assertTrue(opts["skyMoon"])
+        self.assertTrue(opts["skyDay"])
+
+    def test_sky_sun_checkbox_toggles_state(self):
+        """Toggling the Sun box writes skySun and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-sun-chk").checked = false; 0')
+        interp.evaljs(
+            '$("sky-sun-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skySun === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skySun"])
+        interp.evaljs('$("sky-sun-chk").checked = true; 0')
+        interp.evaljs(
+            '$("sky-sun-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skySun === true"))
+        interp.evaljs('state.options.skySun = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-sun-chk").checked === true'))
+
+    def test_sky_moon_checkbox_toggles_state(self):
+        """Toggling the Moon box writes skyMoon and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-moon-chk").checked = false; 0')
+        interp.evaljs(
+            '$("sky-moon-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skyMoon === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skyMoon"])
+        interp.evaljs('$("sky-moon-chk").checked = true; 0')
+        interp.evaljs(
+            '$("sky-moon-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skyMoon === true"))
+        interp.evaljs('state.options.skyMoon = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-moon-chk").checked === true'))
+
+    def test_sky_day_checkbox_toggles_state(self):
+        """Toggling the Day background box writes skyDay and re-syncs the control."""
+        interp = self._interp()
+        interp.evaljs('$("sky-day-chk").checked = false; 0')
+        interp.evaljs(
+            '$("sky-day-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertFalse(interp.evaljs("state.options.skyDay === true"))
+        stored = json.loads(interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertFalse(stored["options"]["skyDay"])
+        interp.evaljs('$("sky-day-chk").checked = true; 0')
+        interp.evaljs(
+            '$("sky-day-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertTrue(interp.evaljs("state.options.skyDay === true"))
+        interp.evaljs('state.options.skyDay = false; syncAllControls(); 0')
+        self.assertFalse(interp.evaljs(
+            '$("sky-day-chk").checked === true'))
+
+    def test_sky_point_ra_hours(self):
+        """skyPointRaHours agrees with horizonCoords, and with skyPoint minus its precession."""
+        interp = self._interp()
+        out = json.loads(interp.evaljs(
+            "(function () {"
+            "  var jd = 2460000.5, lat = 39.2, lon = -111.5;"
+            "  var c = { x: 400, y: 250 }, r = 226;"
+            "  var hz = horizonCoords(5.5, 20, jd, lat, lon);"
+            "  var p = skyPointRaHours(5.5, 20, jd, lat, lon, c, r);"
+            "  var co = precessIcrsToTete(100.5, 42.25, jd);"
+            "  var a = skyPoint(100.5, 42.25, jd, lat, lon, c, r);"
+            "  var b = skyPointRaHours(co.raDeg / 15, co.dec, jd, lat, lon,"
+            "                          c, r);"
+            "  var z = skyPointRaHours(lstDeg(jd, lon) / 15, lat, jd,"
+            "                          lat, lon, c, r);"
+            "  return JSON.stringify({ hz: hz, p: p, a: a, b: b, z: z });"
+            "})()"))
+        self.assertEqual(out["p"]["alt"], out["hz"]["alt"])
+        self.assertEqual(out["p"]["az"], out["hz"]["az"])
+        self.assertEqual(out["a"], out["b"])
+        self.assertAlmostEqual(out["z"]["alt"], 90.0, places=5)
+        self.assertAlmostEqual(out["z"]["x"], 400.0, places=6)
+        self.assertAlmostEqual(out["z"]["y"], 250.0, places=6)
+
+    def test_day_sky_alpha(self):
+        """daySkyAlpha: 1 at and above the horizon, 0 at -6 deg or below, linear in between."""
+        interp = self._interp()
+        self.assertEqual(interp.evaljs("daySkyAlpha(5)"), 1)
+        self.assertEqual(interp.evaljs("daySkyAlpha(0)"), 1)
+        self.assertEqual(interp.evaljs("daySkyAlpha(-6)"), 0)
+        self.assertEqual(interp.evaljs("daySkyAlpha(-9)"), 0)
+        self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-3)"), 0.5)
+        self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-1.5)"), 0.75)
+        self.assertAlmostEqual(interp.evaljs("daySkyAlpha(-4.5)"), 0.25)
+
+    def test_sun_symbol_and_moon_glyph_take_a_context(self):
+        """drawSunSymbol and drawMoonGlyph draw on the context passed in, in the theme colors."""
+        interp = self._interp()
+        out = json.loads(interp.evaljs(
+            "(function () {"
+            "  var rec = [];"
+            "  var fake = {"
+            "    fillStyle: '', lineWidth: 0, strokeStyle: '',"
+            "    beginPath: function () {}, arc: function () {},"
+            "    moveTo: function () {}, lineTo: function () {},"
+            "    ellipse: function () {}, closePath: function () {},"
+            "    fill: function () { rec.push(this.fillStyle); },"
+            "    stroke: function () {}"
+            "  };"
+            "  drawSunSymbol(fake, 100, 80);"
+            "  drawMoonGlyph(fake, 100, 80, 6, 90);"
+            "  return JSON.stringify({ fills: rec,"
+            "    theme: { storm: THEME.storm, dim: THEME.fg_dim } });"
+            "})()"))
+        self.assertEqual(out["fills"][0], out["theme"]["storm"])
+        self.assertEqual(out["fills"][1], out["theme"]["dim"])
+
+    def test_red_theme_day_shade_differs_from_sky_blue(self):
+        """The red theme's day-shade color (the day background's red-mode tint) is not the light blue."""
+        interp = self._interp()
+        interp.evaljs('applyTheme("red"); 0')
+        self.assertTrue(interp.evaljs(
+            'THEME.shade.day !== SKY_DAY_BLUE'))
+
+    def test_sky_draws_with_sun_up(self):
+        """drawSky with the new options on at local noon: the sun is up and the draw settles clean."""
+        interp = self._interp()
+        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
+                      " state.time_range.days = 1.0;"
+                      " state.options.sky = true; 0")
+        interp.evaljs(
+            "setSkyTime(startUtcMs() + 12 * 3600000); 0")
+        interp.evaljs("drawSky(); 0")
+        interp.evaljs(
+            "(async function () {"
+            "  for (var q = 0; q < 40; q++) await Promise.resolve();"
+            "  try {"
+            "    if (!SKY_CONSTELLATIONS)"
+            "      throw new Error('SKY_CONSTELLATIONS not set');"
+            "    __svDone = true;"
+            "  } catch (err) {"
+            "    __svErr = String((err && err.message) || err);"
+            "    __svDone = true;"
+            "  }"
+            "})(); 0")
+        for _ in range(10):
+            interp.evaljs("0")
+        self.assertTrue(interp.evaljs("__svDone === true"),
+                        "the async settle did not finish")
+        self.assertIsNone(interp.evaljs(
+            "(typeof __svErr === 'undefined') ? null : __svErr"))
+        interp.evaljs("drawSky(); 0")
+        self.assertIsNotNone(interp.evaljs("SKY_VIEW"))
+        self.assertGreaterEqual(interp.evaljs(
+            "skyPointRaHours(sunRaDec(jdFromUtcMs("
+            "state.options.skyTime)).raH, sunRaDec(jdFromUtcMs("
+            "state.options.skyTime)).dec, jdFromUtcMs("
+            "state.options.skyTime), state.observatory.lat,"
+            " state.observatory.lon, SKY_VIEW.c, SKY_VIEW.r).alt"), 0)
 
 
 class SkyScaleSliderAlignmentTests(unittest.TestCase):
@@ -8754,6 +8951,9 @@ class SkyViewScaleTests(unittest.TestCase):
         try:
             interp.evaljs("state.options.skyMeridian = false;"
                           " state.options.skyZenith = false;"
+                          " state.options.skySun = false;"
+                          " state.options.skyMoon = false;"
+                          " state.options.skyDay = false;"
                           " state.options.skyCons = true; drawSky(); 0")
             on = interp.evaljs("__lt")
             interp.evaljs("__lt = 0;"

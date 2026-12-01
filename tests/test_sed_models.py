@@ -278,15 +278,17 @@ class TestSedModelGrid(unittest.TestCase):
         day); raised to 540 KiB for the sky view's Today button and
         the sweep step recomputed per tick (~2.4 KiB); raised to
         541 KiB for the sky play's 2000x, 5000x, and 10000x speed
-        options (~0.1 KiB); the page still ships the grid beside
-        itself, not in it).
+        options (~0.1 KiB); raised to 552 KiB for the sky view's
+        Sun and Moon symbols (each with its own checkbox) and the
+        day-sky background's twilight fade (~7.2 KiB); the page
+        still ships the grid beside itself, not in it).
         """
         self.assertNotIn("__SED_MODELS__", self.page)
         self.assertIn("var SED_MODEL_GRID = null;", self.page)
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 541 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 552 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""
