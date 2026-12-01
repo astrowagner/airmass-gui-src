@@ -8030,7 +8030,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         sky = self._slice('id="sky-panel"', 'id="summary-panel"')
         pos = [sky.index('id="%s"' % c) for c in
                ("sky-start", "sky-end", "sky-slider", "sky-scale",
-                "sky-play-btn", "sky-now-btn", "sky-shade-chk",
+                "sky-play-btn", "sky-live-btn", "sky-now-btn",
+                "sky-shade-chk",
                 "sky-cons-chk", "sky-status", "sky-canvas")]
         self.assertEqual(pos, sorted(pos))
         self.assertIn('<input id="sky-shade-chk" type="checkbox" checked',
@@ -8730,11 +8731,15 @@ class SkyViewRangeTests(unittest.TestCase):
     geodetic longitude), and UT. The Now button sets the range to the day/night
     containing now (local noon to local noon; before local noon the
     window starts at the previous noon, so now is always inside it)
-    and the view time to now. The Play button sweeps the range at
-    in about 10 s (33 ms ticks, 300 of them, each advancing a
+    and the view time to now. The Play button sweeps the range in
+    about 10 s (33 ms ticks, 300 of them, each advancing a
     300th of the range's length at the sweep's start), stops
     at the range end, and a replay after finishing restarts from the
-    range start; unchecking the panel or Reset stops it.
+    range start; unchecking the panel or Reset stops it. The Live
+    button keeps the range at the current day/night and the view
+    time at now, one tick per second, until clicked again (or the
+    panel is unchecked, or Reset clicked); the live follow and the
+    play sweep stop each other when the other starts.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -8980,6 +8985,94 @@ class SkyViewRangeTests(unittest.TestCase):
         self.assertEqual(
             interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
         # The final setSkyTime leaves one debounced chart redraw pending.
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
+
+    def test_live_button_follows_now_and_stops(self):
+        """Live keeps the range at the current day/night and the view time at now, one tick per second."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'),
+            "Stop live")
+        # NOW is 2026-12-15 12:00 UTC = 05:00 local, before local
+        # noon, so the window is 2026-12-14 12:00 local through
+        # 2026-12-15 12:00 local.
+        self.assertEqual(interp.evaljs("state.options.skyStart"),
+                         "2026-12-14 12:00")
+        self.assertEqual(interp.evaljs("state.options.skyDays"), 1)
+        self.assertEqual(interp.evaljs("state.options.skyTime"), self.NOW)
+        self.assertEqual(interp.evaljs('String($("sky-start").value)'),
+                         "2026-12-14 12:00")
+        self.assertEqual(interp.evaljs('String($("sky-end").value)'),
+                         "2026-12-15 12:00")
+        # Advance the clock; the follow keeps the view time at now.
+        later = self.NOW + 3600000
+        interp.evaljs("Date.now = function () { return %d; }; 0" % later)
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), later)
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'),
+            "Stop live")
+        # Clicking again stops the follow; the last setSkyTime leaves
+        # one debounced chart redraw pending.
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'), "Live")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
+
+    def test_live_and_play_stop_each_other(self):
+        """The live follow and the play sweep stop each other when the other starts."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertEqual(interp.evaljs("state.options.skyTime"), self.NOW)
+        # The sweep starts on the live day/night range and stops the
+        # follow.
+        interp.evaljs('$("sky-play-btn").click(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'), "Live")
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Stop")
+        # The live range is 2026-12-14/15 local noon to noon
+        # (86400000 ms), so each sweep tick advances 288000 ms; one
+        # flushTimers (20 ticks) advances 20 of them from now.
+        s = int(datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc)
+                .timestamp() * 1000)
+        step = 86400000 // 300
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         self.NOW + 20 * step)
+        # The follow stays stopped while the sweep runs; stopping the
+        # sweep and going live again snaps the view time back to now.
+        interp.evaljs('$("sky-play-btn").click(); 0')
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-play-btn").textContent)'), "Play")
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'),
+            "Stop live")
+        self.assertEqual(interp.evaljs("state.options.skyTime"), self.NOW)
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        # One debounced chart redraw pending from the last setSkyTime.
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
+        interp.evaljs("flushTimers(); 0")
+        self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)
+
+    def test_unchecking_sky_stops_live(self):
+        """Unchecking the panel stops the live follow and leaves one pending debounced chart redraw."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs('$("sky-live-btn").click(); 0')
+        interp.evaljs("flushTimers(); 0")
+        interp.evaljs('$("sky-chk").checked = false; 0')
+        interp.evaljs('$("sky-chk").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(
+            interp.evaljs('String($("sky-live-btn").textContent)'), "Live")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 1)
         interp.evaljs("flushTimers(); 0")
         self.assertEqual(interp.evaljs("Object.keys(__timers).length"), 0)

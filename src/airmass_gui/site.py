@@ -675,6 +675,7 @@ footer li { margin-bottom: 0.2rem; }
         <div class="sky-scale" id="sky-scale" title="The sun's rise and set over the range; up-arrow rising, down-arrow setting"></div>
       </div>
       <button id="sky-play-btn" title="Sweep the range in about 10 s">Play</button>
+      <button id="sky-live-btn" title="Keep the sky view live with the current time: the range becomes the current day/night (local noon to noon) and the view time follows now, refreshed once a second; click again to stop">Live</button>
       <button id="sky-now-btn" title="Set the range to the current day/night (local noon to noon) and the view time to now">Now</button>
       <span id="sky-time-label" class="status"></span>
     </div>
@@ -745,7 +746,7 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
-<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, and the Play button sweeps the range in about 10 s, each choice clamped to the range; the readout gives it in the sky&rsquo;s time zone, the local sidereal time, and in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range: one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; when labels crowd, the labels drop while the ticks stay. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second; click it again to stop), and the Play button sweeps the range in about 10 s, each choice clamped to the range; the readout gives it in the sky&rsquo;s time zone, the local sidereal time, and in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range: one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; when labels crowd, the labels drop while the ticks stay. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, or Red for night observing; the choice is remembered in this browser.</li>
@@ -789,7 +790,7 @@ three-decimal exponential notation for the Vega-calibrated bands
 record states one; it hides when the pointer leaves the point or
 the canvas, when the panel updates or the canvases redraw, and
 while a panel or plot drag is in progress.</li>
-<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The canvas&rsquo;s height is the panel&rsquo;s height minus its header&rsquo;s height (the canvas&rsquo;s offset from the panel&rsquo;s top plus the panel&rsquo;s bottom padding, read from the layout), so it starts at 670 px (0.85 times the previous 788 px), above the 200 px floor a manual panel height allows, and stays put as the header&rsquo;s rows change. The scale bar under the slider marks the sun&rsquo;s rise and set of the range with one tick per 0&deg; crossing placed at the crossing&rsquo;s fraction of the bar&rsquo;s width (the bar is inset by half the 14 px thumb width at each end, so each tick sits where the slider&rsquo;s thumb is at that time), its label &mdash; above the tick, in the bar&rsquo;s top strip &mdash; the local time plus an up- or down-arrow for rising or setting; a label whose center would come within 52 px of the previous kept label&rsquo;s is dropped, its tick kept. With the Airmass shading option (default on), the annulus from r&middot;cos(altFromAirmass(threshold)) to the rim is filled light gray; the constellation figures and figure stars are drawn only while the Constellations option (default on) is set; a dashed line across the meridian (from the northern horizon point through the zenith to the southern one) is drawn while the Meridian option (default on) is set, and an X at the zenith while the Zenith option (default on) is set. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), the Now button (which also sets the range to the current day/night, local noon to noon), or the Play button&rsquo;s sweep (33 ms ticks, 300 of them, each advancing a 300th of the range&rsquo;s length at the sweep&rsquo;s start, so the whole range plays in about 10 s; it stops at the range end; a replay after finishing restarts from the range start) &mdash; is clamped to the range, which is the sky view&rsquo;s own Start and End (options skyStart, a normalized stamp, and skyDays, in days; the pair is rejected when either is unusable, and the chart&rsquo;s range while the pair is unset, the first edit to either field materializing the own range from the displayed start and duration), and the readout shows it in the observatory&rsquo;s local time, the mean local sidereal time (Meeus GMST plus the geodetic longitude), and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time. Hovering a figure star (within 8 px of it) shows its name and V magnitude in a tooltip beside the star; the name is the star&rsquo;s proper name where the common-name file lists one, its Bayer or Flamsteed designation where only a designation is listed, and its Hipparcos id where neither; clicking a star opens its CDS Simbad object page in a new tab (the exact Hipparcos-id lookup, so a star with only a catalogue name still reaches its record). With the Chart line option (default on), the airmass chart carries a dashed line at the sky time, a small circle on the top border, and a legend entry, labeled with the mean local sidereal time at that instant (the RA transiting there); it is drawn only while the sky view is on and the sky time lies in the chart's window, and it follows the sky time as the slider, wheel, Now, or Play moves it (each change schedules the chart's debounced redraw).</li>
+<li>Sky view: with the Sky view checkbox on, a circle is the horizon (zenith at the center, north up, east left, N, E, S, W just outside it); a target&rsquo;s altitude a maps to a radius r&middot;cos(a) from the center by the same precession-and-horizon transform as the airmass chart, so the view and the chart&rsquo;s curves never disagree. The canvas&rsquo;s height is the panel&rsquo;s height minus its header&rsquo;s height (the canvas&rsquo;s offset from the panel&rsquo;s top plus the panel&rsquo;s bottom padding, read from the layout), so it starts at 670 px (0.85 times the previous 788 px), above the 200 px floor a manual panel height allows, and stays put as the header&rsquo;s rows change. The scale bar under the slider marks the sun&rsquo;s rise and set of the range with one tick per 0&deg; crossing placed at the crossing&rsquo;s fraction of the bar&rsquo;s width (the bar is inset by half the 14 px thumb width at each end, so each tick sits where the slider&rsquo;s thumb is at that time), its label &mdash; above the tick, in the bar&rsquo;s top strip &mdash; the local time plus an up- or down-arrow for rising or setting; a label whose center would come within 52 px of the previous kept label&rsquo;s is dropped, its tick kept. With the Airmass shading option (default on), the annulus from r&middot;cos(altFromAirmass(threshold)) to the rim is filled light gray; the constellation figures and figure stars are drawn only while the Constellations option (default on) is set; a dashed line across the meridian (from the northern horizon point through the zenith to the southern one) is drawn while the Meridian option (default on) is set, and an X at the zenith while the Zenith option (default on) is set. The 88 modern constellations&rsquo; IAU stick figures and figure stars come from Stellarium&rsquo;s modern sky culture with Hipparcos J2000 coordinates (read 2026-11-30), fetched from constellations.json beside the page on first use; a target below the horizon is dimmed just outside the circle, at the point where it next crosses the horizon (its rising point, so the marker stays still while the target is down), and a target that never rises is not marked. The sky time &mdash; the slider, the ctrl/⌘ wheel (15-minute steps; a plain wheel scrolls the page), the Now button (which also sets the range to the current day/night, local noon to noon), the Live button (which keeps the range at the current day/night and the view time at now, one tick per second, until clicked again), or the Play button&rsquo;s sweep (33 ms ticks, 300 of them, each advancing a 300th of the range&rsquo;s length at the sweep&rsquo;s start, so the whole range plays in about 10 s; it stops at the range end; a replay after finishing restarts from the range start) &mdash; is clamped to the range, which is the sky view&rsquo;s own Start and End (options skyStart, a normalized stamp, and skyDays, in days; the pair is rejected when either is unusable, and the chart&rsquo;s range while the pair is unset, the first edit to either field materializing the own range from the displayed start and duration), and the readout shows it in the observatory&rsquo;s local time, the mean local sidereal time (Meeus GMST plus the geodetic longitude), and in UT, and a PDF printed at any moment shows the view at the slider&rsquo;s time. Hovering a figure star (within 8 px of it) shows its name and V magnitude in a tooltip beside the star; the name is the star&rsquo;s proper name where the common-name file lists one, its Bayer or Flamsteed designation where only a designation is listed, and its Hipparcos id where neither; clicking a star opens its CDS Simbad object page in a new tab (the exact Hipparcos-id lookup, so a star with only a catalogue name still reaches its record). With the Chart line option (default on), the airmass chart carries a dashed line at the sky time, a small circle on the top border, and a legend entry, labeled with the mean local sidereal time at that instant (the RA transiting there); it is drawn only while the sky view is on and the sky time lies in the chart's window, and it follows the sky time as the slider, wheel, Now, Live, or Play moves it (each change schedules the chart's debounced redraw).</li>
 <li>Moon: with Moon checked, a dashed curve shows the Moon&rsquo;s airmass as seen from the observatory (topocentric position, geocentric position plus diurnal parallax) and the tooltip adds its altitude, illumination fraction, phase name, and angular separation from each target.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
@@ -5442,6 +5443,9 @@ function skyStopPlay() {
  * sweep stops itself at the range end and follows the range if it
  * changes mid-sweep (setSkyTime clamps).
  *
+ * Starting the sweep stops the live follow (skyLiveToggle), and
+ * starting the live follow stops the sweep.
+ *
  * Outputs: state.options.skyTime advanced on every tick; the sky
  *     view redrawn at each; the button's label Play or Stop;
  *     __skyPlayTimer the pending timer, or null while stopped.
@@ -5451,6 +5455,7 @@ function skyPlayToggle() {
     skyStopPlay();
     return;
   }
+  skyStopLive();
   var r = skyRange();
   if (r == null) return;
   var s = r[0];
@@ -5476,6 +5481,68 @@ function skyPlayToggle() {
     __skyPlayTimer = setTimeout(tick, 33);
   };
   __skyPlayTimer = setTimeout(tick, 33);
+}
+
+/**
+ * The sky view's live-follow timer id (or null while stopped).
+ */
+var __skyLiveTimer = null;
+
+/**
+ * Stop the sky view's live follow.
+ *
+ * A no-op when it is not running.
+ *
+ * Outputs: the pending live timer cleared; the live button's
+ *     label back to Live.
+ */
+function skyStopLive() {
+  if (__skyLiveTimer != null) {
+    clearTimeout(__skyLiveTimer);
+    __skyLiveTimer = null;
+  }
+  var b = $("sky-live-btn");
+  if (b) b.textContent = "Live";
+}
+
+/**
+ * Start or stop the sky view's live follow.
+ *
+ * While on, once a second the range is set to the current day/night
+ * (local noon to local noon, skyNowStart, as the Now button sets
+ * it) and the view time to now, so the view always shows the sky
+ * right now; a local noon crossing moves the range's start by a
+ * day and the view follows. Starting it stops the play sweep
+ * (skyPlayToggle stops it when the sweep starts), and it stops on a
+ * second click, on unchecking the panel, or on Reset.
+ *
+ * Outputs: on every tick state.options.skyStart and skyDays set to
+ *     the current day/night, the Start and End fields updated, and
+ *     state.options.skyTime set to now; the sky view redrawn at
+ *     each tick, and the airmass chart's sky-time line moved; the
+ *     button's label Live or Stop live; __skyLiveTimer the pending
+ *     timer, or null while stopped.
+ */
+function skyLiveToggle() {
+  if (__skyLiveTimer != null) {
+    skyStopLive();
+    return;
+  }
+  skyStopPlay();
+  var b = $("sky-live-btn");
+  if (b) b.textContent = "Stop live";
+  var tick = function () {
+    var startMs = skyNowStart();
+    state.options.skyStart = localStamp(startMs);
+    state.options.skyDays = 1;
+    var r = skyRange();
+    $("sky-start").value = localStamp(startMs);
+    $("sky-end").value = r == null ? "" : localStamp(r[1]);
+    setSkyTime(Date.now());
+    saveState();
+    __skyLiveTimer = setTimeout(tick, 1000);
+  };
+  tick();
 }
 
 /**
@@ -5793,8 +5860,9 @@ function renderSkyScale(s, e) {
  * target that never rises is not marked. The view time is skyTimeMs
  * over the sky view's own range (skyRange: its own Start and End
  * fields when set, else the chart's range); the slider, the ctrl/⌘
- * wheel's 15-minute steps, the Now button, and the Play button's
- * sweep (skyPlayToggle, about 10 s per range) all set it through
+ * wheel's 15-minute steps, the Now button, the Live button's follow
+ * (skyLiveToggle), and the Play button's sweep (skyPlayToggle,
+ * about 10 s per range) all set it through
  * setSkyTime, and the readout gives it in the observatory's local
  * time, the mean local sidereal time, and UT. Beyond the
  * max-airmass circle (the annulus from
@@ -12171,6 +12239,7 @@ $("sky-chk").addEventListener("change", function () {
   state.options.sky = this.checked;
   $("sky-panel").style.display = this.checked ? "" : "none";
   skyStopPlay();
+  skyStopLive();
   if (this.checked) drawSky();
   saveState();
   scheduleRedraw();
@@ -12218,6 +12287,9 @@ $("sky-now-btn").addEventListener("click", function () {
   saveState();
 });
 $("sky-play-btn").addEventListener("click", skyPlayToggle);
+// Live: keep the range at the current day/night and the view time
+// at now, one tick per second (skyLiveToggle); click again to stop.
+$("sky-live-btn").addEventListener("click", skyLiveToggle);
 // Sky Start stamp: the sky view's own range. While the view follows
 // the chart's range, the first edit materializes an own range from
 // the displayed (start, duration); afterwards the sky range is
@@ -12733,6 +12805,7 @@ $("notes-chk").addEventListener("change", function () {
 // recentering its range on tonight's local midnight.
 $("reset-btn").addEventListener("click", function () {
   skyStopPlay();
+  skyStopLive();
   try { localStorage.removeItem(STATE_KEY); } catch (e) { /* ignore */ }
   state = normalizeState(deepCopy(INITIAL));
   state.time_range.start = todayStart(state);
