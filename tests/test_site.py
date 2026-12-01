@@ -8306,10 +8306,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertIn('id="bands-chk"', summ)
 
     def test_sky_panel_markup_order(self):
-        """Sky panel: one control row (date fields, slider cell with its scale bar, the buttons, the speed dropdown, the checkboxes, the readout), status, canvas."""
+        """Sky panel: date row, slider row (the scale bar in the slider's cell), the checkboxes, status, canvas."""
         sky = self._slice('id="sky-panel"', 'id="summary-panel"')
-        self.assertIn('<div class="finding-row sky-controls">', sky)
-        self.assertEqual(sky.count('<div class="finding-row'), 1)
         pos = [sky.index('id="%s"' % c) for c in
                ("sky-start", "sky-end", "sky-slider", "sky-scale",
                 "sky-play-btn", "sky-speed", "sky-live-btn",
@@ -8327,12 +8325,6 @@ class SkyViewMarkupTests(unittest.TestCase):
                       sky)
         self.assertIn('<input id="sky-cons-chk" type="checkbox" checked',
                       sky)
-
-    def test_sky_controls_share_one_row(self):
-        """The sky controls are content-sized in the one wrapping row; the slider's cell takes the slack."""
-        i = self.page.index(".sky-controls label.field {")
-        block = self.page[i:self.page.index("}", i)]
-        self.assertIn("flex: 0 0 auto", block)
 
     def test_sky_speed_dropdown_markup(self):
         """The Speed dropdown offers the speed multiples in order, 1x first (the default)."""
