@@ -292,6 +292,7 @@ class SitePageTests(unittest.TestCase):
     def test_dawn_dusk_ticks(self):
         """Dawn/dusk ticks checkbox and the sunEvents core function are present."""
         self.assertIn('<input id="dusk-chk"', self.page)
+        self.assertIn('id="dusk-chk" type="checkbox" checked title="', self.page)
         self.assertIn("state.options.dusk", self.page)
         self.assertIn("function sunEvents(", self.core)
 
@@ -1595,6 +1596,30 @@ class LstAxisTests(unittest.TestCase):
                 self.assertGreater(tk["ms"], ticks[i - 1]["ms"])
             diff = abs((self._lst_at_ms(tk["ms"], lon) + 180) % 360 - 180)
             self.assertLess(diff, 0.3)
+
+    def test_dusk_ticks_hidden_beyond_two_weeks(self):
+        """Dusk ticks draw at two weeks exactly; a range over two weeks hides them."""
+        def letters(days):
+            self._set_state(days=days)
+            self.interp.evaljs(
+                " if (!__ctx.__duskOrigFill) __ctx.__duskOrigFill = __ctx.fillText;"
+                " __ctx.__duskTexts = [];"
+                " __ctx.fillText = function (s, x, y) {"
+                "   __ctx.__duskTexts.push([String(s), x, y]);"
+                "   __ctx.__duskOrigFill.apply(__ctx, arguments); }; 0")
+            self.interp.evaljs("state.options.dusk = true; draw(); 0")
+            plot = json.loads(self.interp.evaljs(
+                "JSON.stringify(lastPlot)"))
+            texts = json.loads(self.interp.evaljs(
+                "JSON.stringify(__ctx.__duskTexts)"))
+            y = plot["y"] + plot["h"] + 31
+            return [t for t in texts
+                    if t[0] in ("S", "C", "N", "A") and abs(t[2] - y) < 1]
+
+        self.assertTrue(letters(14.0),
+                        "dusk ticks missing at exactly two weeks")
+        self.assertEqual(letters(15.0), [],
+                         "dusk ticks drawn on a 15-day range")
 
     def test_lst_axis_labels_drawn(self):
         """On, the bottom labels are LST hours; off, local time."""
@@ -8345,12 +8370,13 @@ class SkyViewMarkupTests(unittest.TestCase):
                              ("200", "200x"), ("500", "500x"),
                              ("1000", "1000x"), ("2000", "2000x"),
                              ("5000", "5000x"), ("10000", "10000x"),
-                             ("20000", "20000x"), ("50000", "50000x")):
+                             ("20000", "20000x"), ("50000", "50000x"), ("100000", "100000x")):
             self.assertIn('<option value="%s">%s</option>' % (value, label),
                           sel)
         pos = [sel.index('value="%s"' % v) for v in
                ("1", "2", "5", "10", "100", "200", "500", "1000",
-                "2000", "5000", "10000", "20000", "50000")]
+                "2000", "5000", "10000", "20000", "50000",
+                "100000")]
         self.assertEqual(pos, sorted(pos))
 
     def test_normalize_state_sky_shade_and_cons(self):
