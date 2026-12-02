@@ -8785,11 +8785,16 @@ class SkyScaleSliderAlignmentTests(unittest.TestCase):
 class SkyViewScaleTests(unittest.TestCase):
     """The sky view's time scale bar, airmass shading, and panel height.
 
-    renderSkyScale ticks the bar under the slider at the sun's 0
-    degree crossings of the range (gridSunEventsFull filtered to the
-    0 degree threshold; an up- or down-arrow for rising or setting);
-    a label whose center would come within 52 px of the previous kept
-    label is dropped, its tick kept. With skyShade,
+    renderSkyScale tiers the bar under the slider by the range's
+    length in days: within a day, one tick per 0 degree crossing
+    (gridSunEventsFull filtered to the 0 degree threshold) with its
+    label, the local time plus an up- or down-arrow for rising or
+    setting, a label within 52 px of the previous kept one dropped,
+    its tick kept; under two weeks, the arrows alone, one per
+    crossing, no ticks; beyond two weeks, non-overlapping dates at
+    the local day boundaries, a boundary within 1.5 % of either end
+    skipped and a date within 52 px of the previous kept one
+    dropped. With skyShade,
     drawSky fills the annulus between the horizon circle and the
     max-airmass circle (radius r*cos(altFromAirmass(threshold)))
     light gray; with skyCons off, no constellation stick-figure lines
@@ -8831,18 +8836,22 @@ class SkyViewScaleTests(unittest.TestCase):
         interp.evaljs(self.script + ";" + chr(10) + "0")
         return interp
 
-    def _sky_drawn(self, interp):
-        """Turn the sky view on for 2026-11-25..26 local and settle loading.
+    def _sky_drawn(self, interp, days=1.0):
+        """Turn the sky view on for days days from 2026-11-25 local.
 
-        Sets the range, turns the option on, draws once (which triggers
-        the constellation fetch), waits for the async settle, and draws
-        again so the canvas and the scale bar reflect the loaded state.
+        Sets the range (2026-11-25 00:00 local, running days days),
+        turns the option on, draws once (which triggers the
+        constellation fetch), waits for the async settle, and draws
+        again so the canvas and the scale bar reflect the loaded
+        state.
 
+        @param {dukpy.JSInterpreter} interp - The page interpreter.
+        @param {float} days - The range's length in days.
         @returns {(number, number)} The range (start, end) in UTC ms.
         """
-        interp.evaljs("state.time_range.start = '2026-11-25T00:00';"
-                      " state.time_range.days = 1.0;"
-                      " state.options.sky = true; 0")
+        interp.evaljs(("state.time_range.start = '2026-11-25T00:00';"
+                       " state.time_range.days = %s;"
+                       " state.options.sky = true; 0") % days)
         s = interp.evaljs("startUtcMs()")
         e = interp.evaljs("endUtcMs()")
         interp.evaljs("drawSky(); 0")
@@ -8947,6 +8956,38 @@ class SkyViewScaleTests(unittest.TestCase):
                              1)
         finally:
             interp.evaljs("gridSunEventsFull = __origGSEF; 0")
+
+    def test_arrows_alone_between_one_and_two_weeks(self):
+        """A five-day range marks the crossings with arrows alone: no ticks, no times."""
+        interp = self._interp()
+        s, e = self._sky_drawn(interp, days=5.0)
+        evs = json.loads(interp.evaljs(
+            "JSON.stringify(gridSunEventsFull(startUtcMs(), endUtcMs(),"
+            " state.observatory.lat, state.observatory.lon))"))
+        suns = [ev for ev in evs if ev["alt"] == 0]
+        self.assertGreaterEqual(len(suns), 9)
+        kids = self._scale_kids(interp)
+        self.assertEqual(len(kids), len(suns))
+        for cls, _left, text in kids:
+            self.assertEqual(cls, "ss-lab")
+            self.assertIn(text, ("\u2191", "\u2193"))
+
+    def test_dates_beyond_two_weeks(self):
+        """A 30-day range: non-overlapping date labels at the day boundaries, no sun marks."""
+        interp = self._interp()
+        self._sky_drawn(interp, days=30.0)
+        w = interp.evaljs("($('sky-scale').offsetWidth || 600)")
+        kids = self._scale_kids(interp)
+        self.assertGreaterEqual(len(kids), 4)
+        self.assertEqual(kids[0][2], "Nov 26")
+        lefts = []
+        for cls, left, text in kids:
+            self.assertEqual(cls, "ss-lab")
+            self.assertRegex(text, r"^[A-Z][a-z]{2} \d{2}$")
+            lefts.append(float(left.rstrip("%")))
+        lefts.sort()
+        for a, b in zip(lefts, lefts[1:]):
+            self.assertGreaterEqual(b - a, 52.0 / w * 100.0 - 1e-9)
 
     def test_airmass_shade_annulus(self):
         """skyShade fills the annulus to the threshold-altitude circle."""
