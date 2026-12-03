@@ -8802,7 +8802,12 @@ class SkyViewScaleTests(unittest.TestCase):
     (the canvas's offsetTop plus the panel's bottom padding, both read
     from the layout); with no manual panel height it defaults to
     788 px (1.75x the original 450 px) and a manual height is clamped
-    at the 200 px floor.
+    at the 200 px floor. The top-left corner of the canvas
+    carries a small inset of Earth's orbit around the Sun
+    (drawEarthOrbitInset): a backing disc, the orbit circle,
+    the Sun at the center, and the Earth a dot at its
+    heliocentric ecliptic longitude (earthLon, the Sun's true
+    ecliptic longitude plus 180 deg) for the view time.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -8989,6 +8994,49 @@ class SkyViewScaleTests(unittest.TestCase):
         for a, b in zip(lefts, lefts[1:]):
             self.assertGreaterEqual(b - a, 52.0 / w * 100.0 - 1e-9)
 
+    def test_earth_lon_solstices(self):
+        """earthLon is the Sun's ecliptic longitude plus 180 deg (about 270 deg at the June solstice, about 90 deg at the December one)."""
+        interp = self._interp()
+        june = interp.evaljs("jdFromUtcMs(Date.UTC(2026, 5, 21, 12))")
+        dec = interp.evaljs("jdFromUtcMs(Date.UTC(2026, 11, 21, 12))")
+        self.assertAlmostEqual(interp.evaljs("earthLon(%s)" % june),
+                               270.0, delta=1.5)
+        self.assertAlmostEqual(interp.evaljs("earthLon(%s)" % dec),
+                               90.0, delta=1.5)
+
+    def test_earth_orbit_inset_at_earth_position(self):
+        """The top-left inset: a backing disc, an orbit circle, and the Earth dot at earthLon's ecliptic longitude."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__arcs = [];"
+            " var __origArc = __ctx.arc;"
+            " __ctx.arc = function (x, y, r, a0, a1, ccw) {"
+            "   __arcs.push({ x: x, y: y, r: r });"
+            " }; 0")
+        try:
+            interp.evaljs("drawSky(); 0")
+            arcs = json.loads(interp.evaljs("JSON.stringify(__arcs)"))
+            r = float(interp.evaljs("SKY_VIEW.r"))
+            rin = max(34.0, min(0.2 * r, 120.0))
+            cx = cy = rin + 12.0
+            ro = 0.72 * rin
+            radii = {}
+            for a in arcs:
+                radii.setdefault((round(a["x"], 6), round(a["y"], 6)),
+                                 []).append(a["r"])
+            top = sorted(radii.get((cx, cy), []), reverse=True)
+            self.assertEqual(top[:2], [rin, ro])
+            jd = float(interp.evaljs("SKY_VIEW.jd"))
+            lon = math.radians(
+                float(interp.evaljs("earthLon(%s)" % jd)))
+            ex = cx + ro * math.cos(lon)
+            ey = cy - ro * math.sin(lon)
+            self.assertIn(5.0, radii.get((round(ex, 6),
+                                          round(ey, 6)), []))
+        finally:
+            interp.evaljs("__ctx.arc = __origArc; 0")
+
     def test_airmass_shade_annulus(self):
         """skyShade fills the annulus to the threshold-altitude circle."""
         interp = self._interp()
@@ -9050,7 +9098,9 @@ class SkyViewScaleTests(unittest.TestCase):
         finally:
             interp.evaljs("__ctx.lineTo = __origLT; 0")
         self.assertGreater(on, 0)
-        self.assertEqual(off, 0)
+        # off draws none of the stick figures; the 8 lineTo
+        # calls left are the Earth-orbit inset's sun-symbol rays.
+        self.assertEqual(off, 8)
 
     def _segments(self, interp):
         """One drawSky's line segments, each with the dash set at its lineTo."""

@@ -282,7 +282,7 @@ class TestSedModelGrid(unittest.TestCase):
         Sun and Moon symbols (each with its own checkbox) and the
         day-sky background's twilight fade (~7.2 KiB); raised to 556 KiB
         for the sky scale bar's tiers by range and the darker
-        day-sky tint (~3.3 KiB); the page still ships the grid
+        day-sky tint (~3.3 KiB); raised to 557 KiB for the sky view's Earth-orbit inset (~3.7 KiB); the page still ships the grid
         beside itself, not in it).
         """
         self.assertNotIn("__SED_MODELS__", self.page)
@@ -290,7 +290,7 @@ class TestSedModelGrid(unittest.TestCase):
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 556 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 557 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""
