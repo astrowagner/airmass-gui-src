@@ -9319,8 +9319,8 @@ class SkyViewRangeTests(unittest.TestCase):
     window starts at the previous noon, so now is always inside it)
     and the view time to now. The Play button sweeps the range at
     the Speed dropdown's multiple of real time (33 ms ticks, each
-    advancing 33 ms times the speed; 1x the default, up to 50000x,
-    a day in about 2 s; a speed change takes effect from the next
+    advancing 33 ms times the speed; 1x the default, up to 100000x,
+    a day in about 1 s; a speed change takes effect from the next
     tick), wrapping at the range end back to the range start
     (keeping the overshoot) and keeping looping until stopped;
     unchecking the panel or Reset stops it, and the Live button
@@ -9782,6 +9782,21 @@ class SkyViewRangeTests(unittest.TestCase):
                          s + 33 + 33000)
         interp.evaljs("skyStopPlay(); 0")
 
+    def test_sky_speed_accepts_100000x(self):
+        """The dropdown's 100000x is honored: skySpeed keeps it, and a tick advances 33 ms times it."""
+        interp = self._interp()
+        s, e = self._pin_range(interp)
+        interp.evaljs('$("sky-speed").value = "100000"; 0')
+        interp.evaljs('$("sky-speed").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(interp.evaljs("skySpeed()"), 100000)
+        interp.evaljs("skyPlayToggle(); 0")
+        interp.evaljs(
+            "(function () { var fn = __timers[__skyPlayTimer];"
+            " delete __timers[__skyPlayTimer]; fn(); })(); 0")
+        self.assertEqual(interp.evaljs("state.options.skyTime"),
+                         s + 33 * 100000)
+        interp.evaljs("skyStopPlay(); 0")
+
     def test_normalize_state_sky_speed(self):
         """normalizeState keeps skySpeed only as a dropdown value, defaulting to 1."""
         interp = self._interp()
@@ -9798,7 +9813,7 @@ class SkyViewRangeTests(unittest.TestCase):
             '{ options: { skySpeed: "junk" } }).options)'))
         self.assertEqual(opts["skySpeed"], 1)
         for ok in (1, 2, 5, 10, 100, 200, 500, 1000,
-                   2000, 5000, 10000, 20000, 50000):
+                   2000, 5000, 10000, 20000, 50000, 100000):
             opts = json.loads(interp.evaljs(
                 "JSON.stringify(normalizeState("
                 "{ options: { skySpeed: %s } }).options)" % ok))

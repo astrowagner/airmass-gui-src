@@ -3369,7 +3369,7 @@ function normalizeState(s) {
     opts.skyStart = sks;
     opts.skyDays = skd;
   }
-  if ([1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].indexOf(opts.skySpeed) === -1)
+  if ([1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].indexOf(opts.skySpeed) === -1)
     opts.skySpeed = 1;
   opts.notes = opts.notes === true;
   opts.lstAxis = opts.lstAxis === true;
@@ -5473,14 +5473,14 @@ function skyTimeMs() {
  *
  * state.options.skySpeed when it is one of the Speed dropdown's
  * values (1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000,
- * 20000, 50000),
+ * 20000, 50000, 100000),
  * else 1 (real time).
  *
  * @returns {number} The speed multiple.
  */
 function skySpeed() {
   var sp = state.options.skySpeed;
-  return [1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].indexOf(sp) === -1 ? 1 : sp;
+  return [1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].indexOf(sp) === -1 ? 1 : sp;
 }
 
 /**
