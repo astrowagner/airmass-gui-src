@@ -8807,7 +8807,9 @@ class SkyViewScaleTests(unittest.TestCase):
     (drawEarthOrbitInset): a backing disc, the orbit circle,
     the Sun at the center, and the Earth a dot at its
     heliocentric ecliptic longitude (earthLon, the Sun's true
-    ecliptic longitude plus 180 deg) for the view time.
+    ecliptic longitude plus 180 deg) for the view time, the
+    four solstices and equinoxes ticked on the orbit and
+    labeled with the month.
     """
     NOW = int(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
              .timestamp() * 1000)
@@ -9037,6 +9039,36 @@ class SkyViewScaleTests(unittest.TestCase):
         finally:
             interp.evaljs("__ctx.arc = __origArc; 0")
 
+    def test_earth_orbit_inset_season_marks(self):
+        """The inset ticks the four seasons on the orbit, each labeled with its month just inside."""
+        interp = self._interp()
+        self._sky_drawn(interp)
+        interp.evaljs(
+            "__texts = [];"
+            " var __origFT = __ctx.fillText;"
+            " __ctx.fillText = function (t, x, y) {"
+            "   __texts.push([t, x, y]);"
+            " }; 0")
+        try:
+            interp.evaljs("drawSky(); 0")
+            texts = json.loads(interp.evaljs("JSON.stringify(__texts)"))
+        finally:
+            interp.evaljs("__ctx.fillText = __origFT; 0")
+        r = float(interp.evaljs("SKY_VIEW.r"))
+        rin = max(34.0, min(0.2 * r, 120.0))
+        c = rin + 12.0
+        ro = 0.72 * rin
+        lr = ro - 10.0
+        expected = {"Sep": (c + lr, c), "Dec": (c, c - lr),
+                    "Mar": (c - lr, c), "Jun": (c, c + lr)}
+        for label, (ex, ey) in expected.items():
+            hits = [t for t in texts if t[0] == label]
+            self.assertEqual(len(hits), 1,
+                             "season label %r drawn %d times"
+                             % (label, len(hits)))
+            self.assertAlmostEqual(hits[0][1], ex, delta=1e-6)
+            self.assertAlmostEqual(hits[0][2], ey, delta=1e-6)
+
     def test_airmass_shade_annulus(self):
         """skyShade fills the annulus to the threshold-altitude circle."""
         interp = self._interp()
@@ -9098,9 +9130,10 @@ class SkyViewScaleTests(unittest.TestCase):
         finally:
             interp.evaljs("__ctx.lineTo = __origLT; 0")
         self.assertGreater(on, 0)
-        # off draws none of the stick figures; the 8 lineTo
-        # calls left are the Earth-orbit inset's sun-symbol rays.
-        self.assertEqual(off, 8)
+        # off draws none of the stick figures; the 12 lineTo
+        # calls left are the Earth-orbit inset's sun-symbol rays
+        # (8) and its four season ticks.
+        self.assertEqual(off, 12)
 
     def _segments(self, interp):
         """One drawSky's line segments, each with the dash set at its lineTo."""
