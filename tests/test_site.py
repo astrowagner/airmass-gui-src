@@ -9058,9 +9058,10 @@ class SkyViewScaleTests(unittest.TestCase):
         rin = max(34.0, min(0.2 * r, 120.0))
         c = rin + 12.0
         ro = 0.72 * rin
-        lr = ro - 10.0
-        expected = {"Sep": (c + lr, c), "Dec": (c, c - lr),
-                    "Mar": (c - lr, c), "Jun": (c, c + lr)}
+        lrv = ro - 10.0
+        lrh = ro - 13.0
+        expected = {"Sep": (c + lrh, c), "Dec": (c, c - lrv),
+                    "Mar": (c - lrh, c), "Jun": (c, c + lrv)}
         for label, (ex, ey) in expected.items():
             hits = [t for t in texts if t[0] == label]
             self.assertEqual(len(hits), 1,
