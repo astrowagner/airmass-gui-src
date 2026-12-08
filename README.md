@@ -165,8 +165,10 @@ current time, the red now marker, so that it sits exactly at the
 range's center: the longer of the before-now and after-now
 portions is mirrored onto the shorter side, and the range grows
 until the current time is contained when it is not. The header bar stays pinned at the top of the page as it scrolls, and its **Top** button smooth-scrolls back to the very top. A **Theme** switch in the header
-offers Dark, Light, and the night themes Red, Green, Blue, Purple, Pink,
-Yellow, and Orange (night) — each night mode shifts every color on the
+offers Dark, Light, and a Grayscale theme (a monochrome palette in the
+dark theme's family, from a near-black background to white), plus the night
+themes Red, Green, Blue, Purple, Pink, Yellow, and Orange (night) — each
+night mode shifts every color on the
 page into its color family with a CSS filter for night vision and dims the
 twilight bands — plus the Viridis and Inferno colormap themes in full
 color and a second variant of each (Viridis 2 and Inferno 2, the same
