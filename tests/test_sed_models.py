@@ -282,7 +282,7 @@ class TestSedModelGrid(unittest.TestCase):
         Sun and Moon symbols (each with its own checkbox) and the
         day-sky background's twilight fade (~7.2 KiB); raised to 556 KiB
         for the sky scale bar's tiers by range and the darker
-        day-sky tint (~3.3 KiB); raised to 557 KiB for the sky view's Earth-orbit inset (~3.7 KiB); raised to 558 KiB for the inset's solstice and equinox ticks and month labels (~1.3 KiB); raised to 563 KiB for the six single-color night themes and the viridis and inferno colormap themes (their THEMES entries, body filters, and dropdown options, ~4.3 KiB); raised to 564 KiB for the inverted viridis and inferno colormap themes (two more THEMES entries and dropdown options, ~0.7 KiB); raised to 565 KiB for the Display panel's Airmass chart checkbox (the checkbox and its state key, the now-tick guard, and the help text, ~1.1 KiB); the page still ships the grid
+        day-sky tint (~3.3 KiB); raised to 557 KiB for the sky view's Earth-orbit inset (~3.7 KiB); raised to 558 KiB for the inset's solstice and equinox ticks and month labels (~1.3 KiB); raised to 563 KiB for the six single-color night themes and the viridis and inferno colormap themes (their THEMES entries, body filters, and dropdown options, ~4.3 KiB); raised to 564 KiB for the inverted viridis and inferno colormap themes (two more THEMES entries and dropdown options, ~0.7 KiB); raised to 565 KiB for the Display panel's Airmass chart checkbox (the checkbox and its state key, the now-tick guard, and the help text, ~1.1 KiB); raised to 566 KiB for the Grayscale (full) theme (its THEMES entry, body-wide grayscale filter, and dropdown option, ~0.65 KiB); the page still ships the grid
         beside itself, not in it).
         """
         self.assertNotIn("__SED_MODELS__", self.page)
@@ -290,7 +290,7 @@ class TestSedModelGrid(unittest.TestCase):
         self.assertIn('var SED_GRID_URL = "sed_model_grid.json";',
                       self.page)
         self.assertIn("function sedModelGrid()", self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 565 * 1024)
+        self.assertLess(len(self.page.encode("utf-8")), 566 * 1024)
 
     def test_page_constants_match_astropy(self):
         """The page's solar radius and parsec agree with astropy."""

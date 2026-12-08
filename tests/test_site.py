@@ -470,11 +470,12 @@ class SitePageTests(unittest.TestCase):
             self.assertIsInstance(entry["shade"], float)
 
     def test_theme_selector(self):
-        """The header offers all thirteen themes with a change handler."""
+        """The header offers all fourteen themes with a change handler."""
         self.assertIn('<select id="theme-sel">', self.page)
         for value, label in (
                 ("dark", "Dark"), ("light", "Light"),
                 ("grayscale", "Grayscale"),
+                ("grayscale_full", "Grayscale (full)"),
                 ("red", "Red (night)"), ("green", "Green (night)"),
                 ("blue", "Blue (night)"), ("purple", "Purple (night)"),
                 ("pink", "Pink (night)"), ("yellow", "Yellow (night)"),
@@ -491,7 +492,7 @@ class SitePageTests(unittest.TestCase):
         self.assertIn('localStorage.setItem("airmass-gui-theme"', self.page)
 
     def test_single_color_themes_share_the_red_palette(self):
-        """The single-color night themes share red's palette, each with its own body filter."""
+        """The single-color night themes share red's palette, each with its own body filter (grayscale_full desaturates instead of shifting hue)."""
         angles = {"red": -38, "green": 116, "blue": 178, "purple": -127,
                   "pink": -44, "yellow": 16, "orange": -12}
         for name, angle in angles.items():
@@ -499,6 +500,10 @@ class SitePageTests(unittest.TestCase):
             self.assertIn(
                 'html[data-theme="%s"] body { filter: grayscale(1) sepia(1)'
                 ' hue-rotate(%ddeg)' % (name, angle), self.page)
+        self.assertEqual(THEMES["grayscale_full"], THEMES["red"])
+        self.assertIn(
+            'html[data-theme="grayscale_full"] body { filter: grayscale(1);',
+            self.page)
 
     def test_colormap_themes_carry_full_palettes(self):
         """The colormap themes (and their second variants) are full palettes without a body-wide filter."""
@@ -8886,7 +8891,7 @@ class SkyViewMarkupTests(unittest.TestCase):
             self.assertAlmostEqual(
                 interp.evaljs("daySkyOpacity(\"%s\")" % theme), base)
         for theme in ("red", "green", "blue", "purple", "pink",
-                      "yellow", "orange"):
+                      "yellow", "orange", "grayscale_full"):
             self.assertAlmostEqual(
                 interp.evaljs("daySkyOpacity(\"%s\")" % theme),
                 base + 2 * step)
@@ -8898,7 +8903,7 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertIn("THEME.shade.day", src)
         self.assertNotIn('savedTheme === "red"', src)
         for theme in ("viridis", "viridis_2", "inferno", "inferno_2",
-                      "grayscale"):
+                      "grayscale", "grayscale_full"):
             interp.evaljs('applyTheme("%s"); 0' % theme)
             self.assertRegex(interp.evaljs("THEME.shade.day"),
                              r"^#[0-9a-f]{6}$")

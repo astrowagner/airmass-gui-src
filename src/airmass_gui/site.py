@@ -121,9 +121,11 @@ def _js_json(obj) -> str:
 #: twilight-shading opacity multiplier (``shade``);
 #: the SHADE recipes are blended over the axis background at runtime with
 #: their alpha scaled by it. The single-color night themes (red,
-#: green, blue, purple, pink, yellow, orange) share one night palette;
-#: each theme's hue comes from a body-wide CSS filter in the page
-#: styles (its ``data-theme`` rule). The colormap themes (viridis,
+#: green, blue, purple, pink, yellow, orange, and grayscale_full)
+#: share one night palette; each theme's hue comes from a body-wide
+#: CSS filter in the page styles (its ``data-theme`` rule),
+#: grayscale_full desaturating every color on the page to gray
+#: instead. The colormap themes (viridis,
 #: inferno, and the second variants viridis_2 and inferno_2) carry full
 #: color palettes of their own and no filter; a second variant anchors
 #: the theme on the opposite end of the same colormap, so viridis_2
@@ -178,6 +180,22 @@ THEMES = {
         "storm": "#dedede",
         "highlight": "#ffffff",
         "shade": 1.0,
+    },
+    "grayscale_full": {
+        "bg": "#000000",
+        "bg_alt": "#120300",
+        "fg": "#ff5544",
+        "fg_dim": "#a63d28",
+        "accent": "#ff7755",
+        "border": "#4d1a00",
+        "error": "#ffa673",
+        "button": "#2b0e00",
+        "button_hover": "#3f1600",
+        "axes_bg": "#0a0200",
+        "rain": "#e0552f",
+        "storm": "#ff9a66",
+        "highlight": "#ffffff",
+        "shade": 0.35,
     },
     "red": {
         "bg": "#000000",
@@ -396,7 +414,8 @@ header .loading-badge { font-size: 0.83rem; color: var(--fg-dim);
                         font-style: italic; }
 /* The single-color night themes share one night palette; each theme's
    hue comes from its body-wide filter (angles tuned so the page
-   foreground lands on the theme's hue). */
+   foreground lands on the theme's hue); grayscale_full desaturates
+   the page to gray instead. */
 html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-38deg)
                               saturate(3.2) brightness(1.08); }
 html[data-theme="green"] body { filter: grayscale(1) sepia(1) hue-rotate(116deg)
@@ -411,6 +430,7 @@ html[data-theme="yellow"] body { filter: grayscale(1) sepia(1) hue-rotate(16deg)
                                  saturate(3.2) brightness(1.08); }
 html[data-theme="orange"] body { filter: grayscale(1) sepia(1) hue-rotate(-12deg)
                                  saturate(3.2) brightness(1.08); }
+html[data-theme="grayscale_full"] body { filter: grayscale(1); }
 .layout { display: grid; grid-template-columns: 340px 1fr; gap: 1rem; margin-top: 1rem; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 #sidebar { position: relative; min-width: 0; }
@@ -709,6 +729,7 @@ footer li { margin-bottom: 0.2rem; }
   <option value="dark">Dark</option>
   <option value="light">Light</option>
   <option value="grayscale">Grayscale</option>
+  <option value="grayscale_full">Grayscale (full)</option>
   <option value="red">Red (night)</option>
   <option value="green">Green (night)</option>
   <option value="blue">Blue (night)</option>
@@ -996,7 +1017,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second, resetting the Speed to 1x on start; click it again, or edit the range, to stop it), the Today button restores the range to the chart's (the sky's default, clearing its own Start and End) and keeps the view time, clamped to the new range, and the Play button sweeps the range at the chosen Speed, a multiple of real time (the Speed dropdown offers 1x, the default, 2x, 5x, 10x, 100x, 200x, 500x, 1000x, 2000x, 5000x, 10000x, 20000x, 50000x, and 100000x; a day plays in about 1 s at 100000x), looping back to the start at the range end, each choice clamped to the range; the readout gives it with the date and seconds in the sky&rsquo;s time zone, the local sidereal time, and with the date in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Sun checkbox (default on) shows a disc-and-rays sun symbol at the Sun's position while it is above the horizon, the Moon checkbox (default on) shows a moon-phase glyph at the Moon's topocentric position while it is above the horizon, and the Day background checkbox (default on) fills the circle with a day-sky tint - pale yellow in the light theme, light blue in the dark one - that fades in through the morning civil twilight and out through the evening one (the other themes tint with their own day-shade color instead of either). A small inset in the top-left corner of the view shows Earth's orbit around the Sun for the shown date (viewed from above the north ecliptic pole: the Sun at the center, the Earth a dot on the orbit at its position for the date, moving counterclockwise as the time advances). The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range, tiered by the range's length: within a day, one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; under two weeks, the arrows alone, one per crossing, no ticks; beyond two weeks, non-overlapping dates at the local day boundaries inside the range (a boundary within 1.5 % of either end is dropped so the labels stay in the bar); when labels crowd, a label within 52 px of the previous kept one (12 px for the bare arrows) is dropped, its tick kept in the day tier. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
-<li><b>Theme</b>: Dark, Light, Grayscale, the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis and Inferno colormap themes (each with a second variant, Viridis 2 and Inferno 2, the same colormap anchored on its other end); the choice is remembered in this browser.</li>
+<li><b>Theme</b>: Dark, Light, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis and Inferno colormap themes (each with a second variant, Viridis 2 and Inferno 2, the same colormap anchored on its other end); the choice is remembered in this browser.</li>
 </ul>
 </details>
 <details id="extra-details">
@@ -6273,11 +6294,12 @@ var SKY_DAY_OPACITY = 0.4;
 var SKY_DAY_OPACITY_STEP = 0.05;
 
 // The single-color night themes (red, green, blue, purple, pink,
-// yellow, orange): their body-wide filter dims the page, so
-// their day tint runs two steps darker than the base opacity.
+// yellow, orange, and grayscale_full): their body-wide filter dims
+// the page, so their day tint runs two steps darker than the base
+// opacity.
 var SINGLE_COLOR_THEMES = {
   red: 1, green: 1, blue: 1, purple: 1, pink: 1, yellow: 1,
-  orange: 1
+  orange: 1, grayscale_full: 1
 };
 
 /**
@@ -13624,8 +13646,9 @@ window.addEventListener("resize", function () {
  * and never enters the share fragment or the workspace state.
  *
  * @param {string} name - Theme name, a key of THEMES: "dark", "light",
- *     "grayscale", "red", "green", "blue", "purple", "pink", "yellow",
- *     "orange", "viridis", "viridis_2", "inferno", or "inferno_2".
+ *     "grayscale", "grayscale_full", "red", "green", "blue",
+ *     "purple", "pink", "yellow", "orange", "viridis", "viridis_2",
+ *     "inferno", or "inferno_2".
  * @returns {object} The canvas THEME object built from the theme, with
  *     the blended twilight-shade colors and the rain and storm glyph
  *     colors.
