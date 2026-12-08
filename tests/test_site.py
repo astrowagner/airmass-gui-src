@@ -479,9 +479,9 @@ class SitePageTests(unittest.TestCase):
                 ("pink", "Pink (night)"), ("yellow", "Yellow (night)"),
                 ("orange", "Orange (night)"),
                 ("viridis", "Viridis"),
-                ("viridis_inv", "Viridis (inverted)"),
+                ("viridis_2", "Viridis 2"),
                 ("inferno", "Inferno"),
-                ("inferno_inv", "Inferno (inverted)")):
+                ("inferno_2", "Inferno 2")):
             self.assertIn(
                 '<option value="%s">%s</option>' % (value, label), self.page)
         self.assertIn('$("theme-sel").addEventListener("change"', self.page)
@@ -491,7 +491,7 @@ class SitePageTests(unittest.TestCase):
 
     def test_single_color_themes_share_the_red_palette(self):
         """The single-color night themes share red's palette, each with its own body filter."""
-        angles = {"red": -32, "green": 116, "blue": 178, "purple": -127,
+        angles = {"red": -38, "green": 116, "blue": 178, "purple": -127,
                   "pink": -44, "yellow": 16, "orange": -12}
         for name, angle in angles.items():
             self.assertEqual(THEMES[name], THEMES["red"], name)
@@ -500,27 +500,22 @@ class SitePageTests(unittest.TestCase):
                 ' hue-rotate(%ddeg)' % (name, angle), self.page)
 
     def test_colormap_themes_carry_full_palettes(self):
-        """The colormap themes (and their inverted variants) are full palettes without a body-wide filter."""
-        for name in ("viridis", "viridis_inv", "inferno", "inferno_inv"):
+        """The colormap themes (and their second variants) are full palettes without a body-wide filter."""
+        for name in ("viridis", "viridis_2", "inferno", "inferno_2"):
             self.assertNotEqual(THEMES[name], THEMES["red"])
             self.assertNotIn('html[data-theme="%s"] body' % name, self.page)
         self.assertNotEqual(THEMES["viridis"], THEMES["inferno"])
-        self.assertNotEqual(THEMES["viridis_inv"], THEMES["viridis"])
-        self.assertNotEqual(THEMES["inferno_inv"], THEMES["inferno"])
-        self.assertNotEqual(THEMES["viridis_inv"], THEMES["inferno_inv"])
-        # The inverted variants move to a light background and a dark
-        # foreground; the originals run the other way.
-        for name, inv in (("viridis", "viridis_inv"),
-                          ("inferno", "inferno_inv")):
-            def lum(h):
-                c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-                lin = [v / 12.92 if v <= 0.03928
-                       else ((v + 0.055) / 1.055) ** 2.4 for v in c]
-                return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-            self.assertGreater(lum(THEMES[inv]["bg"]), 0.6, name)
-            self.assertLess(lum(THEMES[inv]["fg"]), 0.1, name)
-            self.assertLess(lum(THEMES[name]["bg"]), 0.1, name)
-            self.assertGreater(lum(THEMES[name]["fg"]), 0.3, name)
+        self.assertNotEqual(THEMES["viridis_2"], THEMES["viridis"])
+        self.assertNotEqual(THEMES["inferno_2"], THEMES["inferno"])
+        self.assertNotEqual(THEMES["viridis_2"], THEMES["inferno_2"])
+        # The second variants keep their colormap's background and
+        # foreground; the interior colors move to the other end.
+        for name, two in (("viridis", "viridis_2"),
+                          ("inferno", "inferno_2")):
+            self.assertEqual(THEMES[two]["bg"], THEMES[name]["bg"], name)
+            self.assertEqual(THEMES[two]["fg"], THEMES[name]["fg"], name)
+            self.assertNotEqual(THEMES[two]["accent"],
+                                THEMES[name]["accent"], name)
 
     def test_js_core_markers(self):
         """The JS-CORE BEGIN/END markers are present."""
@@ -8725,8 +8720,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         interp = self._interp()
         base = interp.evaljs("SKY_DAY_OPACITY")
         step = interp.evaljs("SKY_DAY_OPACITY_STEP")
-        for theme in ("dark", "light", "viridis", "viridis_inv",
-                      "inferno", "inferno_inv"):
+        for theme in ("dark", "light", "viridis", "viridis_2",
+                      "inferno", "inferno_2"):
             self.assertAlmostEqual(
                 interp.evaljs("daySkyOpacity(\"%s\")" % theme), base)
         for theme in ("red", "green", "blue", "purple", "pink",
@@ -8741,7 +8736,7 @@ class SkyViewMarkupTests(unittest.TestCase):
         src = interp.evaljs("drawSky.toString()")
         self.assertIn("THEME.shade.day", src)
         self.assertNotIn('savedTheme === "red"', src)
-        for theme in ("viridis", "viridis_inv", "inferno", "inferno_inv"):
+        for theme in ("viridis", "viridis_2", "inferno", "inferno_2"):
             interp.evaljs('applyTheme("%s"); 0' % theme)
             self.assertRegex(interp.evaljs("THEME.shade.day"),
                              r"^#[0-9a-f]{6}$")

@@ -124,9 +124,11 @@ def _js_json(obj) -> str:
 #: green, blue, purple, pink, yellow, orange) share one night palette;
 #: each theme's hue comes from a body-wide CSS filter in the page
 #: styles (its ``data-theme`` rule). The colormap themes (viridis,
-#: inferno, and the two inverted variants) carry full color palettes of
-#: their own and no filter; an inverted variant reverses its colormap,
-#: moving the theme from a dark to a light background.
+#: inferno, and the second variants viridis_2 and inferno_2) carry full
+#: color palettes of their own and no filter; a second variant keeps
+#: its colormap's background and text colors and takes the interior
+#: roles (accent, rain, dimmed text) from the opposite end of the same
+#: colormap.
 THEMES = {
     "dark": {
         "bg": "#1e1e2e",
@@ -288,20 +290,20 @@ THEMES = {
         "highlight": "#fde725",
         "shade": 1.0,
     },
-    "viridis_inv": {
-        "bg": "#fef392",
-        "bg_alt": "#efe489",
-        "fg": "#2c0b4a",
-        "fg_dim": "#482878",
-        "accent": "#1a7470",
-        "border": "#c9b753",
-        "error": "#c02436",
-        "button": "#d0c778",
-        "button_hover": "#c3b860",
-        "axes_bg": "#f1e78b",
-        "rain": "#31688e",
-        "storm": "#7a5f00",
-        "highlight": "#2c0b4a",
+    "viridis_2": {
+        "bg": "#2c0b4a",
+        "bg_alt": "#3d1663",
+        "fg": "#e0e28b",
+        "fg_dim": "#487457",
+        "accent": "#5b89af",
+        "border": "#4a2a6b",
+        "error": "#fde725",
+        "button": "#4a2a6b",
+        "button_hover": "#5c3585",
+        "axes_bg": "#24093c",
+        "rain": "#44bf70",
+        "storm": "#fde725",
+        "highlight": "#fde725",
         "shade": 1.0,
     },
     "inferno": {
@@ -320,20 +322,20 @@ THEMES = {
         "highlight": "#fcffa4",
         "shade": 1.0,
     },
-    "inferno_inv": {
-        "bg": "#fdffc4",
-        "bg_alt": "#ecebb6",
-        "fg": "#05010f",
-        "fg_dim": "#8a3a64",
-        "accent": "#c2410c",
-        "border": "#cbb85f",
-        "error": "#c62807",
-        "button": "#cfd1a1",
-        "button_hover": "#babc91",
-        "axes_bg": "#f1f0ba",
-        "rain": "#9a2f8f",
-        "storm": "#7a5f00",
-        "highlight": "#05010f",
+    "inferno_2": {
+        "bg": "#05010f",
+        "bg_alt": "#170a26",
+        "fg": "#fda949",
+        "fg_dim": "#884215",
+        "accent": "#b971bf",
+        "border": "#4a1a3a",
+        "error": "#ff5c33",
+        "button": "#2a0f2a",
+        "button_hover": "#3d1840",
+        "axes_bg": "#10071c",
+        "rain": "#f37819",
+        "storm": "#fcffa4",
+        "highlight": "#fcffa4",
         "shade": 1.0,
     },
 }
@@ -378,7 +380,7 @@ header .loading-badge { font-size: 0.83rem; color: var(--fg-dim);
 /* The single-color night themes share one night palette; each theme's
    hue comes from its body-wide filter (angles tuned so the page
    foreground lands on the theme's hue). */
-html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-32deg)
+html[data-theme="red"] body { filter: grayscale(1) sepia(1) hue-rotate(-38deg)
                               saturate(3.2) brightness(1.08); }
 html[data-theme="green"] body { filter: grayscale(1) sepia(1) hue-rotate(116deg)
                                 saturate(3.2) brightness(1.08); }
@@ -697,9 +699,9 @@ footer li { margin-bottom: 0.2rem; }
   <option value="yellow">Yellow (night)</option>
   <option value="orange">Orange (night)</option>
   <option value="viridis">Viridis</option>
-  <option value="viridis_inv">Viridis (inverted)</option>
+  <option value="viridis_2">Viridis 2</option>
   <option value="inferno">Inferno</option>
-  <option value="inferno_inv">Inferno (inverted)</option>
+  <option value="inferno_2">Inferno 2</option>
 </select></label>
 <button id="top-btn" type="button">Top</button>
 <span id="loading" class="loading-badge" hidden>Loading&hellip; please wait</span>
@@ -1002,7 +1004,7 @@ LST axis option), the top one UTC; hovering shows both times plus each target&rs
 <li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight (temperatures and wind in the units of the panel's Units choice, metric by default) \u2014 with links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and cached for one hour; the links open in new tabs).</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers), its heading linking the target's name to the object's CDS Simbad page (new tab); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
-<li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in the single-color night themes, bright yellow in the colormaps, their dark end in the inverted ones), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
+<li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in the single-color night themes, and bright yellow in the colormap themes), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
 <li>SED (hidden by default; enable it with the SED checkbox in the Display panel): a magnitude plot of the selected target&rsquo;s photometry from its CDS Simbad record &mdash; the same record the Targets panel&rsquo;s refresh button and the Target details window use, fetched once per target name on first use (needs internet) and then stored with the target &mdash; with each band as a point at its effective wavelength (U, B, V, R, I, the u&prime;&ndash;z&prime; prime-designation bands, Gaia G/BP/RP, J, H, K, W1&ndash;W4, and Hubble F606W/F814W; a band without a known effective wavelength is kept in the table and the CSV but not plotted), the target&rsquo;s color, a vertical error bar for a stated uncertainty, a dashed connector between the plotted points when the panel&rsquo;s Lines checkbox is on (checked by default), the fitted model&rsquo;s faint diamonds at the plotted bands&rsquo; model magnitudes (joined by a dashed connector) in the magnitudes units, or its scaled faint solid curve in the flux units, while the panel&rsquo;s Model fit checkbox is on (checked by default), and a logarithmic wavelength axis with brighter magnitudes up; a table below the plot lists band, wavelength in &micro;m, magnitude, model magnitude (the fitted model&rsquo;s synthetic photometry per band, &minus;2.5 log(N &times; the model&rsquo;s band flux / the Vega zero-point flux), a dash where no usable fit exists), F&lambda; and &lambda;F&lambda; (the record&rsquo;s fluxes, the Vega zero point scaled by 10^(&minus;0.4 &times; magnitude), with &lambda;F&lambda; at the record&rsquo;s effective wavelength; a dash where the band has no sourced zero point, or no effective wavelength for &lambda;F&lambda;), model F&lambda; and model &lambda;F&lambda; (the fit scaling N times the model&rsquo;s per-band flux, with &lambda;F&lambda; at the zero-point pivot; a dash where no usable fit exists), uncertainty, and reference, with a dash where the record lacks a value; each reference cell of a named target&rsquo;s table links to its CDS Simbad name-search page (new tab), the word Simbad where the record lacks a reference, and a nameless target&rsquo;s cell is a plain dash. A nameless target, a record with no photometry, or a failed lookup leaves an explanatory status line instead of a plot; the Target dropdown&rsquo;s last two choices cover every workspace target: All targets (together) draws all of them on the one chart, each in its own color, with a legend naming the targets, per-point band labels dropped, and a table section per target (a note in the section where a target has no photometry or its lookup fails), each section's heading linking the target's name to its CDS Simbad page (new tab), and All targets (separate) gives each target its own chart and table stacked in the window with the main chart hidden, each chart sized to the window&rsquo;s width like the single-target plot, each section carrying its own Lines and Model fit checkboxes (defaulting to the panel&rsquo;s choices, re-synced to them until first toggled) and a drag strip under its plot that sets that section&rsquo;s manual height (160&ndash;560 px, like the single plot&rsquo;s strip; per section, not workspace state; the window grows to fit all the sections); in either, a nameless target or a lookup failure leaves a note in that target&rsquo;s section instead of a plot. The SED CSV button downloads band, wavelength_um, magnitude, magnitude_err, model_magnitude, flux_wm2_um, model_flux_wm2_um, fluxlam_wm2, and model_fluxlam_wm2 (empty where no usable fit exists or the band has no sourced zero point) with a header comment carrying the target, its ICRS coordinates, the Simbad source, the fitted model and its statistics as a &ldquo;# Model:&rdquo; line (the fit status line with the &ldquo;Model spectrum&rdquo; prefix renamed; present only when a fit was made), and the UTC generation time (in the All targets choices, one block per target with photometry, in target order, into a single file). For a target whose record states a usable spectral type, the panel fits the one scaling N = (R/d)&sup2; minimizing &chi;&sup2; = &sum; w (F &minus; NM)&sup2; over the U&ndash;K magnitudes with stated errors, where two or more state one (F the band&rsquo;s Vega zero-point flux scaled by 10^(&minus;0.4 &times; magnitude), M the model flux per unit stellar surface area at the band, w = 1/sigma&sup2; with sigma the magnitude error propagated through the zero-point flux; a band without a stated error is weighted 1, the only weight in play where one or none of the U&ndash;K bands states an error, the single stated error then ignored) to the minimum-&chi;&sup2; model of the 157-model grid &mdash; the SVO BT-Settl / BT-NextGen grid, 2300&ndash;10000 K at log g 4.0, 4.5, 5.0 (and log g 5.5 to 5000 K), [Fe/H] 0.0, alpha 0 (fetched by the panel from sed_model_grid.json beside the page on first use; generated from the hover2pi/btsettl mirror of the SVO VOTables, read 2026-11-28; the mirror carries no metallicity slices, so [Fe/H] stays 0.0; fluxes in W m&minus;&sup2; &micro;m&minus;&sup1; per unit stellar surface area; Allard &amp; Homeier 2012, 2012RSPTA.370.2765A) &mdash; searching cool-to-hot and low-to-high log g, a tie keeping the cooler, lower-log g model, the status prefix being &ldquo;Model spectrum (Teff, log g fitted):&rdquo;, and it plots the model faint under the points in the panel&rsquo;s units &mdash; diamonds at the plotted bands&rsquo; model magnitudes (joined by a dashed connector) in the magnitudes units, the scaled curve in the flux units &mdash; while the panel&rsquo;s Model fit checkbox is on; with a stated parallax it lists the fitted radius R = d&radic;N with its error and the distance d = 1000/plx with its error in the status line and the Target details window; a target whose photometry gives no usable fit (no U&ndash;K photometry at all, or a single U&ndash;K magnitude) carries the fit&rsquo;s one-line status note instead. A direct VizieR coordinate query was planned for the panel but was returning no rows on 2026-11-28, so it uses the Simbad record the page already queries. The plot resizes with its window like the airmass chart (a manual height set by dragging the window&rsquo;s bottom edge or corner, or the thin strip under the plot itself, otherwise half its width, both clamped) and follows the page theme; the axis ranges give the plotted data 20% headroom on each side (0.8&times; to 1.2&times; of the plotted wavelength range, and a fifth of the magnitude span on each side, the span first widened to 0.5 mag when narrower, so a single point still has room). The Units dropdown offers magnitudes (the default), F&lambda; (W m&minus;&sup2; &micro;m&minus;&sup1;), and &lambda;F&lambda; (W m&minus;&sup2;): a band&rsquo;s plotted flux is its Vega zero point &mdash; a per-band f&nu;(0) at the band&rsquo;s pivot wavelength &mdash; scaled by 10^(&minus;0.4 &times; magnitude); the page assumes the record&rsquo;s magnitudes are Vega-system, so the U&ndash;I zero points come from Bessell &amp; Murphy 2011&rsquo;s AB&nu; offsets (U +0.771, B &minus;0.138, V &minus;0.023, R +0.160, I +0.402; Table 3, read 2026-11-28) applied to the AB anchor 3631 Jy (the AB definition ABMAG = &minus;2.5 log(F&nu;) &minus; 48.60 with F&nu; in erg cm&minus;2 s&minus;1 Hz&minus;1) with V(Vega) = 0.03, at the Table 5 pivots 0.3597&ndash;0.7981 &micro;m, and J, H, K use the synthetic-Vega 2MASS zero points 1594, 1024, 666.7 Jy at 1.235, 1.662, 2.159 &micro;m (Cohen, Wheaton &amp; Megeath 2003, Table 2, read 2026-11-28; cross-checked against Ma&iacutec; Apellaniz &amp; Pantaleoni Gonz&aacute;lez 2021&rsquo;s Vega 2MASS zero points within ~0.05 mag); F&lambda; = f&nu; c/&lambda;&sup2; at the pivot and &lambda;F&lambda; = F&lambda; &times; &lambda;; in the flux units the other bands (no sourced Vega zero point) stay in the table and the CSV, a line at the panel&rsquo;s bottom (below the table area) names the omitted bands &mdash; each with its target in parentheses &mdash; and the plot shows a note when none of them plots; the flux axis is logarithmic, gridded at the 1-2-5 (then 1-5, then 1) mantissas per decade in scientific notation, with the same 0.8&times; to 1.2&times; headroom, multiplicatively, on the flux range.
 Hovering within 8 px of a plotted point raises a tooltip anchored
 12 px below the point (flipped to the point&rsquo;s left side when it
@@ -13588,7 +13590,7 @@ window.addEventListener("resize", function () {
  *
  * @param {string} name - Theme name, a key of THEMES: "dark", "light",
  *     "red", "green", "blue", "purple", "pink", "yellow", "orange",
- *     "viridis", "viridis_inv", "inferno", or "inferno_inv".
+ *     "viridis", "viridis_2", "inferno", or "inferno_2".
  * @returns {object} The canvas THEME object built from the theme, with
  *     the blended twilight-shade colors and the rain and storm glyph
  *     colors.
