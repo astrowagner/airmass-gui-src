@@ -458,7 +458,7 @@ class SitePageTests(unittest.TestCase):
             self.assertRegex(color, r"^#[0-9a-f]{6}$")
 
     def test_embedded_themes(self):
-        """THEMES embeds all three color themes (hex colors, shade scale)."""
+        """THEMES embeds every color theme (hex colors, shade scale)."""
         themes = _embedded_json(self.page, "THEMES")
         self.assertEqual(themes, THEMES)
         color_keys = ("bg", "bg_alt", "fg", "fg_dim", "accent", "border",
@@ -470,16 +470,57 @@ class SitePageTests(unittest.TestCase):
             self.assertIsInstance(entry["shade"], float)
 
     def test_theme_selector(self):
-        """The header offers the three themes with a change handler."""
+        """The header offers all twelve themes with a change handler."""
         self.assertIn('<select id="theme-sel">', self.page)
-        for value, label in (("dark", "Dark"), ("light", "Light"),
-                             ("red", "Red (night)")):
+        for value, label in (
+                ("dark", "Dark"), ("light", "Light"),
+                ("red", "Red (night)"), ("green", "Green (night)"),
+                ("blue", "Blue (night)"), ("purple", "Purple (night)"),
+                ("pink", "Pink (night)"), ("yellow", "Yellow (night)"),
+                ("orange", "Orange (night)"),
+                ("viridis", "Viridis"),
+                ("viridis_inv", "Viridis (inverted)"),
+                ("inferno", "Inferno"),
+                ("inferno_inv", "Inferno (inverted)")):
             self.assertIn(
                 '<option value="%s">%s</option>' % (value, label), self.page)
         self.assertIn('$("theme-sel").addEventListener("change"', self.page)
         self.assertIn('html[data-theme="red"] body { filter:', self.page)
         self.assertIn('localStorage.getItem("airmass-gui-theme")', self.page)
         self.assertIn('localStorage.setItem("airmass-gui-theme"', self.page)
+
+    def test_single_color_themes_share_the_red_palette(self):
+        """The single-color night themes share red's palette, each with its own body filter."""
+        angles = {"red": -32, "green": 116, "blue": 178, "purple": -127,
+                  "pink": -44, "yellow": 16, "orange": -12}
+        for name, angle in angles.items():
+            self.assertEqual(THEMES[name], THEMES["red"], name)
+            self.assertIn(
+                'html[data-theme="%s"] body { filter: grayscale(1) sepia(1)'
+                ' hue-rotate(%ddeg)' % (name, angle), self.page)
+
+    def test_colormap_themes_carry_full_palettes(self):
+        """The colormap themes (and their inverted variants) are full palettes without a body-wide filter."""
+        for name in ("viridis", "viridis_inv", "inferno", "inferno_inv"):
+            self.assertNotEqual(THEMES[name], THEMES["red"])
+            self.assertNotIn('html[data-theme="%s"] body' % name, self.page)
+        self.assertNotEqual(THEMES["viridis"], THEMES["inferno"])
+        self.assertNotEqual(THEMES["viridis_inv"], THEMES["viridis"])
+        self.assertNotEqual(THEMES["inferno_inv"], THEMES["inferno"])
+        self.assertNotEqual(THEMES["viridis_inv"], THEMES["inferno_inv"])
+        # The inverted variants move to a light background and a dark
+        # foreground; the originals run the other way.
+        for name, inv in (("viridis", "viridis_inv"),
+                          ("inferno", "inferno_inv")):
+            def lum(h):
+                c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+                lin = [v / 12.92 if v <= 0.03928
+                       else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+                return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+            self.assertGreater(lum(THEMES[inv]["bg"]), 0.6, name)
+            self.assertLess(lum(THEMES[inv]["fg"]), 0.1, name)
+            self.assertLess(lum(THEMES[name]["bg"]), 0.1, name)
+            self.assertGreater(lum(THEMES[name]["fg"]), 0.3, name)
 
     def test_js_core_markers(self):
         """The JS-CORE BEGIN/END markers are present."""
@@ -8663,6 +8704,51 @@ class SkyViewMarkupTests(unittest.TestCase):
         interp.evaljs('applyTheme("red"); 0')
         self.assertTrue(interp.evaljs(
             'THEME.shade.day !== SKY_DAY_BLUE'))
+
+    def test_light_theme_day_tint_is_yellow(self):
+        """The light theme's day tint (SKY_DAY_LIGHT) is a pale yellow, not the light blue, and drawSky uses it there."""
+        interp = self._interp()
+        rgb = json.loads(interp.evaljs(
+            "JSON.stringify((function (hex) {"
+            "  var n = parseInt(hex.slice(1), 16);"
+            "  return [n >> 16 & 255, n >> 8 & 255, n & 255];"
+            "})(SKY_DAY_LIGHT))"))
+        self.assertNotEqual(
+            interp.evaljs("SKY_DAY_LIGHT"), interp.evaljs("SKY_DAY_BLUE"))
+        self.assertGreater(rgb[0], rgb[2])
+        self.assertGreater(rgb[1], rgb[2])
+        self.assertIn(
+            "SKY_DAY_LIGHT", interp.evaljs("drawSky.toString()"))
+
+    def test_day_tint_opacity_by_theme(self):
+        """The single-color night themes run the day tint two steps darker than the rest."""
+        interp = self._interp()
+        base = interp.evaljs("SKY_DAY_OPACITY")
+        step = interp.evaljs("SKY_DAY_OPACITY_STEP")
+        for theme in ("dark", "light", "viridis", "viridis_inv",
+                      "inferno", "inferno_inv"):
+            self.assertAlmostEqual(
+                interp.evaljs("daySkyOpacity(\"%s\")" % theme), base)
+        for theme in ("red", "green", "blue", "purple", "pink",
+                      "yellow", "orange"):
+            self.assertAlmostEqual(
+                interp.evaljs("daySkyOpacity(\"%s\")" % theme),
+                base + 2 * step)
+
+    def test_day_tint_color_by_theme(self):
+        """Every theme but dark and light tints the day sky with its day-shade color."""
+        interp = self._interp()
+        src = interp.evaljs("drawSky.toString()")
+        self.assertIn("THEME.shade.day", src)
+        self.assertNotIn('savedTheme === "red"', src)
+        for theme in ("viridis", "viridis_inv", "inferno", "inferno_inv"):
+            interp.evaljs('applyTheme("%s"); 0' % theme)
+            self.assertRegex(interp.evaljs("THEME.shade.day"),
+                             r"^#[0-9a-f]{6}$")
+            self.assertNotEqual(interp.evaljs("THEME.shade.day"),
+                                interp.evaljs("SKY_DAY_BLUE"))
+            self.assertNotEqual(interp.evaljs("THEME.shade.day"),
+                                interp.evaljs("SKY_DAY_LIGHT"))
 
     def test_sky_draws_with_sun_up(self):
         """drawSky with the new options on at local noon: the sun is up and the draw settles clean."""
