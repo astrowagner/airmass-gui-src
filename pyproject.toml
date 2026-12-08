@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "airmass-gui"
-version = "0.7.5"
+version = "0.7.6"
 description = "GUI for creating airmass (X) charts of astronomical targets from an observatory"
 license = {text = "MIT"}
 readme = "README.md"

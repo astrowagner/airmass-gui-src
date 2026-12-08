@@ -125,10 +125,9 @@ def _js_json(obj) -> str:
 #: each theme's hue comes from a body-wide CSS filter in the page
 #: styles (its ``data-theme`` rule). The colormap themes (viridis,
 #: inferno, and the second variants viridis_2 and inferno_2) carry full
-#: color palettes of their own and no filter; a second variant keeps
-#: its colormap's background and text colors and takes the interior
-#: roles (accent, rain, dimmed text) from the opposite end of the same
-#: colormap.
+#: color palettes of their own and no filter; a second variant anchors
+#: the theme on the opposite end of the same colormap, so viridis_2
+#: reads green and inferno_2 reads purple.
 THEMES = {
     "dark": {
         "bg": "#1e1e2e",
@@ -291,17 +290,17 @@ THEMES = {
         "shade": 1.0,
     },
     "viridis_2": {
-        "bg": "#2c0b4a",
-        "bg_alt": "#3d1663",
-        "fg": "#e0e28b",
-        "fg_dim": "#487457",
-        "accent": "#5b89af",
-        "border": "#4a2a6b",
+        "bg": "#143922",
+        "bg_alt": "#1b4d2e",
+        "fg": "#94d83c",
+        "fg_dim": "#5a9030",
+        "accent": "#bddf26",
+        "border": "#276f41",
         "error": "#fde725",
-        "button": "#4a2a6b",
-        "button_hover": "#5c3585",
-        "axes_bg": "#24093c",
-        "rain": "#44bf70",
+        "button": "#0f2b1a",
+        "button_hover": "#205a36",
+        "axes_bg": "#0d2516",
+        "rain": "#428cc0",
         "storm": "#fde725",
         "highlight": "#fde725",
         "shade": 1.0,
@@ -323,16 +322,16 @@ THEMES = {
         "shade": 1.0,
     },
     "inferno_2": {
-        "bg": "#05010f",
-        "bg_alt": "#170a26",
-        "fg": "#fda949",
-        "fg_dim": "#884215",
-        "accent": "#b971bf",
-        "border": "#4a1a3a",
+        "bg": "#290836",
+        "bg_alt": "#390c44",
+        "fg": "#b07ad9",
+        "fg_dim": "#734790",
+        "accent": "#da2bff",
+        "border": "#4a1052",
         "error": "#ff5c33",
-        "button": "#2a0f2a",
-        "button_hover": "#3d1840",
-        "axes_bg": "#10071c",
+        "button": "#1d0626",
+        "button_hover": "#430e4c",
+        "axes_bg": "#190520",
         "rain": "#f37819",
         "storm": "#fcffa4",
         "highlight": "#fcffa4",

@@ -508,14 +508,17 @@ class SitePageTests(unittest.TestCase):
         self.assertNotEqual(THEMES["viridis_2"], THEMES["viridis"])
         self.assertNotEqual(THEMES["inferno_2"], THEMES["inferno"])
         self.assertNotEqual(THEMES["viridis_2"], THEMES["inferno_2"])
-        # The second variants keep their colormap's background and
-        # foreground; the interior colors move to the other end.
-        for name, two in (("viridis", "viridis_2"),
-                          ("inferno", "inferno_2")):
-            self.assertEqual(THEMES[two]["bg"], THEMES[name]["bg"], name)
-            self.assertEqual(THEMES[two]["fg"], THEMES[name]["fg"], name)
-            self.assertNotEqual(THEMES[two]["accent"],
-                                THEMES[name]["accent"], name)
+        # The second variants anchor the theme on the other end of
+        # the same colormap: viridis_2 reads green, inferno_2 purple.
+        for name, top in (("viridis_2", 1), ("inferno_2", 2)):
+            for key in ("bg", "fg"):
+                c = [int(THEMES[name][key][i:i + 2], 16)
+                     for i in (1, 3, 5)]
+                self.assertEqual(max(c), c[top], (name, key))
+        self.assertNotEqual(THEMES["viridis_2"]["accent"],
+                            THEMES["viridis"]["accent"])
+        self.assertNotEqual(THEMES["inferno_2"]["accent"],
+                            THEMES["inferno"]["accent"])
 
     def test_js_core_markers(self):
         """The JS-CORE BEGIN/END markers are present."""

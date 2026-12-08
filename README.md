@@ -170,8 +170,9 @@ Yellow, and Orange (night) — each night mode shifts every color on the
 page into its color family with a CSS filter for night vision and dims the
 twilight bands — plus the Viridis and Inferno colormap themes in full
 color and a second variant of each (Viridis 2 and Inferno 2, the same
-colormap with the interior colors taken from the opposite end); the
-choice persists in the browser and never enters the shared link.
+colormap anchored on its other end: greenish for Viridis 2, purplish
+for Inferno 2); the choice persists in the browser and never enters the
+shared link.
 
 The astronomy (sun position, precession, airmass) is computed in embedded
 JavaScript: entered ICRS coordinates are precessed to the mean equator/equinox
