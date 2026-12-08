@@ -4450,8 +4450,9 @@ class PanelOrderTests(unittest.TestCase):
 class DisplayJumpTests(unittest.TestCase):
     """A Display item name scrolls to its panel instead of toggling it.
 
-    The seven Display names (Windows, Weather report, Annual
-    calendar, Finding chart, SED, Sky view, Notes) carry a
+    The eight Display names (Airmass chart, Windows, Weather
+    report, Annual calendar, Finding chart, SED, Sky view,
+    Notes) carry a
     panel-jump class and a data-panel attribute naming their panel;
     clicking a name prevents the label's default behavior (which
     would toggle the checkbox) and scrolls the page to the panel,
@@ -4465,7 +4466,8 @@ class DisplayJumpTests(unittest.TestCase):
     NOW = int(datetime(2026, 11, 25, 19, 0,
                        tzinfo=timezone.utc).timestamp() * 1000)
 
-    NAMES = [("Windows", "summary-panel", "windows-chk", True),
+    NAMES = [("Airmass chart", "chart-box", "chart-chk", True),
+             ("Windows", "summary-panel", "windows-chk", True),
              ("Weather report", "wxreport-panel", "wxreport-chk", False),
              ("Annual calendar", "calendar-panel", "calendar-chk", True),
              ("Finding chart", "finding-panel", "finding-chk", False),
@@ -4477,6 +4479,7 @@ class DisplayJumpTests(unittest.TestCase):
     (function () {
       var disp = $("panel-display");
       var items = [
+        ["chart-box", "Airmass chart", "chart-chk"],
         ["summary-panel", "Windows", "windows-chk"],
         ["wxreport-panel", "Weather report", "wxreport-chk"],
         ["calendar-panel", "Annual calendar", "calendar-chk"],
@@ -4537,8 +4540,9 @@ class DisplayJumpTests(unittest.TestCase):
     def _setup(self, interp):
         """Pinned LBT state with the Display names wired.
 
-        Windows and the annual calendar are on, as by default; the
-        other five panels are off. The Display labels are built
+        The airmass chart, Windows, and the annual calendar are on, as
+        by default; the other five panels are off. The Display labels
+        are built
         the way the page's markup lays them out (a panel-jump name
         span next to its checkbox), then wireDisplayJumps attaches
         the click handlers.
@@ -4580,6 +4584,7 @@ class DisplayJumpTests(unittest.TestCase):
             r'<input id="([a-z]+)-chk"',
             self.page)
         self.assertEqual(pairs, [
+            ("chart-box", "Airmass chart", "chart"),
             ("summary-panel", "Windows", "windows"),
             ("wxreport-panel", "Weather report", "wxreport"),
             ("calendar-panel", "Annual calendar", "calendar"),
@@ -7685,6 +7690,140 @@ class NotesPanelTests(unittest.TestCase):
 
 
 
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class ChartPanelTests(unittest.TestCase):
+    """The Display panel's Airmass chart checkbox shows or hides the main chart.
+
+    The chart is shown by default (it is the page's main view). Hiding
+    it takes the chart box with its overlay row, legend, and zoom
+    controls off the page and leaves the live now-tick off, while the
+    chart's range, zoom, and overlay choices stay in the workspace
+    state and reappear unchanged when the chart is re-enabled. A
+    workspace saved with the chart hidden loads hidden. The clock is
+    pinned to 2026-11-20T20:00Z, inside the default test range.
+    """
+
+    NOW = int(datetime(2026, 11, 20, 20, 0,
+                       tzinfo=timezone.utc).timestamp() * 1000)
+
+    OBS = (" observatory: { name: 'Mount Graham (LBT)', lat: 32.70131,"
+           " lon: -109.88906, elevation_m: 3221.0,"
+           " timezone: 'America/Phoenix',"
+           " preset: 'Mount Graham (LBT)' },"
+           " objects: [], options: {}, time_range: { start: "
+           "'2026-11-20T12:00', days: 1.0 },")
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        obs = json.loads(
+            re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                      script, re.S).group(1))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in obs:
+            tz_table.setdefault(o["timezone"], -7)
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__", json.dumps(all_ids))
+                     .replace("__TZ_TABLE__", json.dumps(tz_table))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__",
+                              constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(cls.stubs + ";" + chr(10) + "0")
+        cls.interp.evaljs("Date.now = function () { return %d; }; 0"
+                          % cls.NOW)
+        cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def test_chart_is_shown_by_default(self):
+        """The option defaults on, the checkbox is checked, and the
+        chart box is visible."""
+        self.interp.evaljs("state = normalizeState({ %s });"
+                           " syncAllControls(); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.chart"), True)
+        self.assertTrue(self.interp.evaljs("$('chart-chk').checked"))
+        self.assertEqual(self.interp.evaljs("String(chartBox.style.display)"),
+                         "")
+
+    def test_normalize_state_chart_option(self):
+        """The chart option defaults on; false keeps; non-booleans reset."""
+        self.interp.evaljs("state = normalizeState({ %s }); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.chart"), True)
+        self.interp.evaljs(
+            "state = normalizeState({ %s options: { chart: false } }); 0"
+            % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.chart"), False)
+        self.interp.evaljs(
+            "state = normalizeState({ %s options: { chart: 1 } }); 0"
+            % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.chart"), False)
+
+    def test_chart_checkbox_toggles_the_chart_box(self):
+        """Hiding the chart takes the chart box off and stores the
+        choice; re-enabling restores the box; the view window and the
+        overlay choices are kept either way."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s }); syncAllControls();"
+            " view = { t0: startUtcMs() + 1800000,"
+            "          t1: startUtcMs() + 3600000 };"
+            " state.options.moon = true; 0" % self.OBS)
+        before = self.interp.evaljs("JSON.stringify(view)")
+        self.interp.evaljs(
+            "$('chart-chk').checked = false;"
+            " $('chart-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertEqual(self.interp.evaljs("state.options.chart"), False)
+        self.assertEqual(self.interp.evaljs("chartBox.style.display"),
+                         "none")
+        self.assertFalse(self.interp.evaljs("$('chart-chk').checked"))
+        stored = json.loads(self.interp.evaljs(
+            'localStorage.getItem("airmass-gui-site-state")'))
+        self.assertEqual(stored["options"]["chart"], False)
+        self.interp.evaljs(
+            "$('chart-chk').checked = true;"
+            " $('chart-chk').dispatchEvent({ type: 'change' }); 0")
+        self.assertEqual(self.interp.evaljs("state.options.chart"), True)
+        self.assertEqual(self.interp.evaljs("String(chartBox.style.display)"),
+                         "")
+        self.assertEqual(self.interp.evaljs("JSON.stringify(view)"), before)
+        self.assertEqual(self.interp.evaljs("state.options.moon"), True)
+
+    def test_saved_state_with_chart_off_loads_hidden(self):
+        """A workspace saved with the chart hidden loads hidden."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s options: { chart: false } });"
+            " syncAllControls(); 0" % self.OBS)
+        self.assertEqual(self.interp.evaljs("state.options.chart"), False)
+        self.assertFalse(self.interp.evaljs("$('chart-chk').checked"))
+        self.assertEqual(self.interp.evaljs("chartBox.style.display"),
+                         "none")
+
+    def test_now_tick_is_off_while_the_chart_is_hidden(self):
+        """A draw with the chart hidden leaves the now-tick unarmed;
+        re-enabling the chart arms it again."""
+        self.interp.evaljs(
+            "state = normalizeState({ %s }); syncAllControls();"
+            " draw(); 0" % self.OBS)
+        self.assertIsNotNone(self.interp.evaljs("nowTickTimer"))
+        self.interp.evaljs(
+            "$('chart-chk').checked = false;"
+            " $('chart-chk').dispatchEvent({ type: 'change' }); 0")
+        self.interp.evaljs("draw(); 0")
+        self.assertIsNone(self.interp.evaljs("nowTickTimer"))
+        self.interp.evaljs(
+            "$('chart-chk').checked = true;"
+            " $('chart-chk').dispatchEvent({ type: 'change' }); 0")
+        self.interp.evaljs("draw(); 0")
+        self.assertIsNotNone(self.interp.evaljs("nowTickTimer"))
+
+
 class SedUnitsNoteTests(unittest.TestCase):
     """The SED panel's units note: the flux-unit bands that do not
     plot, named at the panel's bottom, each with its target.
@@ -8361,7 +8500,7 @@ class SkyViewMarkupTests(unittest.TestCase):
         disp = self._slice('id="panel-display"', 'id="panel-targets"')
         for cid in ("windows-chk", "threshold", "curve-sel", "wxreport-chk",
                     "calendar-chk", "finding-chk", "sed-chk", "sky-chk",
-                    "notes-chk"):
+                    "notes-chk", "chart-chk"):
             self.assertIn('id="%s"' % cid, disp)
 
     def test_usable_bands_in_observing_windows(self):

@@ -742,6 +742,7 @@ footer li { margin-bottom: 0.2rem; }
   </div>
   <div class="panel" id="panel-display">
     <h2>Display</h2>
+    <label class="field"><span class="panel-jump" data-panel="chart-box">Airmass chart</span><input id="chart-chk" type="checkbox" checked title="Show or hide the main chart with its overlay row, legend, and zoom controls; its range, zoom, and overlay choices stay saved with the workspace while it is hidden"></label>
     <label class="field"><span class="panel-jump" data-panel="summary-panel">Windows</span><input id="windows-chk" type="checkbox" checked></label>
     <label class="field"><span>Max airmass</span><input id="threshold" type="number" step="0.1" min="1.05"></label>
     <label class="field"><span>Curve</span><select id="curve-sel">
@@ -797,7 +798,7 @@ footer li { margin-bottom: 0.2rem; }
   <div id="sidebar-strip" title="Drag to resize the left column"></div>
 </aside>
 <main class="chart-col">
-  <div class="chart-box">
+  <div class="chart-box" id="chart-box">
     <div class="finding-row chart-controls">
       <label class="field"><span>LST axis</span><input id="lst-axis-chk" type="checkbox" title="Label the bottom time axis in local sidereal time (LST) instead of local time"></label>
       <label class="field"><span>Moon</span><input id="moon-chk" type="checkbox"></label>
@@ -957,7 +958,7 @@ footer li { margin-bottom: 0.2rem; }
 <ul>
 <li><b>Observatory</b>: pick a preset or enter latitude, longitude, and elevation; the time zone dropdown lists common zones (the current zone is preselected).</li>
 <li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets a one-day range centered on tonight's midpoint (the night's closing midnight), running from the current local noon to the next local noon; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
-<li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
+<li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Airmass chart checkbox shows or hides the main chart with its overlay row, legend, and zoom controls (its range, zoom, and overlay choices stay saved with the workspace while it is hidden); the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
 <li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, and each row's record refresh.</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks (omitted when the range exceeds two weeks), and the weather bands.
@@ -3505,6 +3506,7 @@ function normalizeState(s) {
   }
   var opts = {
     threshold: 1.7,
+    chart: true,
     windows: true,
     bands: true,
     moon: false,
@@ -3582,6 +3584,7 @@ function normalizeState(s) {
   if ([1, 2, 5, 10, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].indexOf(opts.skySpeed) === -1)
     opts.skySpeed = 1;
   opts.notes = opts.notes === true;
+  opts.chart = opts.chart === true;
   opts.lstAxis = opts.lstAxis === true;
   opts.hoverText = opts.hoverText !== false;
   if (opts.sedUnits !== "flux" && opts.sedUnits !== "fluxlam")
@@ -4051,6 +4054,7 @@ function syncAllControls() {
   var end = endUtcMs();
   $("end").value = end == null ? "" : localStamp(end);
   refreshNightOf();
+  $("chart-chk").checked = !!state.options.chart;
   $("windows-chk").checked = !!state.options.windows;
   $("bands-chk").checked = !!state.options.bands;
   $("threshold").value = state.options.threshold;
@@ -4066,6 +4070,7 @@ function syncAllControls() {
   $("wx-units").value = state.options.wxUnits;
   $("calendar-chk").checked = !!state.options.calendar;
   $("extra-chk").checked = !!state.options.extraInfo;
+  chartBox.style.display = state.options.chart ? "" : "none";
   $("summary-panel").style.display = state.options.windows ? "" : "none";
   $("wxreport-panel").style.display = state.options.wxReport ? "" : "none";
   $("finding-chk").checked = !!state.options.finding;
@@ -9534,8 +9539,9 @@ function draw(fast) {
     ctx.beginPath(); ctx.arc(nx, plot.y, 4.5, 0, 2 * Math.PI); ctx.fill();
   }
   // Keep the marker live with the current time: one fast redraw a second
-  // while it lies in the window, a wake at most once a minute before it.
-  nowTickArm(nowMs, v0, v1);
+  // while it lies in the window, a wake at most once a minute before it
+  // (left off while the chart is hidden).
+  if (state.options.chart) nowTickArm(nowMs, v0, v1);
 
   // Sky-time line: a dashed vertical at the sky view's shown time,
   // labeled with the mean local sidereal time at that instant (the
@@ -11120,6 +11126,7 @@ function shiftRange(months, days) {
 // panels: the span's data-panel attribute names the panel, and
 // JUMP_CHECKBOX names the checkbox that shows it.
 var JUMP_CHECKBOX = {
+  "chart-box": "chart-chk",
   "summary-panel": "windows-chk",
   "wxreport-panel": "wxreport-chk",
   "calendar-panel": "calendar-chk",
@@ -11183,6 +11190,16 @@ function wireDisplayJumps() {
 }
 wireDisplayJumps();
 
+$("chart-chk").addEventListener("change", function () {
+  state.options.chart = this.checked;
+  chartBox.style.display = this.checked ? "" : "none";
+  if (!this.checked) {
+    hideTooltip();
+    nowTickStop();
+  }
+  saveState();
+  scheduleRedraw();
+});
 $("windows-chk").addEventListener("change", function () {
   state.options.windows = this.checked;
   saveState();
