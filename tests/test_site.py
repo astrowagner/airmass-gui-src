@@ -470,7 +470,7 @@ class SitePageTests(unittest.TestCase):
             self.assertIsInstance(entry["shade"], float)
 
     def test_theme_selector(self):
-        """The header offers all twenty themes with a change handler."""
+        """The header offers all twenty-three themes with a change handler."""
         self.assertIn('<select id="theme-sel">', self.page)
         for value, label in (
                 ("dark", "Dark"), ("light", "Light"),
@@ -486,7 +486,10 @@ class SitePageTests(unittest.TestCase):
                 ("viridis_2", "Viridis 2"),
                 ("inferno", "Inferno"),
                 ("inferno_2", "Inferno 2"),
-                ("plasma", "Plasma")):
+                ("plasma", "Plasma"),
+                ("cotton_candy", "Cotton Candy"),
+                ("rbg", "RBG"),
+                ("red_white_blue", "Red/White/Blue")):
             self.assertIn(
                 '<option value="%s">%s</option>' % (value, label), self.page)
         self.assertIn('$("theme-sel").addEventListener("change"', self.page)
@@ -531,6 +534,16 @@ class SitePageTests(unittest.TestCase):
                             THEMES["viridis"]["accent"])
         self.assertNotEqual(THEMES["inferno_2"]["accent"],
                             THEMES["inferno"]["accent"])
+
+    def test_extra_full_palette_themes(self):
+        """Cotton Candy, RBG, and Red/White/Blue are full palettes without a body-wide filter, each distinct."""
+        for name in ("cotton_candy", "rbg", "red_white_blue"):
+            self.assertNotEqual(THEMES[name], THEMES["red"], name)
+            self.assertNotIn('html[data-theme="%s"] body' % name, self.page)
+        for a in ("cotton_candy", "rbg"):
+            for b in ("rbg", "red_white_blue"):
+                if a < b:
+                    self.assertNotEqual(THEMES[a], THEMES[b], (a, b))
 
     def test_grayscale_theme_is_achromatic(self):
         """The Grayscale theme is a monochrome dark palette, from near-black to white."""
@@ -8894,7 +8907,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         step = interp.evaljs("SKY_DAY_OPACITY_STEP")
         for theme in ("dark", "light", "viridis", "viridis_2",
                       "inferno", "inferno_2", "grayscale", "sepia",
-                      "solarized", "nord", "contrast", "plasma"):
+                      "solarized", "nord", "contrast", "plasma",
+                      "cotton_candy", "rbg", "red_white_blue"):
             self.assertAlmostEqual(
                 interp.evaljs("daySkyOpacity(\"%s\")" % theme), base)
         for theme in ("red", "green", "blue", "purple", "pink",
@@ -8911,7 +8925,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         self.assertNotIn('savedTheme === "red"', src)
         for theme in ("viridis", "viridis_2", "inferno", "inferno_2",
                       "grayscale", "grayscale_full", "sepia", "solarized",
-                      "nord", "contrast", "plasma"):
+                      "nord", "contrast", "plasma", "cotton_candy",
+                      "rbg", "red_white_blue"):
             interp.evaljs('applyTheme("%s"); 0' % theme)
             self.assertRegex(interp.evaljs("THEME.shade.day"),
                              r"^#[0-9a-f]{6}$")

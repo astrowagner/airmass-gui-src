@@ -178,7 +178,11 @@ page into its color family with a CSS filter for night vision and dims the
 twilight bands — plus the Viridis, Inferno, and Plasma colormap
 themes in full color and second variants of the first two (Viridis 2
 and Inferno 2, the same colormap anchored on its other end:
-greenish for Viridis 2, purplish for Inferno 2); the choice persists
+greenish for Viridis 2, purplish for Inferno 2), plus the Cotton
+Candy (a pastel pink-and-blue light theme), RBG (a dark theme built
+on the red, blue, and green primaries), and Red/White/Blue (deep
+navy with white text, a blue accent, and red highlights) themes; the
+choice persists
 in the browser and never enters the
 shared link.
 

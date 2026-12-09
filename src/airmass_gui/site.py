@@ -134,7 +134,11 @@ def _js_json(obj) -> str:
 #: the theme on the opposite end of the same colormap, so viridis_2
 #: reads green and inferno_2 reads purple. The grayscale theme is a
 #: monochrome palette in the dark theme's family, from a near-black
-#: background to white, also without a filter.
+#: background to white, also without a filter. The cotton_candy
+#: theme is a pastel pink-and-blue light palette; rbg anchors a
+#: dark palette on the red, blue, and green primaries;
+#: red_white_blue is a deep-navy flag palette with white text, a
+#: blue accent, and red highlights.
 THEMES = {
     "dark": {
         "bg": "#1e1e2e",
@@ -454,6 +458,54 @@ THEMES = {
         "rain": "#41049d",
         "storm": "#fcdb2c",
         "highlight": "#f0f921",
+        "shade": 1.0,
+    },
+    "cotton_candy": {
+        "bg": "#fdeff7",
+        "bg_alt": "#f6dcee",
+        "fg": "#6b3a66",
+        "fg_dim": "#9a6b93",
+        "accent": "#c34a9c",
+        "border": "#edc9de",
+        "error": "#cc3355",
+        "button": "#f4cfe5",
+        "button_hover": "#eec3e0",
+        "axes_bg": "#fae7f2",
+        "rain": "#5f83dd",
+        "storm": "#c9762c",
+        "highlight": "#e0457f",
+        "shade": 1.0,
+    },
+    "rbg": {
+        "bg": "#0c0c14",
+        "bg_alt": "#1b1b29",
+        "fg": "#eceaf4",
+        "fg_dim": "#8f8da8",
+        "accent": "#ff4757",
+        "border": "#2c2c44",
+        "error": "#ffb03a",
+        "button": "#23233a",
+        "button_hover": "#32324e",
+        "axes_bg": "#08080e",
+        "rain": "#3d7bff",
+        "storm": "#3ddc64",
+        "highlight": "#ffffff",
+        "shade": 1.0,
+    },
+    "red_white_blue": {
+        "bg": "#0e1a33",
+        "bg_alt": "#1a2a4d",
+        "fg": "#f4f7ff",
+        "fg_dim": "#93a5c9",
+        "accent": "#6c9ef5",
+        "border": "#2a3d63",
+        "error": "#ff5a5f",
+        "button": "#22345c",
+        "button_hover": "#33476f",
+        "axes_bg": "#0a1428",
+        "rain": "#5a9bf0",
+        "storm": "#ff5257",
+        "highlight": "#ffffff",
         "shade": 1.0,
     },
 }
@@ -829,6 +881,9 @@ footer li { margin-bottom: 0.2rem; }
   <option value="inferno">Inferno</option>
   <option value="inferno_2">Inferno 2</option>
   <option value="plasma">Plasma</option>
+  <option value="cotton_candy">Cotton Candy</option>
+  <option value="rbg">RBG</option>
+  <option value="red_white_blue">Red/White/Blue</option>
 </select></label>
 <button id="top-btn" type="button">Top</button>
 <span id="loading" class="loading-badge" hidden>Loading&hellip; please wait</span>
@@ -1105,7 +1160,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second, resetting the Speed to 1x on start; click it again, or edit the range, to stop it), the Today button restores the range to the chart's (the sky's default, clearing its own Start and End) and keeps the view time, clamped to the new range, and the Play button sweeps the range at the chosen Speed, a multiple of real time (the Speed dropdown offers 1x, the default, 2x, 5x, 10x, 100x, 200x, 500x, 1000x, 2000x, 5000x, 10000x, 20000x, 50000x, and 100000x; a day plays in about 1 s at 100000x), looping back to the start at the range end, each choice clamped to the range; the readout gives it with the date and seconds in the sky&rsquo;s time zone, the local sidereal time, and with the date in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Sun checkbox (default on) shows a disc-and-rays sun symbol at the Sun's position while it is above the horizon, the Moon checkbox (default on) shows a moon-phase glyph at the Moon's topocentric position while it is above the horizon, and the Day background checkbox (default on) fills the circle with a day-sky tint - pale yellow in the light theme, light blue in the dark one - that fades in through the morning civil twilight and out through the evening one (the other themes tint with their own day-shade color instead of either). A small inset in the top-left corner of the view shows Earth's orbit around the Sun for the shown date (viewed from above the north ecliptic pole: the Sun at the center, the Earth a dot on the orbit at its position for the date, moving counterclockwise as the time advances). The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range, tiered by the range's length: within a day, one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; under two weeks, the arrows alone, one per crossing, no ticks; beyond two weeks, non-overlapping dates at the local day boundaries inside the range (a boundary within 1.5 % of either end is dropped so the labels stay in the bar); when labels crowd, a label within 52 px of the previous kept one (12 px for the bare arrows) is dropped, its tick kept in the day tier. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
-<li><b>Theme</b>: Dark, Light, Sepia, Solarized, Nord, High contrast, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis, Inferno, and Plasma colormap themes (with second variants of the first two, Viridis 2 and Inferno 2, the same colormap anchored on its other end); the choice is remembered in this browser.</li>
+<li><b>Theme</b>: Dark, Light, Sepia, Solarized, Nord, High contrast, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis, Inferno, and Plasma colormap themes (with second variants of the first two, Viridis 2 and Inferno 2, the same colormap anchored on its other end), plus the Cotton Candy (a pastel pink-and-blue light theme), RBG (a dark theme built on the red, blue, and green primaries), and Red/White/Blue (deep navy with white text, a blue accent, and red highlights) themes; the choice is remembered in this browser.</li>
 </ul>
 </details>
 <details id="extra-details">
@@ -13737,7 +13792,8 @@ window.addEventListener("resize", function () {
  *     "sepia", "solarized", "nord", "contrast", "grayscale",
  *     "grayscale_full", "red", "green", "blue", "purple", "pink",
  *     "yellow", "orange", "viridis", "viridis_2", "inferno",
- *     "inferno_2", or "plasma".
+ *     "inferno_2", "plasma", "cotton_candy", "rbg", or
+ *     "red_white_blue".
  * @returns {object} The canvas THEME object built from the theme, with
  *     the blended twilight-shade colors and the rain and storm glyph
  *     colors.
