@@ -470,7 +470,7 @@ class SitePageTests(unittest.TestCase):
             self.assertIsInstance(entry["shade"], float)
 
     def test_theme_selector(self):
-        """The header offers all twenty-three themes with a change handler."""
+        """The header offers all twenty-four themes with a change handler."""
         self.assertIn('<select id="theme-sel">', self.page)
         for value, label in (
                 ("dark", "Dark"), ("light", "Light"),
@@ -488,6 +488,7 @@ class SitePageTests(unittest.TestCase):
                 ("inferno_2", "Inferno 2"),
                 ("plasma", "Plasma"),
                 ("cotton_candy", "Cotton Candy"),
+                ("cotton_candy_dark", "Cotton Candy (Dark)"),
                 ("rbg", "RBG"),
                 ("red_white_blue", "Red/White/Blue")):
             self.assertIn(
@@ -536,14 +537,15 @@ class SitePageTests(unittest.TestCase):
                             THEMES["inferno"]["accent"])
 
     def test_extra_full_palette_themes(self):
-        """Cotton Candy, RBG, and Red/White/Blue are full palettes without a body-wide filter, each distinct."""
-        for name in ("cotton_candy", "rbg", "red_white_blue"):
+        """The Cotton Candy, Cotton Candy (Dark), RBG, and Red/White/Blue themes are full palettes without a body-wide filter, each distinct."""
+        names = ("cotton_candy", "cotton_candy_dark", "rbg",
+                 "red_white_blue")
+        for name in names:
             self.assertNotEqual(THEMES[name], THEMES["red"], name)
             self.assertNotIn('html[data-theme="%s"] body' % name, self.page)
-        for a in ("cotton_candy", "rbg"):
-            for b in ("rbg", "red_white_blue"):
-                if a < b:
-                    self.assertNotEqual(THEMES[a], THEMES[b], (a, b))
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                self.assertNotEqual(THEMES[a], THEMES[b], (a, b))
 
     def test_grayscale_theme_is_achromatic(self):
         """The Grayscale theme is a monochrome dark palette, from near-black to white."""
@@ -8908,7 +8910,8 @@ class SkyViewMarkupTests(unittest.TestCase):
         for theme in ("dark", "light", "viridis", "viridis_2",
                       "inferno", "inferno_2", "grayscale", "sepia",
                       "solarized", "nord", "contrast", "plasma",
-                      "cotton_candy", "rbg", "red_white_blue"):
+                      "cotton_candy", "cotton_candy_dark", "rbg",
+                      "red_white_blue"):
             self.assertAlmostEqual(
                 interp.evaljs("daySkyOpacity(\"%s\")" % theme), base)
         for theme in ("red", "green", "blue", "purple", "pink",
@@ -8926,7 +8929,7 @@ class SkyViewMarkupTests(unittest.TestCase):
         for theme in ("viridis", "viridis_2", "inferno", "inferno_2",
                       "grayscale", "grayscale_full", "sepia", "solarized",
                       "nord", "contrast", "plasma", "cotton_candy",
-                      "rbg", "red_white_blue"):
+                      "cotton_candy_dark", "rbg", "red_white_blue"):
             interp.evaljs('applyTheme("%s"); 0' % theme)
             self.assertRegex(interp.evaljs("THEME.shade.day"),
                              r"^#[0-9a-f]{6}$")
