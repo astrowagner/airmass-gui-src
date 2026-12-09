@@ -165,17 +165,21 @@ current time, the red now marker, so that it sits exactly at the
 range's center: the longer of the before-now and after-now
 portions is mirrored onto the shorter side, and the range grows
 until the current time is contained when it is not. The header bar stays pinned at the top of the page as it scrolls, and its **Top** button smooth-scrolls back to the very top. A **Theme** switch in the header
-offers Dark, Light, a Grayscale theme (a monochrome palette in the
-dark theme's family, from a near-black background to white), and
-Grayscale (full), the shared night palette with a body-wide filter
-desaturating every color on the page to gray, plus the night
-themes Red, Green, Blue, Purple, Pink, Yellow, and Orange (night) — each
+offers Dark, Light, a Sepia theme (warm paper tones for daylight),
+Solarized and Nord (dark themes in their classic color schemes), and
+High contrast (bold white on black), a Grayscale theme (a monochrome
+palette in the dark theme's family, from a near-black background to
+white), and Grayscale (full), the shared night palette with a
+body-wide filter desaturating every color on the page to gray, plus
+the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange
+(night) — each
 night mode shifts every color on the
 page into its color family with a CSS filter for night vision and dims the
-twilight bands — plus the Viridis and Inferno colormap themes in full
-color and a second variant of each (Viridis 2 and Inferno 2, the same
-colormap anchored on its other end: greenish for Viridis 2, purplish
-for Inferno 2); the choice persists in the browser and never enters the
+twilight bands — plus the Viridis, Inferno, and Plasma colormap
+themes in full color and second variants of the first two (Viridis 2
+and Inferno 2, the same colormap anchored on its other end:
+greenish for Viridis 2, purplish for Inferno 2); the choice persists
+in the browser and never enters the
 shared link.
 
 The astronomy (sun position, precession, airmass) is computed in embedded

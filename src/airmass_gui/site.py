@@ -125,8 +125,11 @@ def _js_json(obj) -> str:
 #: share one night palette; each theme's hue comes from a body-wide
 #: CSS filter in the page styles (its ``data-theme`` rule),
 #: grayscale_full desaturating every color on the page to gray
-#: instead. The colormap themes (viridis,
-#: inferno, and the second variants viridis_2 and inferno_2) carry full
+#: instead. The neutral themes (sepia, solarized, nord, contrast)
+#: carry full palettes of their own: sepia a warm paper-light one,
+#: solarized and nord classic dark schemes, contrast bold white on
+#: black. The colormap themes (viridis, inferno, plasma, and the
+#: second variants viridis_2 and inferno_2) carry full
 #: color palettes of their own and no filter; a second variant anchors
 #: the theme on the opposite end of the same colormap, so viridis_2
 #: reads green and inferno_2 reads purple. The grayscale theme is a
@@ -163,6 +166,70 @@ THEMES = {
         "rain": "#2461c7",
         "storm": "#a16207",
         "highlight": "#d20f39",
+        "shade": 1.0,
+    },
+    "sepia": {
+        "bg": "#f4ecd8",
+        "bg_alt": "#e8dcc0",
+        "fg": "#5b4a36",
+        "fg_dim": "#7d6c54",
+        "accent": "#8b4513",
+        "border": "#cbb994",
+        "error": "#a63a2b",
+        "button": "#ddd0b2",
+        "button_hover": "#cbb994",
+        "axes_bg": "#efe5cd",
+        "rain": "#4a6b8a",
+        "storm": "#a0522d",
+        "highlight": "#a63a2b",
+        "shade": 1.0,
+    },
+    "solarized": {
+        "bg": "#002b36",
+        "bg_alt": "#073642",
+        "fg": "#839496",
+        "fg_dim": "#586e75",
+        "accent": "#268bd2",
+        "border": "#0a4352",
+        "error": "#dc322f",
+        "button": "#073642",
+        "button_hover": "#0d4d5e",
+        "axes_bg": "#00252e",
+        "rain": "#268bd2",
+        "storm": "#cb4b16",
+        "highlight": "#fdf15a",
+        "shade": 1.0,
+    },
+    "nord": {
+        "bg": "#2e3440",
+        "bg_alt": "#3b4252",
+        "fg": "#d8dee9",
+        "fg_dim": "#7b849b",
+        "accent": "#88c0d0",
+        "border": "#434c5e",
+        "error": "#bf616a",
+        "button": "#434c5e",
+        "button_hover": "#4c566a",
+        "axes_bg": "#2a2f3a",
+        "rain": "#81a1c1",
+        "storm": "#d08770",
+        "highlight": "#eceff4",
+        "shade": 1.0,
+    },
+    "contrast": {
+        "bg": "#000000",
+        "bg_alt": "#141414",
+        "fg": "#ffffff",
+        "fg_dim": "#b3b3b3",
+        "accent": "#ffff00",
+        "border": "#ffffff",
+        "error": "#ff5555",
+        "button": "#000000",
+        "button_hover": "#333333",
+        "axes_bg": "#000000",
+        "rain": "#cccccc",
+        "storm": "#ffff00",
+        "highlight": "#ffffff",
         "shade": 1.0,
     },
     "grayscale": {
@@ -371,6 +438,22 @@ THEMES = {
         "rain": "#f37819",
         "storm": "#fcffa4",
         "highlight": "#fcffa4",
+        "shade": 1.0,
+    },
+    "plasma": {
+        "bg": "#0d0860",
+        "bg_alt": "#241170",
+        "fg": "#fcce25",
+        "fg_dim": "#ad3a9e",
+        "accent": "#f2844b",
+        "border": "#622a8a",
+        "error": "#fcce25",
+        "button": "#20095c",
+        "button_hover": "#351180",
+        "axes_bg": "#070438",
+        "rain": "#41049d",
+        "storm": "#fcdb2c",
+        "highlight": "#f0f921",
         "shade": 1.0,
     },
 }
@@ -728,6 +811,10 @@ footer li { margin-bottom: 0.2rem; }
 <label class="theme-field"><span>Theme</span><select id="theme-sel">
   <option value="dark">Dark</option>
   <option value="light">Light</option>
+  <option value="sepia">Sepia</option>
+  <option value="solarized">Solarized</option>
+  <option value="nord">Nord</option>
+  <option value="contrast">High contrast</option>
   <option value="grayscale">Grayscale</option>
   <option value="grayscale_full">Grayscale (full)</option>
   <option value="red">Red (night)</option>
@@ -741,6 +828,7 @@ footer li { margin-bottom: 0.2rem; }
   <option value="viridis_2">Viridis 2</option>
   <option value="inferno">Inferno</option>
   <option value="inferno_2">Inferno 2</option>
+  <option value="plasma">Plasma</option>
 </select></label>
 <button id="top-btn" type="button">Top</button>
 <span id="loading" class="loading-badge" hidden>Loading&hellip; please wait</span>
@@ -1017,7 +1105,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 <li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second, resetting the Speed to 1x on start; click it again, or edit the range, to stop it), the Today button restores the range to the chart's (the sky's default, clearing its own Start and End) and keeps the view time, clamped to the new range, and the Play button sweeps the range at the chosen Speed, a multiple of real time (the Speed dropdown offers 1x, the default, 2x, 5x, 10x, 100x, 200x, 500x, 1000x, 2000x, 5000x, 10000x, 20000x, 50000x, and 100000x; a day plays in about 1 s at 100000x), looping back to the start at the range end, each choice clamped to the range; the readout gives it with the date and seconds in the sky&rsquo;s time zone, the local sidereal time, and with the date in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Sun checkbox (default on) shows a disc-and-rays sun symbol at the Sun's position while it is above the horizon, the Moon checkbox (default on) shows a moon-phase glyph at the Moon's topocentric position while it is above the horizon, and the Day background checkbox (default on) fills the circle with a day-sky tint - pale yellow in the light theme, light blue in the dark one - that fades in through the morning civil twilight and out through the evening one (the other themes tint with their own day-shade color instead of either). A small inset in the top-left corner of the view shows Earth's orbit around the Sun for the shown date (viewed from above the north ecliptic pole: the Sun at the center, the Earth a dot on the orbit at its position for the date, moving counterclockwise as the time advances). The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range, tiered by the range's length: within a day, one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; under two weeks, the arrows alone, one per crossing, no ticks; beyond two weeks, non-overlapping dates at the local day boundaries inside the range (a boundary within 1.5 % of either end is dropped so the labels stay in the bar); when labels crowd, a label within 52 px of the previous kept one (12 px for the bare arrows) is dropped, its tick kept in the day tier. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
-<li><b>Theme</b>: Dark, Light, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis and Inferno colormap themes (each with a second variant, Viridis 2 and Inferno 2, the same colormap anchored on its other end); the choice is remembered in this browser.</li>
+<li><b>Theme</b>: Dark, Light, Sepia, Solarized, Nord, High contrast, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis, Inferno, and Plasma colormap themes (with second variants of the first two, Viridis 2 and Inferno 2, the same colormap anchored on its other end); the choice is remembered in this browser.</li>
 </ul>
 </details>
 <details id="extra-details">
@@ -13646,9 +13734,10 @@ window.addEventListener("resize", function () {
  * and never enters the share fragment or the workspace state.
  *
  * @param {string} name - Theme name, a key of THEMES: "dark", "light",
- *     "grayscale", "grayscale_full", "red", "green", "blue",
- *     "purple", "pink", "yellow", "orange", "viridis", "viridis_2",
- *     "inferno", or "inferno_2".
+ *     "sepia", "solarized", "nord", "contrast", "grayscale",
+ *     "grayscale_full", "red", "green", "blue", "purple", "pink",
+ *     "yellow", "orange", "viridis", "viridis_2", "inferno",
+ *     "inferno_2", or "plasma".
  * @returns {object} The canvas THEME object built from the theme, with
  *     the blended twilight-shade colors and the rain and storm glyph
  *     colors.
