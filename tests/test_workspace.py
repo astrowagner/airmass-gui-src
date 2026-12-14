@@ -50,6 +50,27 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(data["notes"], "M31 best after 21:00 local.")
         self.assertNotIn("bogus", data)
 
+    def test_roundtrip_reference_role_fields(self):
+        """kind 'reference' and calOf are free per-object fields that round-trip."""
+        ws = new_workspace()
+        ws["objects"] = [
+            {"name": "Vega", "ra": "18:36:56.30142", "dec": "+38:47:01.04281",
+             "color": "#1f77b4"},
+            {"name": "HD 181384", "ra": "18:47:40.05", "dec": "+37:59:16.5",
+             "color": "#ff7f0e", "kind": "reference", "calOf": "Vega",
+             "mag": 5.25, "spec": "G9III"},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "workspace.json"
+            save(path, ws)
+            data = load(path)
+        self.assertEqual(data["objects"][1]["kind"], "reference")
+        self.assertEqual(data["objects"][1]["calOf"], "Vega")
+        self.assertEqual(data["objects"][1]["mag"], 5.25)
+        self.assertEqual(data["objects"][1]["spec"], "G9III")
+        self.assertNotIn("kind", data["objects"][0])
+        self.assertNotIn("calOf", data["objects"][0])
+
     def test_load_migrates_renamed_preset(self):
         """Old preset display names are rewritten to the current names on load."""
         ws = new_workspace()

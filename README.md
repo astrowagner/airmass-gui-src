@@ -197,6 +197,20 @@ that lookup needs internet access.
 Target names are links to their CDS Simbad name-search pages (new tab);
 double-click a name to rename it in place (Enter or blur saves, Esc cancels).
 
+The Targets panel separates science targets from reference / calibrator
+stars: each target row has a **ref** button that moves it to the
+References & calibrators section (and each reference row a **target**
+button back), a reference that calibrates a target shows a "for" chip
+with the target's name, reference curves are dashed, their sky-view
+markers are hollow squares, and their names carry a (ref) suffix in the
+dropdowns, the chart legend, and the Target details. Each target row's
+**Cal** button opens a picker under the row: one Simbad coordinate
+search (20 arcmin radius, needs internet), ranked by separation, V
+magnitude match, and spectral type, filtered by a 2-20 arcmin radius
+slider; **Add** appends the star as a reference for that target (its V
+magnitude and spectral type where Simbad gives them). The add-row form's
+role choice makes a new row a Target (default) or a Reference.
+
 ## Update
 
 Re-run the install after pulling changes:
@@ -222,6 +236,10 @@ work with any JSON workspace file.
 - Name lookup: type a name (e.g. `Vega`) and press **Lookup (Simbad)** — coordinates
   are fetched from CDS Simbad, filled in, and the target is added. Requires internet
   access to `simbad.u-strasbg.fr` (or `simbad.cds.unistra.fr`).
+- Role: the Role combobox makes an entry a Target (default) or a Reference /
+  calibrator star; references show a `[ref]` marker in the object list. On the
+  interactive site, each target row's **Cal** button picks nearby calibrators
+  from CDS Simbad (needs internet).
 
 ## Notes
 

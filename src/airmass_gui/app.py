@@ -269,7 +269,7 @@ class App:
         spin.bind("<Return>", self._on_change)
 
     def _build_targets(self, parent):
-        """Build the targets panel: object listbox, RA/Dec entries, add/update/remove buttons, and the Simbad lookup row.
+        """Build the targets panel: object listbox, name/RA/Dec entries, role combobox, add/update/remove buttons, and the Simbad lookup row.
 
         Parameters
         ----------
@@ -306,6 +306,19 @@ class App:
         color_combo = ttk.Combobox(color_row, textvariable=self.color_var, state="readonly", values=PALETTE)
         color_combo.pack(side="left")
         color_combo.bind("<<ComboboxSelected>>", self._on_change)
+
+        role_row = ttk.Frame(frame)
+        role_row.pack(fill="x", pady=1)
+        ttk.Label(role_row, text="Role:", width=22, anchor="w").pack(side="left")
+        self.kind_var = tk.StringVar(value="Target")
+        role_combo = ttk.Combobox(
+            role_row,
+            textvariable=self.kind_var,
+            state="readonly",
+            values=["Target", "Reference"],
+        )
+        role_combo.pack(side="left")
+        role_combo.bind("<<ComboboxSelected>>", self._on_change)
 
         buttons = ttk.Frame(frame)
         buttons.pack(fill="x", pady=(4, 0))
@@ -357,10 +370,11 @@ class App:
         self.workspace_var.set(f"Workspace: {self.workspace_path} (auto-saved on every change)")
 
     def _refresh_objects(self):
-        """Rebuild the object listbox from the workspace objects."""
+        """Rebuild the object listbox from the workspace objects (references marked [ref])."""
         self.obj_list.delete(0, "end")
         for i, obj in enumerate(self.data.get("objects", [])):
-            self.obj_list.insert("end", f"{i + 1}. {obj.get('name', '?')}   RA {obj.get('ra', '?')}   Dec {obj.get('dec', '?')}")
+            role = " [ref]" if obj.get("kind") == "reference" else ""
+            self.obj_list.insert("end", f"{i + 1}. {obj.get('name', '?')}{role}   RA {obj.get('ra', '?')}   Dec {obj.get('dec', '?')}")
 
     # ------------------------------------------------------------- handlers
 
@@ -464,6 +478,10 @@ class App:
         self._set(self.ra_var, obj.get("ra", ""))
         self._set(self.dec_var, obj.get("dec", ""))
         self._set(self.color_var, obj.get("color", PALETTE[0]))
+        self._set(
+            self.kind_var,
+            "Reference" if obj.get("kind") == "reference" else "Target",
+        )
 
     def _next_color(self) -> str:
         """Next unused palette color for a new object.
@@ -485,7 +503,8 @@ class App:
         Returns
         -------
         dict
-            name, ra, dec, color (see the workspace module for the schema).
+            name, ra, dec, color, and kind when the role is Reference
+            (see the workspace module for the schema).
 
         Raises
         ------
@@ -496,12 +515,15 @@ class App:
         ra = self.ra_var.get().strip()
         dec = self.dec_var.get().strip()
         sky_coord_from_entries(ra, dec)  # raises ValueError on bad input
-        return {
+        obj = {
             "name": name,
             "ra": ra,
             "dec": dec,
             "color": self.color_var.get() or self._next_color(),
         }
+        if self.kind_var.get() == "Reference":
+            obj["kind"] = "reference"
+        return obj
 
     def _add_object(self):
         """Add the entry fields as a new object, or report a parse error in the status bar."""

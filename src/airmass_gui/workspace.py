@@ -4,7 +4,9 @@ the generated site, and the user's filesystem.
 The workspace is a JSON object with keys version, created, modified,
 observatory, objects, time_range, and notes. Objects are target
 entries (name, ra, dec, color, plus optional extra fields such as
-magnitude, spectral type, or an ephemeris); notes is free user text
+magnitude, spectral type, or an ephemeris; a reference / calibrator
+star carries kind "reference" and, while it calibrates a target,
+calOf with that target's name); notes is free user text
 for the workspace, blank in a fresh one.
 """
 from __future__ import annotations

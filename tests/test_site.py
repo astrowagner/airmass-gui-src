@@ -393,8 +393,21 @@ class SitePageTests(unittest.TestCase):
         """Each target row can refresh its stored Simbad record."""
         self.assertIn('class="sb" title="Refresh this target', self.page)
         self.assertIn("Refreshing \\u201c", self.page)
-        self.assertIn('30px 1fr 1fr 1fr 44px auto auto 22px', self.page)
-        self.assertIn('30px 1fr 1fr 1fr 44px 1fr auto auto 22px', self.page)
+        self.assertIn('30px 1fr 1fr 1fr 44px auto auto auto auto 22px', self.page)
+        self.assertIn('30px 1fr 1fr 1fr 44px auto auto 1fr auto auto 22px', self.page)
+
+    def test_reference_and_calibrator_ui(self):
+        """The Targets panel carries the role toggle, the kind choice, and the calibrator picker."""
+        self.assertIn('id="new-kind"', self.page)
+        self.assertIn('value="reference"', self.page)
+        self.assertIn('class="calbtn"', self.page)
+        self.assertIn("toggleCalPick", self.page)
+        self.assertIn("insertCalPick", self.page)
+        self.assertIn("calPickScore", self.page)
+        self.assertIn("calQueryCache", self.page)
+        self.assertIn("References & calibrators", self.page)
+        self.assertIn("delete o.kind", self.page)
+        self.assertIn("delete o.calOf", self.page)
 
     def test_today_button(self):
         """The Start field is plain 24-hour text and Today centers the range on tonight."""
@@ -7267,7 +7280,7 @@ class SimbadLinkTests(unittest.TestCase):
         """The target rows as plain data (stub elements are not
         JSON-serializable: they carry parentElement cycles)."""
         return json.loads(interp.evaljs(
-            "JSON.stringify($('targets').children.map(function (row) {"
+            "JSON.stringify($('targets').children.filter(function (c) { return c.className === 'target-row'; }).map(function (row) {"
             " return row.children.map(function (c) {"
             "  return { tag: c.tagName, text: c.textContent,"
             "           value: c.value, href: c.href != null"
@@ -7304,8 +7317,9 @@ class SimbadLinkTests(unittest.TestCase):
         self.assertEqual(name1["text"], "Target")
         self.assertIsNone(name1["href"])
         interp.evaljs(
-            "$('targets').children[1].children[1]"
-            ".dispatchEvent({type: 'click'}); 0")
+            "var __row = $('targets').children.filter(function (c) {"
+            " return c.className === 'target-row'; })[1];"
+            " __row.children[1].dispatchEvent({type: 'click'}); 0")
         status = json.loads(
             interp.evaljs("JSON.stringify($('targets-status').textContent)"))
         self.assertIn("name", status)
@@ -7321,13 +7335,17 @@ class SimbadLinkTests(unittest.TestCase):
                               "dec": "+38:47:01.5"}])
         interp.evaljs("renderTargets(); 0")
         interp.evaljs(
-            "$('targets').children[0].children[1]"
+            "var __row = function (i) { return $('targets').children"
+            ".filter(function (c) { return c.className === 'target-row'; })"
+            "[i]; }; 0")
+        interp.evaljs(
+            "__row(0).children[1]"
             ".dispatchEvent({type: 'dblclick'}); 0")
         cell = self._rows(interp)[0][1]
         self.assertEqual(cell["tag"], "INPUT")
         self.assertEqual(cell["value"], "Vega")
         interp.evaljs(
-            "var inp = $('targets').children[0].children[1];"
+            "var inp = __row(0).children[1];"
             " inp.value = 'Altair';"
             " inp.dispatchEvent({type: 'keydown', key: 'Enter'}); 0")
         self.assertEqual(
@@ -7337,10 +7355,10 @@ class SimbadLinkTests(unittest.TestCase):
         self.assertEqual(cell["tag"], "A")
         self.assertEqual(cell["href"], self._url("Altair"))
         interp.evaljs(
-            "$('targets').children[0].children[1]"
+            "__row(0).children[1]"
             ".dispatchEvent({type: 'dblclick'}); 0")
         interp.evaljs(
-            "var inp = $('targets').children[0].children[1];"
+            "var inp = __row(0).children[1];"
             " inp.value = 'Nope';"
             " inp.dispatchEvent({type: 'keydown', key: 'Escape'}); 0")
         self.assertEqual(
@@ -8308,8 +8326,9 @@ class TargetsStatusTests(unittest.TestCase):
           var __mid = null, __done = false, __err = null;
           (async function () {
             try {
-              var row = $('targets').children[0];
-              row.children[6].click();
+              var row = $('targets').children.filter(function (c) {
+                return c.className === 'target-row'; })[0];
+              row.children[9].click();
               __mid = $('targets-status').textContent;
               for (var q = 0; q < 60; q++) await Promise.resolve();
               __done = true;
@@ -8336,7 +8355,8 @@ class TargetsStatusTests(unittest.TestCase):
         self._set_state([{"ra": "05:47:00", "dec": "+00:00:00"}])
         self._clear_status()
         self.interp.evaljs(
-            "var row = $('targets').children[0];"
+            "var row = $('targets').children.filter(function (c) {"
+            " return c.className === 'target-row'; })[0];"
             " row.children[1].click(); 0")
         self.assertEqual(
             self.interp.evaljs('$("targets-status").textContent'),

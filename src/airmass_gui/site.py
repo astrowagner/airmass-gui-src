@@ -639,13 +639,36 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--button-hover); }
-.target-row { display: grid; grid-template-columns: 30px 1fr 1fr 1fr 44px auto auto 22px;
+.target-row { display: grid; grid-template-columns: 30px 1fr 1fr 1fr 44px auto auto auto auto 22px;
               gap: 0.3rem; margin: 0.25rem 0; align-items: center; }
-#targets.extra .target-row { grid-template-columns: 30px 1fr 1fr 1fr 44px 1fr auto auto 22px; }
+#targets.extra .target-row { grid-template-columns: 30px 1fr 1fr 1fr 44px auto auto 1fr auto auto 22px; }
 #targets:not(.extra) .target-row .info { display: none; }
 .target-row .info { font-size: 0.75rem; color: var(--fg-dim); cursor: pointer;
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .target-row .info:hover { color: var(--fg); }
+.target-row .for-chip { font-size: 0.75rem; color: var(--fg-dim);
+                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.target-row .role { border: none; background: transparent; color: var(--fg-dim);
+                    font-size: 0.75rem; padding: 0; cursor: pointer; }
+.target-row .role:hover { color: var(--accent); }
+.target-row .calbtn { font-size: 0.75rem; padding: 0.15rem 0.45rem; }
+.tsec { margin: 0.5rem 0 0.15rem; font-size: 0.9rem; font-weight: 600;
+        letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg-dim); }
+#targets .dimline { font-size: 0.8rem; color: var(--fg-dim); margin: 0.2rem 0; }
+.calpick { margin: 0.2rem 0 0.45rem 0.4rem; border: 1px solid var(--border);
+           border-radius: 6px; padding: 0.45rem 0.6rem; }
+.calpick .cp-head { display: flex; align-items: center; gap: 0.5rem;
+                    flex-wrap: wrap; font-size: 0.83rem; }
+.calpick .cp-head label { margin: 0; color: var(--fg-dim); }
+.calpick .cp-head input[type="range"] { flex: 1 1 140px; }
+.calpick .cp-head span { color: var(--fg-dim); }
+.calpick .cp-status { font-size: 0.8rem; color: var(--fg-dim); margin-top: 0.3rem; }
+.calpick .cp-status.err { color: var(--error); }
+.calpick table { border-collapse: collapse; width: 100%; font-size: 0.8rem;
+                 margin-top: 0.35rem; }
+.calpick th { text-align: left; font-weight: 600; color: var(--fg-dim);
+              padding: 0 0.35rem 0.15rem; }
+.calpick td { padding: 0.15rem 0.35rem; border-top: 1px solid var(--border); }
 .target-row .nm { color: var(--fg); cursor: pointer;
                   text-decoration: none; white-space: nowrap;
                   overflow: hidden; text-overflow: ellipsis; }
@@ -654,7 +677,7 @@ button:hover { background: var(--button-hover); }
 .target-row .rm { border: none; background: transparent; color: var(--fg-dim);
                   font-size: 1.05rem; padding: 0; }
 .target-row .rm:hover { color: var(--error); }
-.add-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto auto;
+.add-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto auto auto;
            gap: 0.3rem; margin-top: 0.35rem; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .ws-row { display: grid; grid-template-columns: 1fr auto auto auto;
@@ -967,6 +990,10 @@ footer li { margin-bottom: 0.2rem; }
       <input id="new-name" placeholder="Name">
       <input id="new-ra" placeholder="RA  h m s / h:m:s / deg">
       <input id="new-dec" placeholder="Dec d m s / d:m:s / deg">
+      <select id="new-kind" title="Role of the new row: a science target, or a reference / calibrator star">
+        <option value="target" selected>Target</option>
+        <option value="reference">Reference</option>
+      </select>
       <button id="simbad-btn" title="Look up this name in CDS Simbad">Simbad</button>
       <button id="add-btn">Add</button>
     </div>
@@ -1161,7 +1188,7 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets a one-day range centered on tonight's midpoint (the night's closing midnight), running from the current local noon to the next local noon; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Airmass chart checkbox shows or hides the main chart with its overlay row, legend, and zoom controls (its range, zoom, and overlay choices stay saved with the workspace while it is hidden); the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
-<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, and each row's record refresh.</li>
+<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the rows sit in a Targets section, and once a reference exists a References &amp; calibrators section appears below it. The name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels; renaming a target moves the association to it on the references that calibrate it, and unname clears it); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it (clearing the association on the references that pointed at it). The add-row form's role choice makes a new row a Target (the default) or a Reference. Each target row has a ref button that moves it to the references (its curve turns dashed, its sky-view marker a hollow square, its name in the dropdowns, the chart legend, and the Target details marked (ref)), and each reference row a target button that moves it back (clearing its association); a reference that calibrates a target shows a &ldquo;for &lt;name&gt;&rdquo; chip. Each target row also has a Cal button: a picker opens under the row with a radius slider (2&ndash;20&prime;, default 10&prime;) over one CDS Simbad coordinate search (a fixed 20&prime; radius, cached while the target&rsquo;s coordinates stay unchanged, needs internet), ranking up to 12 stellar candidates by separation, V magnitude closeness to the target&rsquo;s, and spectral-type match (workspace objects and non-stellar types excluded), each name linked to CDS Simbad (new tab); Add appends the star as a reference for that target, carrying its V magnitude and spectral type where Simbad states them. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, each row's record refresh, and the calibrator search (including its errors).</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks (omitted when the range exceeds two weeks), and the weather bands.
 Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each target's details. The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets, and the Usable bands checkbox toggles the chart's shaded bands; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
@@ -1175,7 +1202,7 @@ the magnitude with its uncertainty when stated, both flux values
 (F&lambda; and &lambda;F&lambda;) for the Vega-calibrated bands U, B, V,
 R, I, J, H, K, and the band&rsquo;s reference where the record states one;
 it hides when the pointer moves off the point or off the plot.</li>
-<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets: above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second, resetting the Speed to 1x on start; click it again, or edit the range, to stop it), the Today button restores the range to the chart's (the sky's default, clearing its own Start and End) and keeps the view time, clamped to the new range, and the Play button sweeps the range at the chosen Speed, a multiple of real time (the Speed dropdown offers 1x, the default, 2x, 5x, 10x, 100x, 200x, 500x, 1000x, 2000x, 5000x, 10000x, 20000x, 50000x, and 100000x; a day plays in about 1 s at 100000x), looping back to the start at the range end, each choice clamped to the range; the readout gives it with the date and seconds in the sky&rsquo;s time zone, the local sidereal time, and with the date in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Sun checkbox (default on) shows a disc-and-rays sun symbol at the Sun's position while it is above the horizon, the Moon checkbox (default on) shows a moon-phase glyph at the Moon's topocentric position while it is above the horizon, and the Day background checkbox (default on) fills the circle with a day-sky tint - pale yellow in the light theme, light blue in the dark one - that fades in through the morning civil twilight and out through the evening one (the other themes tint with their own day-shade color instead of either). A small inset in the top-left corner of the view shows Earth's orbit around the Sun for the shown date (viewed from above the north ecliptic pole: the Sun at the center, the Earth a dot on the orbit at its position for the date, moving counterclockwise as the time advances). The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range, tiered by the range's length: within a day, one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; under two weeks, the arrows alone, one per crossing, no ticks; beyond two weeks, non-overlapping dates at the local day boundaries inside the range (a boundary within 1.5 % of either end is dropped so the labels stay in the bar); when labels crowd, a label within 52 px of the previous kept one (12 px for the bare arrows) is dropped, its tick kept in the day tier. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
+<li><b>Sky view</b>: with the Sky view checkbox in the Display panel, a sky view window shows an orthographic view of the sky above the observatory &mdash; zenith at the center, north up, east left, the horizon as a circle with N, E, S, and W just outside it &mdash; with the 88 modern constellations&rsquo; IAU stick-figure lines and figure stars (fetched from constellations.json beside the page on first use of the panel; needs internet) and the targets (a reference / calibrator as a hollow square in its color instead of a dot): above the horizon as a dot in each target&rsquo;s color with its name beside it, below it dimmed just outside the circle at the point where it next crosses the horizon (where it will rise), which stays put while the target is down; a target that never rises is not marked. The sky view has its own Start and End date fields (the chart&rsquo;s range while they are unset; the first edit to either makes the sky&rsquo;s range its own, independent of the chart&rsquo;s). The sky time is scrollable: the slider sets it, the ctrl/⌘ mouse wheel over the view steps it by 15 minutes (up steps forward) while a plain wheel scrolls the page, the Now button sets the range to the current day/night (local noon to noon) and the view time to now, the Live button keeps the view live with the current time (the range at the current day/night and the view time at now, refreshed once a second, resetting the Speed to 1x on start; click it again, or edit the range, to stop it), the Today button restores the range to the chart's (the sky's default, clearing its own Start and End) and keeps the view time, clamped to the new range, and the Play button sweeps the range at the chosen Speed, a multiple of real time (the Speed dropdown offers 1x, the default, 2x, 5x, 10x, 100x, 200x, 500x, 1000x, 2000x, 5000x, 10000x, 20000x, 50000x, and 100000x; a day plays in about 1 s at 100000x), looping back to the start at the range end, each choice clamped to the range; the readout gives it with the date and seconds in the sky&rsquo;s time zone, the local sidereal time, and with the date in UT. The window starts 670 px tall, resizes like the other panels, and follows the page theme. The Airmass shading checkbox (default on) shades the region beyond the max-airmass circle light gray, and the Constellations checkbox (default on) draws the constellations' stick figures and figure stars. The Meridian checkbox (default on) draws a dashed line across the meridian, from the northern horizon point through the zenith to the southern one, and the Zenith checkbox (default on) marks the zenith with an X. The Sun checkbox (default on) shows a disc-and-rays sun symbol at the Sun's position while it is above the horizon, the Moon checkbox (default on) shows a moon-phase glyph at the Moon's topocentric position while it is above the horizon, and the Day background checkbox (default on) fills the circle with a day-sky tint - pale yellow in the light theme, light blue in the dark one - that fades in through the morning civil twilight and out through the evening one (the other themes tint with their own day-shade color instead of either). A small inset in the top-left corner of the view shows Earth's orbit around the Sun for the shown date (viewed from above the north ecliptic pole: the Sun at the center, the Earth a dot on the orbit at its position for the date, moving counterclockwise as the time advances). The Chart line checkbox (default on) marks the sky view's shown time on the airmass chart with a dashed line, labeled with the local sidereal time at that instant (the RA transiting there), with a legend entry. Directly under the slider, on its own track (the bar is inset by half the 14 px thumb width at each end, so a tick sits where the thumb is at that time), a scale bar marks the sun's rise and set across the range, tiered by the range's length: within a day, one tick per crossing, its label (above the tick) the local time and an up- or down-arrow for rising or setting; under two weeks, the arrows alone, one per crossing, no ticks; beyond two weeks, non-overlapping dates at the local day boundaries inside the range (a boundary within 1.5 % of either end is dropped so the labels stay in the bar); when labels crowd, a label within 52 px of the previous kept one (12 px for the bare arrows) is dropped, its tick kept in the day tier. Hovering a figure star shows its name (proper name first, then Bayer or Flamsteed designation, then Hipparcos id) and V magnitude in a small tooltip beside the star; clicking it opens its CDS Simbad object page in a new tab.</li>
 <li><b>Workspace</b>: save named copies in this browser (each dropdown label shows the saved setup&rsquo;s name, observatory, target count, and save time in UTC), import an exported JSON file, export, Copy link (encodes the full setup in the URL), download the chart as a PNG, export the whole page as a PDF through the browser&rsquo;s print dialog (choose &lsquo;Save as PDF&rsquo;; it prints in the light theme), pick the Simbad mirror (the dots show which mirrors answered the online check; the first answering mirror is used unless a saved choice is up), and reset to the initial state.</li>
 <li><b>Header</b>: the title bar stays pinned at the top of the page as you scroll; its Top button smooth-scrolls back to the very top; while a network reply is in flight (the weather, a Simbad record, the model-spectrum grid, a finding-chart sky image, or the sky view&rsquo;s constellation file) a badge names what is being fetched.</li>
 <li><b>Theme</b>: Dark, Light, Sepia, Solarized, Nord, High contrast, Grayscale (a monochrome palette), Grayscale (full) (the night palette with every color on the page desaturated to gray), the night themes Red, Green, Blue, Purple, Pink, Yellow, and Orange, or the Viridis, Inferno, and Plasma colormap themes (with second variants of the first two, Viridis 2 and Inferno 2, the same colormap anchored on its other end), plus the Cotton Candy (a pastel pink-and-blue light theme) and Cotton Candy (Dark) (near-black with pink and dodger-blue accents), RBG (a dark theme built on the red, blue, and green primaries), and Red/White/Blue (deep navy with white text, a blue accent, and red highlights) themes; the choice is remembered in this browser.</li>
@@ -3703,6 +3730,19 @@ function normalizeState(s) {
       var o = s.objects[oi];
       if (!/^#[0-9a-fA-F]{6}$/.test(o.color || ""))
         o.color = PALETTE[oi % PALETTE.length];
+      if (o.kind !== "reference") delete o.kind;
+      if (typeof o.calOf !== "string" || o.calOf === "") delete o.calOf;
+    }
+    var targetNames = {};
+    for (var tn = 0; tn < s.objects.length; tn++) {
+      var t = s.objects[tn];
+      if (t.kind === "reference") continue;
+      if (typeof t.name === "string" && t.name.trim())
+        targetNames[t.name.trim()] = true;
+    }
+    for (var rc = 0; rc < s.objects.length; rc++) {
+      var r = s.objects[rc];
+      if (r.calOf && !targetNames[r.calOf]) delete r.calOf;
     }
   }
   var opts = {
@@ -4505,7 +4545,8 @@ function renderTargetDetails() {
   if (!state.options.extraInfo) return;
   var html = "";
   state.objects.forEach(function (obj) {
-    var name = obj.name || "Target";
+    var name = (obj.name || "Target") +
+      (obj.kind === "reference" ? " (ref)" : "");
     if (hasSimbadRecord(obj)) {
       html += "<h3>" + targetNameLink(name, obj.name) + "</h3>"
           + targetDetailTable(obj, sedModelDetailRows(obj));
@@ -4525,36 +4566,46 @@ function renderTargetDetails() {
 }
 
 /**
- * Rebuild the per-target edit rows.
+ * Build one Targets-panel edit row for a workspace object.
  *
- * The name cell is a link to the object's CDS Simbad name-search page
- * (simbadNameUrl, new tab); an unnamed object shows a dim "Target"
- * and reports instead. Double-clicking the name renames it in place
- * (startNameEdit): Enter or blur commits, Esc cancels. The panel's
- * own feedback for these rows (the unnamed-name report and the
- * record refresh) and for the form's Simbad lookup and Add button
- * goes to the panel's status line (setTargetsStatus).
+ * Grid cells, in order: color picker, name link (a CDS Simbad link,
+ * simbadNameUrl, new tab; an unnamed object shows a dim role label and
+ * reports instead; double-click renames in place, startNameEdit), RA,
+ * Dec, V magnitude, the Cal button on targets (references carry an
+ * empty spacer), the "for <name>" association chip, the ephemeris info
+ * cross, the role toggle (ref/target), the Simbad record refresh, and
+ * Remove. Every edit writes straight to the object and then
+ * afterTargetChange; panel feedback goes to the status line
+ * (setTargetsStatus).
+ *
+ * @param {Object} obj - The object in state.objects.
+ * @param {number} i - Its index in state.objects (Remove splices it).
+ * @returns {Element} The row element, handlers wired.
  */
-function renderTargets() {
-  var box = $("targets");
-  box.className = state.options.extraInfo ? "extra" : "";
-  box.innerHTML = "";
-  state.objects.forEach(function (obj, i) {
-    var row = document.createElement("div");
-    row.className = "target-row";
-    row.innerHTML =
+function buildTargetRow(obj, i) {
+  var row = document.createElement("div");
+  row.className = "target-row";
+  var isRef = obj.kind === "reference";
+  row.innerHTML =
       '<input type="color" title="Color">' +
       '<a class="nm" target="_blank" rel="noopener" title="Open in CDS Simbad (new tab); double-click to rename"></a>' +
       '<input placeholder="RA (h m s / h:m:s / deg)" title="RA">' +
       '<input placeholder="Dec (d m s / d:m:s / deg)" title="Dec">' +
       '<input placeholder="V mag" title="V magnitude" inputmode="decimal">' +
+      (isRef ? '<span></span>'
+             : '<button class="calbtn" title="Pick calibrators / reference stars near this target (Simbad coordinate search)" type="button">Cal</button>') +
+      '<span class="for-chip"></span>' +
       '<span class="info" title="Ephemeris status; click the cross to clear the Simbad record and ephemeris"></span>' +
+      '<button class="role" title="' +
+          (isRef ? "Move back to the targets"
+                 : "Move to the references & calibrators") +
+          '" type="button">' + (isRef ? "target" : "ref") + "</button>" +
       '<button class="sb" title="Refresh this target\'s Simbad record (parallax, distance, proper motion, identifiers)" type="button">&#8635;</button>' +
       '<button class="rm" title="Remove" type="button">&#215;</button>';
     var kids = row.children;
     kids[0].value = /^#[0-9a-fA-F]{6}$/.test(obj.color || "") ? obj.color : PALETTE[i % PALETTE.length];
     var nm = obj.name ? String(obj.name).trim() : "";
-    kids[1].textContent = nm || "Target";
+    kids[1].textContent = nm || (isRef ? "Reference" : "Target");
     if (!nm) kids[1].className = "nm dim";
     if (nm) kids[1].href = simbadNameUrl(nm);
     var nameOpenTimer = null;
@@ -4580,16 +4631,33 @@ function renderTargets() {
     kids[2].value = obj.ra || "";
     kids[3].value = obj.dec || "";
     kids[4].value = isFinite(obj.mag) ? obj.mag : "";
-    kids[5].textContent = targetInfoText(obj);
+    kids[6].textContent = obj.calOf ? "for " + obj.calOf : "";
+    if (obj.calOf)
+      kids[6].title = "This reference calibrates the target \u201c" + obj.calOf + "\u201d";
+    kids[7].textContent = targetInfoText(obj);
     kids[0].addEventListener("input", function () { obj.color = this.value; afterTargetChange(); });
-    kids[2].addEventListener("input", function () { obj.ra = this.value; delete obj.ephemeris; afterTargetChange(); });
-    kids[3].addEventListener("input", function () { obj.dec = this.value; delete obj.ephemeris; afterTargetChange(); });
+    kids[2].addEventListener("input", function () {
+      obj.ra = this.value; delete obj.ephemeris;
+      if (calPick && calPick.name === nm) {
+        delete calQueryCache[nm]; calPick = null; renderTargets();
+      }
+      afterTargetChange();
+    });
+    kids[3].addEventListener("input", function () {
+      obj.dec = this.value; delete obj.ephemeris;
+      if (calPick && calPick.name === nm) {
+        delete calQueryCache[nm]; calPick = null; renderTargets();
+      }
+      afterTargetChange();
+    });
+    if (!isRef)
+      kids[5].addEventListener("click", function () { toggleCalPick(obj); });
     kids[4].addEventListener("input", function () {
       var v = parseFloat(this.value);
       if (isFinite(v)) obj.mag = v; else delete obj.mag;
       afterTargetChange();
     });
-    kids[5].addEventListener("click", function () {
+    kids[7].addEventListener("click", function () {
       delete obj.mag; delete obj.spec; delete obj.plx; delete obj.ephemeris;
       delete obj.plxErr; delete obj.pmRa; delete obj.pmDec;
       delete obj.pmRaErr; delete obj.pmDecErr; delete obj.rv;
@@ -4597,14 +4665,20 @@ function renderTargets() {
       renderTargets();
       afterTargetChange();
     });
-    kids[6].addEventListener("click", function () {
-      var nm = obj.name ? String(obj.name).trim() : "";
-      if (!nm) {
+    kids[8].addEventListener("click", function () {
+      if (isRef) { delete obj.kind; delete obj.calOf; }
+      else obj.kind = "reference";
+      renderTargets();
+      afterTargetChange();
+    });
+    kids[9].addEventListener("click", function () {
+      var nm2 = obj.name ? String(obj.name).trim() : "";
+      if (!nm2) {
         setTargetsStatus("Give this target a name to refresh its Simbad record");
         return;
       }
-      setTargetsStatus("Refreshing \u201c" + nm + "\u201d from Simbad\u2026");
-      simbadLookup(nm)
+      setTargetsStatus("Refreshing \u201c" + nm2 + "\u201d from Simbad\u2026");
+      simbadLookup(nm2)
         .then(function (record) {
           if (isFinite(record.mag)) obj.mag = record.mag;
           else delete obj.mag;
@@ -4641,12 +4715,62 @@ function renderTargets() {
           setTargetsStatus(error.message);
         });
     });
-    kids[7].addEventListener("click", function () {
+    kids[10].addEventListener("click", function () {
+      var dn = obj.name ? String(obj.name).trim() : "";
+      state.objects.forEach(function (o) {
+        if (o !== obj && o.calOf === dn) delete o.calOf;
+      });
+      if (calPick && calPick.name === dn) calPick = null;
       state.objects.splice(i, 1);
       renderTargets();
       afterTargetChange();
     });
-    box.appendChild(row);
+    return row;
+}
+
+/**
+ * Rebuild the Targets panel: one edit row per object (buildTargetRow),
+ * grouped into a Targets section and, only when a reference exists, a
+ * References & calibrators section below it; an empty target section
+ * gets a dim hint. Under the open target's row (calPick) the
+ * calibrator picker panel is inserted (insertCalPick).
+ *
+ * @returns {void} Rebuilds #targets, then refreshes the windows,
+ *     calendar, and finding target dropdowns, the SED target dropdown,
+ *     and the Target details window.
+ */
+function renderTargets() {
+  var box = $("targets");
+  box.className = state.options.extraInfo ? "extra" : "";
+  box.innerHTML = "";
+  var hasRefs = false;
+  state.objects.forEach(function (obj) {
+    if (obj.kind === "reference") hasRefs = true;
+  });
+  var groups = [{ kind: "target", title: "Targets" }];
+  if (hasRefs)
+    groups.push({ kind: "reference", title: "References & calibrators" });
+  groups.forEach(function (g) {
+    var head = document.createElement("h3");
+    head.className = "tsec";
+    head.textContent = g.title;
+    box.appendChild(head);
+    var any = false;
+    state.objects.forEach(function (obj, i) {
+      if ((obj.kind === "reference") !== (g.kind === "reference")) return;
+      any = true;
+      var row = buildTargetRow(obj, i);
+      box.appendChild(row);
+      if (g.kind === "target" && calPick &&
+          calPick.name === (obj.name || "").trim())
+        insertCalPick(obj, row);
+    });
+    if (g.kind === "target" && !any) {
+      var dim = document.createElement("div");
+      dim.className = "dimline";
+      dim.textContent = "No targets yet \u2014 add one below.";
+      box.appendChild(dim);
+    }
   });
   refreshFindingTargets();
   refreshTargetSelect($("windows-target"), state.options.windowsTarget);
@@ -4670,10 +4794,11 @@ function renderTargets() {
  * @returns {void}
  */
 function startNameEdit(obj, cell) {
+  var oldNm = obj.name ? String(obj.name).trim() : "";
   var input = document.createElement("input");
   input.placeholder = "Name";
   input.title = "Name (Enter saves, Esc cancels)";
-  input.value = obj.name ? String(obj.name).trim() : "";
+  input.value = oldNm;
   input.focus();
   input.select();
   var done = false;
@@ -4683,6 +4808,16 @@ function startNameEdit(obj, cell) {
     if (commit) {
       var nm = String(input.value).trim();
       if (nm) obj.name = nm; else delete obj.name;
+      if (nm !== oldNm) {
+        state.objects.forEach(function (o) {
+          if (o.calOf === oldNm) {
+            if (nm) o.calOf = nm; else delete o.calOf;
+          }
+        });
+        if (calPick && calPick.name === oldNm) {
+          if (nm) calPick.name = nm; else calPick = null;
+        }
+      }
     }
     renderTargets();
     afterTargetChange();
@@ -4704,6 +4839,300 @@ function afterTargetChange() {
   scheduleRedraw();
   scheduleFinding();
   scheduleSed();
+}
+
+// ------------------------------------------------------- calibrator picker
+// The per-target Cal button (buildTargetRow) opens a picker panel
+// under the target's row (insertCalPick): one Simbad coordinate query
+// at a fixed 20 arcmin (simbadCooLookup, mirror failover included),
+// cached per target name keyed by "ra|dec" (calQueryCache), filtered
+// client-side by a 2-20 arcmin radius slider, ranked by calPickScore
+// (separation, V-magnitude match to the target, spectral-class match),
+// up to CALPICK_ROWS rows; Add appends the star as a reference object
+// (addCalPickCandidate) carrying calOf, the target's name. calPick,
+// {name, radius}, names the open picker (null when closed); the panel
+// re-render re-inserts it under its row.
+
+var CALPICK_QUERY_ARCMIN = 20;
+var CALPICK_MIN_ARCMIN = 2;
+var CALPICK_MAX_ARCMIN = 20;
+var CALPICK_ROWS = 12;
+var calPick = null;
+var calQueryCache = {};
+
+/**
+ * Whether a sim-coo row looks like a usable calibrator star.
+ *
+ * @param {Object} row - simbadCooParse row.
+ * @returns {boolean} False for non-stellar types (nebulae, galaxies,
+ *     clusters, AGN/QSO, pulsars, supernovae, background sources);
+ *     true otherwise (an unknown type passes).
+ */
+function calPickStellar(row) {
+  var t = row.typ || "";
+  return !/nebul|galax|cluster|AGN|QSO|pulsar|\bSNR\b|\bSN\s?\d|background/i.test(t);
+}
+
+/**
+ * Spectral class position for scoring (O, B, A, F, G, K, M).
+ *
+ * @param {?string} spt - Simbad "spec. type" string.
+ * @returns {number} Index 0-6, or -1 when the class is unknown.
+ */
+function calPickClass(spt) {
+  if (!spt) return -1;
+  var c = String(spt).trim().charAt(0).toUpperCase();
+  return "OBAFGKM".indexOf(c);
+}
+
+/**
+ * Score a calibrator candidate for the picker's ranking.
+ *
+ * @param {Object} row - sim-coo row (v, spt).
+ * @param {number} sepArcmin - Separation from the target, arcmin.
+ * @param {Object} target - The workspace target (mag, spec).
+ * @returns {number} Score in [0, 1]: 0.45 the closeness (1 at or under
+ *     10 arcmin, 0 beyond 20), 0.4 the V match times the unknown-V
+ *     factor (1 within 2 mag, 0 beyond 7; 0.5 when either V is missing,
+ *     times 0.6 when the row's V is missing), 0.15 the spectral-class
+ *     term (1 same, 0.8 adjacent, 0.5 otherwise or unknown).
+ */
+function calPickScore(row, sepArcmin, target) {
+  var s;
+  if (sepArcmin <= 2) s = sepArcmin / 2;
+  else if (sepArcmin <= 10) s = 1;
+  else s = Math.max(0, 1 - (sepArcmin - 10) / 10);
+  var tv = isFinite(target.mag) ? target.mag : null;
+  var rv = isFinite(row.v) ? row.v : null;
+  var m;
+  if (tv == null || rv == null) m = 0.5;
+  else {
+    var dv = Math.abs(rv - tv);
+    m = dv <= 2 ? 1 : Math.max(0, 1 - (dv - 2) / 5);
+  }
+  var noV = isFinite(row.v) ? 1 : 0.6;
+  var sp = 0.5;
+  var tc = calPickClass(target.spec);
+  var rc = calPickClass(row.spt);
+  if (tc >= 0 && rc >= 0)
+    sp = tc === rc ? 1 : (Math.abs(tc - rc) === 1 ? 0.8 : 0.5);
+  return 0.45 * s + 0.4 * m * noV + 0.15 * sp;
+}
+
+/**
+ * Open or close the calibrator picker under a target row.
+ *
+ * @param {Object} obj - The target (a name is needed).
+ * @returns {void} Toggles calPick and re-renders the panel.
+ */
+function toggleCalPick(obj) {
+  var nm = obj.name ? String(obj.name).trim() : "";
+  if (!nm) {
+    setTargetsStatus("Give this target a name to pick calibrators");
+    return;
+  }
+  if (calPick && calPick.name === nm) calPick = null;
+  else calPick = { name: nm, radius: 10 };
+  renderTargets();
+}
+
+/**
+ * Build the picker panel for a target and insert it under its row.
+ *
+ * @param {Object} obj - The target object (name, coordinates, mag, spec).
+ * @param {Element} rowEl - The target's row element.
+ * @returns {void} Inserts the .calpick div (radius slider, status
+ *     line, candidate table) right after the row; a cached query renders
+ *     its table at once, otherwise one sim-coo query is issued and the
+ *     table fills in (stale replies are ignored, calPick name-guarded).
+ */
+function insertCalPick(obj, rowEl) {
+  var nm = obj.name ? String(obj.name).trim() : "";
+  var p = document.createElement("div");
+  p.className = "calpick";
+  p.innerHTML =
+    '<div class="cp-head">' +
+    "<label>Calibrators within</label>" +
+    '<input type="range" min="' + CALPICK_MIN_ARCMIN + '" max="' +
+        CALPICK_MAX_ARCMIN + '" step="1" value="' + calPick.radius + '">' +
+    "<span>" + calPick.radius + "\u2032</span>" +
+    "</div>" +
+    '<div class="cp-status"></div>' +
+    '<div class="cp-table"></div>';
+  rowEl.parentElement.insertBefore(p, rowEl.nextSibling);
+  var head = p.children[0];
+  var slider = head.children[1];
+  var unit = head.children[2];
+  var status = p.children[1];
+  var table = p.children[2];
+  slider.addEventListener("input", function () {
+    calPick.radius = parseInt(this.value, 10);
+    unit.textContent = calPick.radius + "\u2032";
+    var key = (obj.ra || "") + "|" + (obj.dec || "");
+    var cached = calQueryCache[nm];
+    if (cached && cached.key === key)
+      renderCalPickTable(obj, table, cached.rows);
+  });
+  var key = (obj.ra || "") + "|" + (obj.dec || "");
+  var cached = calQueryCache[nm];
+  if (cached && cached.key === key) {
+    status.textContent = "Stars within " + CALPICK_QUERY_ARCMIN +
+      "\u2032; the slider narrows the list.";
+    renderCalPickTable(obj, table, cached.rows);
+    return;
+  }
+  var raDeg, decDeg;
+  try {
+    raDeg = parseRa(obj.ra) * 15;
+    decDeg = parseDec(obj.dec);
+  } catch (err) {
+    status.textContent = err.message;
+    status.className = "cp-status err";
+    return;
+  }
+  status.textContent = "Querying Simbad stars within " +
+    CALPICK_QUERY_ARCMIN + "\u2032 of \u201c" + nm + "\u201d\u2026";
+  simbadCooLookup(raDeg, decDeg, CALPICK_QUERY_ARCMIN)
+    .then(function (result) {
+      if (!calPick || calPick.name !== nm) return;
+      calQueryCache[nm] = { key: key, rows: result.rows };
+      status.textContent = "Stars within " + CALPICK_QUERY_ARCMIN +
+        "\u2032; the slider narrows the list.";
+      renderCalPickTable(obj, table, result.rows);
+    })
+    .catch(function (error) {
+      if (!calPick || calPick.name !== nm) return;
+      status.textContent = error.message;
+      status.className = "cp-status err";
+    });
+}
+
+/**
+ * Rank, filter, and draw the picker's candidate table.
+ *
+ * @param {Object} obj - The target object (its name, mag, spec, and
+ *     coordinates for the separation fallback and the workspace check).
+ * @param {Element} table - The table container div in the picker.
+ * @param {Array} rows - The full 20 arcmin sim-coo rows (cached set).
+ * @returns {void} Fills table with up to CALPICK_ROWS ranked rows
+ *     (rank, name link, separation, V, delta-V, spectral type, score,
+ *     Add) or a no-candidates note; workspace objects (by name or
+ *     closer than 0.3 arcmin) and non-stellar types are excluded, and
+ *     only rows within calPick.radius rank.
+ */
+function renderCalPickTable(obj, table, rows) {
+  var known = {};
+  var knownClose = [];
+  state.objects.forEach(function (o) {
+    var on = o.name ? String(o.name).trim().toLowerCase() : "";
+    if (on) known[on] = true;
+    var rc;
+    try { rc = [parseRa(o.ra), parseDec(o.dec)]; }
+    catch (err) { rc = null; }
+    if (rc) knownClose.push(rc);
+  });
+  var tRaH = null, tDec = null;
+  try { tRaH = parseRa(obj.ra); tDec = parseDec(obj.dec); }
+  catch (err) { tRaH = null; tDec = null; }
+  var cands = [];
+  for (var ri = 0; ri < rows.length; ri++) {
+    var row = rows[ri];
+    if (!calPickStellar(row)) continue;
+    var rname = row.name ? row.name.trim() : "";
+    if (rname && known[rname.toLowerCase()]) continue;
+    var dup = false;
+    for (var ki = 0; ki < knownClose.length; ki++) {
+      if (angularSep(knownClose[ki][0], knownClose[ki][1],
+                     row.raDeg / 15, row.dec) < 0.3 / 60) {
+        dup = true;
+        break;
+      }
+    }
+    if (dup) continue;
+    var sep = (row.distArcsec != null && isFinite(row.distArcsec))
+      ? row.distArcsec / 60
+      : (tRaH != null
+         ? angularSep(tRaH, tDec, row.raDeg / 15, row.dec) * 60
+         : CALPICK_MAX_ARCMIN + 1);
+    if (!isFinite(sep) || sep > calPick.radius) continue;
+    cands.push({ row: row, sep: sep, score: calPickScore(row, sep, obj) });
+  }
+  cands.sort(function (a, b) { return b.score - a.score; });
+  if (cands.length === 0) {
+    table.innerHTML =
+      '<div class="dimline">No usable candidates within ' +
+      calPick.radius + "\u2032 (workspace objects and non-stellar types are excluded).</div>";
+    return;
+  }
+  var top = cands.slice(0, CALPICK_ROWS);
+  var html =
+    "<table><tr><th>#</th><th>Name</th><th>sep</th><th>V</th>" +
+    "<th>&Delta;V</th><th>SpT</th><th>score</th><th></th></tr>";
+  var tv = isFinite(obj.mag) ? obj.mag : null;
+  for (var ci = 0; ci < top.length; ci++) {
+    var cand = top[ci];
+    var r = cand.row;
+    var dv = null;
+    if (isFinite(r.v) && tv != null)
+      dv = Math.round((r.v - tv) * 10) / 10;
+    html +=
+      "<tr>" +
+      "<td>" + (ci + 1) + "</td>" +
+      '<td><a href="' + simbadNameUrl(r.name) +
+      '" target="_blank" rel="noopener">' + htmlEscape(r.name) + "</a></td>" +
+      "<td>" + cand.sep.toFixed(1) + "\u2032</td>" +
+      "<td>" + (isFinite(r.v) ? r.v.toFixed(1) : "\u2014") + "</td>" +
+      "<td>" + (dv != null ? (dv < 0 ? "" : "+") + dv.toFixed(1)
+                           : "\u2014") + "</td>" +
+      "<td>" + htmlEscape(r.spt || "\u2014") + "</td>" +
+      "<td>" + cand.score.toFixed(2) + "</td>" +
+      '<td><button type="button" data-calname="' +
+      htmlEscape(r.name) + '">Add</button></td>' +
+      "</tr>";
+  }
+  html += "</table>";
+  table.innerHTML = html;
+  var btns = table.querySelectorAll("button[data-calname]");
+  for (var bi = 0; bi < btns.length; bi++) {
+    btns[bi].addEventListener("click", function () {
+      var nm = this.getAttribute("data-calname");
+      for (var ai = 0; ai < top.length; ai++) {
+        if (top[ai].row.name === nm) {
+          addCalPickCandidate(obj, top[ai].row);
+          break;
+        }
+      }
+    });
+  }
+}
+
+/**
+ * Add a picker candidate to the workspace as a reference for the target.
+ *
+ * @param {Object} obj - The target the picker belongs to.
+ * @param {Object} row - The sim-coo row to add (name, coordinates, V, spec).
+ * @returns {void} Appends the reference object (calOf the target's name,
+ *     its V magnitude and spectral type when Simbad states them),
+ *     closes the picker, and re-renders and saves.
+ */
+function addCalPickCandidate(obj, row) {
+  var nm = obj.name ? String(obj.name).trim() : "";
+  var o = {
+    name: row.name,
+    ra: sexagesimalString(wrap360(row.raDeg) / 15, 2),
+    dec: (row.dec < 0 ? "-" : "+") + sexagesimalString(Math.abs(row.dec), 2),
+    color: nextColor(),
+    kind: "reference",
+  };
+  if (nm) o.calOf = nm;
+  if (isFinite(row.v)) o.mag = row.v;
+  if (row.spt) o.spec = row.spt;
+  state.objects.push(o);
+  calPick = null;
+  renderTargets();
+  setTargetsStatus("Added \u201c" + row.name + "\u201d as a reference" +
+    (nm ? " for \u201c" + nm + "\u201d" : ""));
+  afterTargetChange();
 }
 
 var WS_KEY = "airmass-gui:workspaces";
@@ -6882,22 +7311,34 @@ function drawSky() {
     var tp = skyPoint(co2.raDeg, co2.dec, jd, lat, lon, c, r);
     var name = obj.name || ("target " + (ti + 1));
     if (tp.alt >= 0) {
-      ctx.fillStyle = obj.color;
-      ctx.beginPath();
-      ctx.arc(tp.x, tp.y, 4, 0, 2 * Math.PI);
-      ctx.fill();
+      if (obj.kind === "reference") {
+        ctx.strokeStyle = obj.color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tp.x - 3.5, tp.y - 3.5, 7, 7);
+      } else {
+        ctx.fillStyle = obj.color;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 4, 0, 2 * Math.PI);
+        ctx.fill();
+      }
       ctx.textAlign = "left";
       ctx.fillText(name, tp.x + 7, tp.y - 7);
     } else {
       var nxt = skyNextCrossing(co2.raDeg, co2.dec, jd, lat, lon);
       if (!nxt) continue;
       ctx.globalAlpha = 0.35;
-      ctx.fillStyle = obj.color;
       var bx = c.x - 1.1 * r * Math.sin(d2r(nxt.azDeg));
       var by = c.y - 1.1 * r * Math.cos(d2r(nxt.azDeg));
-      ctx.beginPath();
-      ctx.arc(bx, by, 4, 0, 2 * Math.PI);
-      ctx.fill();
+      if (obj.kind === "reference") {
+        ctx.strokeStyle = obj.color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx - 3.5, by - 3.5, 7, 7);
+      } else {
+        ctx.fillStyle = obj.color;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4, 0, 2 * Math.PI);
+        ctx.fill();
+      }
       ctx.textAlign = "left";
       ctx.fillText(name, bx + 7, by - 7);
       ctx.globalAlpha = 1;
@@ -8239,7 +8680,8 @@ function refreshSedTargets() {
   state.objects.forEach(function (obj, i) {
     var opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = obj.name || "Target " + (i + 1);
+    opt.textContent = (obj.name || "Target " + (i + 1)) +
+      (obj.kind === "reference" ? " (ref)" : "");
     sel.appendChild(opt);
   });
   ["separate", "together"].forEach(function (value) {
@@ -9652,6 +10094,7 @@ function draw(fast) {
     if (!rises) below.push(name);
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.6;
+    ctx.setLineDash(tobj.kind === "reference" ? [5, 4] : []);
     ctx.save();
     ctx.beginPath();
     ctx.rect(plot.x, plot.y, plot.w, plot.h);
@@ -9671,7 +10114,8 @@ function draw(fast) {
     }
     ctx.stroke();
     ctx.restore();
-    legend.push({ name: name, color: color, objName: tobj.name || "" });
+    legend.push({ name: tobj.kind === "reference" ? name + " (ref)" : name,
+                  color: color, objName: tobj.name || "" });
   });
 
   // Moon curve (dashed, desaturated) + legend entry
@@ -10019,6 +10463,7 @@ function updateTooltip(e) {
   var lines = [localStamp(ms) + " local  (" + utcStamp(ms) + " UTC)"];
   state.objects.forEach(function (obj, oi) {
     var name = obj.name || "Target " + (oi + 1);
+    if (obj.kind === "reference") name += " (ref)";
     var c;
     try {
       c = objCoords(obj, ms);
@@ -11503,15 +11948,18 @@ $("add-btn").addEventListener("click", function () {
     setTargetsStatus(e.message);
     return;
   }
-  state.objects.push({
+  var newObj = {
     name: name || "Target " + (state.objects.length + 1),
     ra: ra,
     dec: dec,
     color: nextColor(),
-  });
+  };
+  if ($("new-kind").value === "reference") newObj.kind = "reference";
+  state.objects.push(newObj);
   $("new-name").value = "";
   $("new-ra").value = "";
   $("new-dec").value = "";
+  $("new-kind").value = "target";
   renderTargets();
   setTargetsStatus("");
   afterTargetChange();
@@ -12516,7 +12964,8 @@ function refreshTargetSelect(sel, current) {
   state.objects.forEach(function (obj, i) {
     var opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = obj.name || "Target " + (i + 1);
+    opt.textContent = (obj.name || "Target " + (i + 1)) +
+      (obj.kind === "reference" ? " (ref)" : "");
     sel.appendChild(opt);
   });
   var allOpt = document.createElement("option");
