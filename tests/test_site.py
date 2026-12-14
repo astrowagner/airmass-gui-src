@@ -10848,5 +10848,159 @@ class SkyViewFetchTests(unittest.TestCase):
             "a click away from every star opened a page")
 
 
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class SimbadNullFieldTests(unittest.TestCase):
+    """Simbad numeric fields can legitimately be null.
+
+    The V magnitude of a sim-coo row is null when Simbad has no
+    photometry for it, and simbadParseRecord returns null for every
+    field whose line is missing (parallax, proper motion, radial
+    velocity). Since isFinite(null) is true (null coerces to 0),
+    every reader and writer of these fields guards with
+    ``x != null && isFinite(x)``, and normalizeState self-heals
+    workspaces that stored ``mag: null`` etc. through the pre-fix
+    unguarded stores.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        cls.stubs = (STUBS
+                     .replace("__ALL_IDS__",
+                              json.dumps(sorted(set(
+                                  re.findall(r'id="([^"]+)"', cls.page)))))
+                     .replace("__TZ_TABLE__",
+                              json.dumps({"UTC": 0, "America/Phoenix": -7}))
+                     .replace("__SIMBAD_BODY__", json.dumps(""))
+                     .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                     .replace("__CONSTELLATIONS_BODY__", constellations_stub_body())
+                     .replace("__OPEN_METEO_BODY__",
+                              json.dumps(json.dumps({}))))
+        cls.script = script
+
+    def _interp(self):
+        """Page interpreter (real clock; no service replies needed)."""
+        interp = dukpy.JSInterpreter()
+        interp.evaljs(self.stubs + ";" + chr(10) + "0")
+        interp.evaljs(self.script + ";" + chr(10) + "0")
+        return interp
+
+    def _state(self, interp, objects):
+        interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            " objects: " + json.dumps(objects) + ","
+            " options: { finding: true },"
+            " time_range: { start: '2026-11-25T00:00', days: 1 } }); 0")
+
+    def test_cal_pick_score_null_v(self):
+        """A candidate without a V magnitude (or a target without
+        one) still earns a finite score; no r.v.toFixed throw."""
+        interp = self._interp()
+        for expr in (
+                "calPickScore({v: null, spt: 'G2V'}, 5, {mag: 5, spec: 'G2V'})",
+                "calPickScore({v: 5.1, spt: 'G2V'}, 5, {mag: null, spec: 'G2V'})",
+                "calPickScore({v: null, spt: null}, 5, {mag: null, spec: null})",
+        ):
+            score = interp.evaljs(expr)
+            self.assertTrue(0 <= score <= 1, (expr, score))
+
+    def test_cal_pick_table_null_v_renders_dash(self):
+        """The picker's table shows a dash in the V column for a
+        candidate without a V magnitude (previously a
+        'r.v.toFixed' crash) while a real V still renders."""
+        interp = self._interp()
+        self._state(interp, [{"name": "T", "ra": "12:00:00.0",
+                              "dec": "+10:00:00.0", "mag": 5.0,
+                              "spec": "G2V"}])
+        interp.evaljs("calPick = { name: 'T', radius: 20 }; 0")
+        html = json.loads(interp.evaljs(
+            "(function () {"
+            " var obj = state.objects[0];"
+            " var t = { innerHTML: '',"
+            "           querySelectorAll: function () { return []; } };"
+            " renderCalPickTable(obj, t, ["
+            "  { name: 'HD 100', raDeg: 180, dec: 10.05,"
+            "    v: null, spt: 'G2V', distArcsec: 180, typ: 'star' },"
+            "  { name: 'HD 200', raDeg: 180, dec: 10.1,"
+            "    v: 5.2, spt: 'G0V', distArcsec: 360, typ: 'star' }"
+            " ]);"
+            " return JSON.stringify(t.innerHTML);"
+            " })()"))
+        rows = re.findall(r"<tr>(.*?)</tr>", html, re.S)
+        self.assertGreaterEqual(len(rows), 3, html)
+
+        def v_cell(name):
+            for row in rows[1:]:
+                if name in row:
+                    return re.findall(r"<td>(.*?)</td>", row)[3]
+            raise AssertionError("no row for " + name + " in " + html)
+
+        self.assertEqual(v_cell("HD 100"), "\u2014", html)
+        self.assertEqual(v_cell("HD 200"), "5.2", html)
+
+    def test_normalize_state_strips_null_simbad_fields(self):
+        """Legacy workspaces can carry mag: null, plx: null, ...
+        written by the pre-fix unguarded stores; normalizeState
+        strips them and keeps real numbers."""
+        interp = self._interp()
+        st = json.loads(interp.evaljs(
+            "JSON.stringify(normalizeState({ observatory: {"
+            " name: 'Mount Graham (LBT)', lat: 32.70131,"
+            " lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            " objects: ["
+            " { name: 't', ra: '12:00:00', dec: '+10:00:00',"
+            "   mag: null, plx: null, plxErr: null, pmRa: null,"
+            "   pmDec: null, pmRaErr: null, pmDecErr: null, rv: null,"
+            "   spec: 'G2V' },"
+            " { name: 'u', ra: '13:00:00', dec: '+11:00:00',"
+            "   mag: 5.1, plx: 2.0 }],"
+            " time_range: { start: '2026-11-25T00:00', days: 1 } }))"))
+        stripped = st["objects"][0]
+        for field in ("mag", "plx", "plxErr", "pmRa", "pmDec",
+                      "pmRaErr", "pmDecErr", "rv"):
+            self.assertNotIn(field, stripped)
+        self.assertEqual(stripped["spec"], "G2V")
+        kept = st["objects"][1]
+        self.assertEqual(kept["mag"], 5.1)
+        self.assertEqual(kept["plx"], 2.0)
+
+    def test_has_simbad_record_ignores_nulls(self):
+        """Null does not count as a present Simbad field."""
+        interp = self._interp()
+        self.assertFalse(interp.evaljs(
+            "hasSimbadRecord({ mag: null, plx: null, pmRa: null,"
+            " rv: null, spec: null })"))
+        self.assertTrue(interp.evaljs("hasSimbadRecord({ plx: 2.1 })"))
+        self.assertTrue(interp.evaljs(
+            "hasSimbadRecord({ mag: null, spec: 'G2V' })"))
+
+    def test_target_detail_table_null_fields(self):
+        """The detail table skips null plx/pm/rv (no .toFixed crash,
+        no 'null' text) and still renders real values."""
+        interp = self._interp()
+        html = interp.evaljs(
+            "targetDetailTable({ name: 't', spec: 'G2V', mag: null,"
+            " plx: null, plxErr: null, pmRa: null, pmDec: null,"
+            " pmRaErr: null, pmDecErr: null, rv: null })")
+        self.assertIn("SpT", html)
+        self.assertNotIn("null", html)
+        self.assertNotIn("Parallax", html)
+        good = interp.evaljs(
+            "targetDetailTable({ name: 't', plx: 2.0, plxErr: 0.1 })")
+        self.assertIn("Parallax", good)
+        self.assertIn("2.00 \u00b1 0.10 mas", good)
+
+
 if __name__ == "__main__":
     unittest.main()

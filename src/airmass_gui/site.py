@@ -2770,8 +2770,10 @@ function objCoords(obj, ms) {
  * @returns {boolean} True when any recorded field is present.
  */
 function hasSimbadRecord(obj) {
-  return isFinite(obj.mag) || obj.spec != null
-    || isFinite(obj.plx) || isFinite(obj.pmRa) || isFinite(obj.rv)
+  return (obj.mag != null && isFinite(obj.mag)) || obj.spec != null
+    || (obj.plx != null && isFinite(obj.plx))
+    || (obj.pmRa != null && isFinite(obj.pmRa))
+    || (obj.rv != null && isFinite(obj.rv))
     || (obj.fluxes && Object.keys(obj.fluxes).length > 0)
     || (obj.idents && obj.idents.length > 0);
 }
@@ -2840,24 +2842,25 @@ function targetDetailTable(obj, extraRows) {
         (e.err != null && isFinite(e.err)
            ? " \u00b1" + e.err.toFixed(2) : ""));
   });
-  if (mags.length === 0 && isFinite(obj.mag))
+  if (mags.length === 0 && obj.mag != null && isFinite(obj.mag))
     mags.push("V " + obj.mag.toFixed(2));
   if (mags.length > 0) rows.push(["Mags", mags.join("  ")]);
   if (obj.spec) {
     rows.push(["SpT", String(obj.spec)]);
     insertAt = rows.length;
   }
-  if (isFinite(obj.plx)) {
+  if (obj.plx != null && isFinite(obj.plx)) {
     rows.push(["Parallax", obj.plx.toFixed(2) +
-      (isFinite(obj.plxErr) ? " \u00b1 " + obj.plxErr.toFixed(2) : "") +
+      (obj.plxErr != null && isFinite(obj.plxErr) ? " \u00b1 " + obj.plxErr.toFixed(2) : "") +
       " mas"]);
     var d = parallaxDistance(obj.plx, obj.plxErr);
-    if (isFinite(d.pc)) rows.push(["Distance", formatDistance(d.pc, d.errPc)]);
+    if (d.pc != null && isFinite(d.pc)) rows.push(["Distance", formatDistance(d.pc, d.errPc)]);
   }
-  if (isFinite(obj.pmRa) && isFinite(obj.pmDec))
+  if (obj.pmRa != null && isFinite(obj.pmRa)
+      && obj.pmDec != null && isFinite(obj.pmDec))
     rows.push(["Proper motion", pmText(obj.pmRa, obj.pmDec,
                                        obj.pmRaErr, obj.pmDecErr)]);
-  if (isFinite(obj.rv))
+  if (obj.rv != null && isFinite(obj.rv))
     rows.push(["Radial velocity", obj.rv.toFixed(1) + " km/s"]);
   if (obj.idents && obj.idents.length > 0) {
     var nMore = (obj.idTotal != null && obj.idTotal > obj.idents.length)
@@ -3207,21 +3210,22 @@ function findingDetailTable(extra, pending) {
   if (pending)
     return "<table><tr><th>Details</th><td>querying Simbad\u2026</td></tr></table>";
   var parallax = "-";
-  if (extra && isFinite(extra.plx))
+  if (extra && extra.plx != null && isFinite(extra.plx))
     parallax = extra.plx.toFixed(2) +
-      (isFinite(extra.plxErr)
+      (extra.plxErr != null && isFinite(extra.plxErr)
          ? " \u00b1 " + extra.plxErr.toFixed(2) : "") +
       " mas";
   var distance = "-";
-  if (extra && isFinite(extra.plx)) {
+  if (extra && extra.plx != null && isFinite(extra.plx)) {
     var d = parallaxDistance(extra.plx, extra.plxErr);
-    if (isFinite(d.pc)) distance = formatDistance(d.pc, d.errPc);
+    if (d.pc != null && isFinite(d.pc)) distance = formatDistance(d.pc, d.errPc);
   }
   var pm = "-";
-  if (extra && isFinite(extra.pmRa) && isFinite(extra.pmDec))
+  if (extra && extra.pmRa != null && isFinite(extra.pmRa)
+      && extra.pmDec != null && isFinite(extra.pmDec))
     pm = pmText(extra.pmRa, extra.pmDec, extra.pmRaErr, extra.pmDecErr);
   var rv = "-";
-  if (extra && isFinite(extra.rv))
+  if (extra && extra.rv != null && isFinite(extra.rv))
     rv = extra.rv.toFixed(1) + " km/s";
   var idents = "-";
   if (extra && extra.idents && extra.idents.length > 0)
@@ -3732,6 +3736,11 @@ function normalizeState(s) {
         o.color = PALETTE[oi % PALETTE.length];
       if (o.kind !== "reference") delete o.kind;
       if (typeof o.calOf !== "string" || o.calOf === "") delete o.calOf;
+      var simNums = ["mag", "plx", "plxErr", "pmRa", "pmDec",
+                       "pmRaErr", "pmDecErr", "rv"];
+      for (var sf = 0; sf < simNums.length; sf++)
+        if (!(typeof o[simNums[sf]] === "number"
+              && isFinite(o[simNums[sf]]))) delete o[simNums[sf]];
     }
     var targetNames = {};
     for (var tn = 0; tn < s.objects.length; tn++) {
@@ -4630,7 +4639,7 @@ function buildTargetRow(obj, i) {
     });
     kids[2].value = obj.ra || "";
     kids[3].value = obj.dec || "";
-    kids[4].value = isFinite(obj.mag) ? obj.mag : "";
+    kids[4].value = obj.mag != null && isFinite(obj.mag) ? obj.mag : "";
     kids[6].textContent = obj.calOf ? "for " + obj.calOf : "";
     if (obj.calOf)
       kids[6].title = "This reference calibrates the target \u201c" + obj.calOf + "\u201d";
@@ -4680,26 +4689,27 @@ function buildTargetRow(obj, i) {
       setTargetsStatus("Refreshing \u201c" + nm2 + "\u201d from Simbad\u2026");
       simbadLookup(nm2)
         .then(function (record) {
-          if (isFinite(record.mag)) obj.mag = record.mag;
+          if (record.mag != null && isFinite(record.mag)) obj.mag = record.mag;
           else delete obj.mag;
           if (record.spec) obj.spec = record.spec; else delete obj.spec;
-          if (isFinite(record.plx)) {
+          if (record.plx != null && isFinite(record.plx)) {
             obj.plx = record.plx;
-            if (isFinite(record.plxErr)) obj.plxErr = record.plxErr;
+            if (record.plxErr != null && isFinite(record.plxErr)) obj.plxErr = record.plxErr;
             else delete obj.plxErr;
           } else { delete obj.plx; delete obj.plxErr; }
-          if (isFinite(record.pmRa) && isFinite(record.pmDec)) {
+          if (record.pmRa != null && isFinite(record.pmRa)
+              && record.pmDec != null && isFinite(record.pmDec)) {
             obj.pmRa = record.pmRa;
             obj.pmDec = record.pmDec;
-            if (isFinite(record.pmRaErr)) obj.pmRaErr = record.pmRaErr;
+            if (record.pmRaErr != null && isFinite(record.pmRaErr)) obj.pmRaErr = record.pmRaErr;
             else delete obj.pmRaErr;
-            if (isFinite(record.pmDecErr)) obj.pmDecErr = record.pmDecErr;
+            if (record.pmDecErr != null && isFinite(record.pmDecErr)) obj.pmDecErr = record.pmDecErr;
             else delete obj.pmDecErr;
           } else {
             delete obj.pmRa; delete obj.pmDec;
             delete obj.pmRaErr; delete obj.pmDecErr;
           }
-          if (isFinite(record.rv)) obj.rv = record.rv; else delete obj.rv;
+          if (record.rv != null && isFinite(record.rv)) obj.rv = record.rv; else delete obj.rv;
           if (record.fluxes && Object.keys(record.fluxes).length > 0)
             obj.fluxes = record.fluxes; else delete obj.fluxes;
           if (record.idents && record.idents.length > 0) {
@@ -4902,15 +4912,15 @@ function calPickScore(row, sepArcmin, target) {
   if (sepArcmin <= 2) s = sepArcmin / 2;
   else if (sepArcmin <= 10) s = 1;
   else s = Math.max(0, 1 - (sepArcmin - 10) / 10);
-  var tv = isFinite(target.mag) ? target.mag : null;
-  var rv = isFinite(row.v) ? row.v : null;
+  var tv = target.mag != null && isFinite(target.mag) ? target.mag : null;
+  var rv = row.v != null && isFinite(row.v) ? row.v : null;
   var m;
   if (tv == null || rv == null) m = 0.5;
   else {
     var dv = Math.abs(rv - tv);
     m = dv <= 2 ? 1 : Math.max(0, 1 - (dv - 2) / 5);
   }
-  var noV = isFinite(row.v) ? 1 : 0.6;
+  var noV = row.v != null && isFinite(row.v) ? 1 : 0.6;
   var sp = 0.5;
   var tc = calPickClass(target.spec);
   var rc = calPickClass(row.spt);
@@ -5068,12 +5078,12 @@ function renderCalPickTable(obj, table, rows) {
   var html =
     "<table><tr><th>#</th><th>Name</th><th>sep</th><th>V</th>" +
     "<th>&Delta;V</th><th>SpT</th><th>score</th><th></th></tr>";
-  var tv = isFinite(obj.mag) ? obj.mag : null;
+  var tv = obj.mag != null && isFinite(obj.mag) ? obj.mag : null;
   for (var ci = 0; ci < top.length; ci++) {
     var cand = top[ci];
     var r = cand.row;
     var dv = null;
-    if (isFinite(r.v) && tv != null)
+    if (r.v != null && isFinite(r.v) && tv != null)
       dv = Math.round((r.v - tv) * 10) / 10;
     html +=
       "<tr>" +
@@ -5081,7 +5091,7 @@ function renderCalPickTable(obj, table, rows) {
       '<td><a href="' + simbadNameUrl(r.name) +
       '" target="_blank" rel="noopener">' + htmlEscape(r.name) + "</a></td>" +
       "<td>" + cand.sep.toFixed(1) + "\u2032</td>" +
-      "<td>" + (isFinite(r.v) ? r.v.toFixed(1) : "\u2014") + "</td>" +
+      "<td>" + (r.v != null && isFinite(r.v) ? r.v.toFixed(1) : "\u2014") + "</td>" +
       "<td>" + (dv != null ? (dv < 0 ? "" : "+") + dv.toFixed(1)
                            : "\u2014") + "</td>" +
       "<td>" + htmlEscape(r.spt || "\u2014") + "</td>" +
@@ -5125,7 +5135,7 @@ function addCalPickCandidate(obj, row) {
     kind: "reference",
   };
   if (nm) o.calOf = nm;
-  if (isFinite(row.v)) o.mag = row.v;
+  if (row.v != null && isFinite(row.v)) o.mag = row.v;
   if (row.spt) o.spec = row.spt;
   state.objects.push(o);
   calPick = null;
@@ -8761,9 +8771,9 @@ function sedFetchFluxes(name) {
 function sedStoreRecordMeta(obj, record) {
   if (record.spec) obj.spec = record.spec;
   else delete obj.spec;
-  if (isFinite(record.plx)) {
+  if (record.plx != null && isFinite(record.plx)) {
     obj.plx = record.plx;
-    if (isFinite(record.plxErr)) obj.plxErr = record.plxErr;
+    if (record.plxErr != null && isFinite(record.plxErr)) obj.plxErr = record.plxErr;
     else delete obj.plxErr;
   } else {
     delete obj.plx;
@@ -12527,17 +12537,18 @@ $("simbad-btn").addEventListener("click", function () {
       $("add-btn").click();
       var added = state.objects[before];
       if (added) {
-        if (isFinite(record.mag)) added.mag = record.mag;
+        if (record.mag != null && isFinite(record.mag)) added.mag = record.mag;
         if (record.spec) added.spec = record.spec;
-        if (isFinite(record.plx)) added.plx = record.plx;
-        if (isFinite(record.plxErr)) added.plxErr = record.plxErr;
-        if (isFinite(record.pmRa) && isFinite(record.pmDec)) {
+        if (record.plx != null && isFinite(record.plx)) added.plx = record.plx;
+        if (record.plxErr != null && isFinite(record.plxErr)) added.plxErr = record.plxErr;
+        if (record.pmRa != null && isFinite(record.pmRa)
+            && record.pmDec != null && isFinite(record.pmDec)) {
           added.pmRa = record.pmRa;
           added.pmDec = record.pmDec;
-          if (isFinite(record.pmRaErr)) added.pmRaErr = record.pmRaErr;
-          if (isFinite(record.pmDecErr)) added.pmDecErr = record.pmDecErr;
+          if (record.pmRaErr != null && isFinite(record.pmRaErr)) added.pmRaErr = record.pmRaErr;
+          if (record.pmDecErr != null && isFinite(record.pmDecErr)) added.pmDecErr = record.pmDecErr;
         }
-        if (isFinite(record.rv)) added.rv = record.rv;
+        if (record.rv != null && isFinite(record.rv)) added.rv = record.rv;
         if (record.fluxes && Object.keys(record.fluxes).length > 0)
           added.fluxes = record.fluxes;
         if (record.idents && record.idents.length > 0) {
