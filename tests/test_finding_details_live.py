@@ -103,7 +103,13 @@ async function __main() {
   renderTargets();
   __probe.display = $("target-details").style.display;
   __probe.html = $("target-details").innerHTML;
-  __probe.rowText = $("targets").children[0].children[5].textContent;
+  var __row = $("targets").children.filter(function (c) {
+    return c.className === "target-row";
+  })[0];
+  var __info = __row ? __row.children.filter(function (c) {
+    return (c.className || c["class"]) === "info";
+  })[0] : null;
+  __probe.rowText = __info ? __info.textContent : "(missing)";
   state.options.extraInfo = false;
   renderTargetDetails();
   __probe.displayOff = $("target-details").style.display;
