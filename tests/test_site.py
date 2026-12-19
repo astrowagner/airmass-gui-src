@@ -393,8 +393,8 @@ class SitePageTests(unittest.TestCase):
         """Each target row can refresh its stored Simbad record."""
         self.assertIn('class="sb" title="Refresh this target', self.page)
         self.assertIn("Refreshing \\u201c", self.page)
-        self.assertIn('30px 1fr 1fr 1fr 44px auto auto auto auto 22px', self.page)
-        self.assertIn('30px 1fr 1fr 1fr 44px auto auto 1fr auto auto 22px', self.page)
+        self.assertIn('16px 30px 1fr 1fr 1fr 44px auto auto auto auto auto 22px', self.page)
+        self.assertIn('16px 30px 1fr 1fr 1fr 44px auto auto 1fr auto auto auto 22px', self.page)
 
     def test_reference_and_calibrator_ui(self):
         """The Targets panel carries the role toggle, the kind choice, and the calibrator picker."""
@@ -2053,6 +2053,155 @@ class SkySyncLineTests(unittest.TestCase):
         self.assertAlmostEqual(
             lines[0]["x"], plot["x"] + (ts2 - v0) / (v1 - v0) * plot["w"],
             delta=0.5)
+
+
+class TargetHiddenChartTests(unittest.TestCase):
+    """A row's show/hide checkbox keeps the target off the airmass
+    chart only.
+
+    A per-object hidden flag (absent or false = shown) drops the
+    target's curve, usable-band fill, transit tick, legend entry, and
+    hover tooltip line from the chart while every other panel keeps
+    it; normalizeState keeps the flag only when it is exactly true.
+    The chart's window is 2026-11-25, a past date, so the red now
+    marker never falls in it.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__",
+                          constellations_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps({}))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";\n0")
+        cls.interp.evaljs(script + ";\n0")
+
+    def _set_state(self):
+        """Load a two-target Vega + Procyon state at the LBT preset, 2026-11-25."""
+        code = (
+            "state = normalizeState({ observatory: { name: 'Mount Graham (LBT)',"
+            " lat: 32.70131, lon: -109.88906, elevation_m: 3221.0,"
+            " timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3", dec: "38:47:01.5"},'
+            ' {name: "Procyon", ra: "07:39:23.3", dec: "5:18:14.4"}],'
+            " options: { windows: false, bands: false, dusk: false,"
+            " calendar: false },"
+            " time_range: { start: '2026-11-25T00:00', days: 1.0 } });")
+        self.interp.evaljs(code)
+
+    def _prep(self):
+        """Wrap the chart ctx so every stroked path is recorded with its style."""
+        self.interp.evaljs(
+            " if (!__ctx.__wrapped) {"
+            "   __ctx.__wrapped = true; __ctx.__strokes = [];"
+            "   __ctx.__texts = [];"
+            "   var __ob = __ctx.beginPath, __om = __ctx.moveTo,"
+            "       __ol = __ctx.lineTo, __os = __ctx.stroke,"
+            "       __of = __ctx.fillText;"
+            "   __ctx.beginPath = function () {"
+            "     __ctx.__cur = { pts: [] }; __ob.apply(__ctx, arguments); };"
+            "   __ctx.moveTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __om.apply(__ctx, arguments); };"
+            "   __ctx.lineTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __ol.apply(__ctx, arguments); };"
+            "   __ctx.stroke = function () {"
+            "     if (__ctx.__cur) {"
+            "       __ctx.__cur.style = __ctx.strokeStyle;"
+            "       __ctx.__strokes.push(__ctx.__cur); }"
+            "     __ctx.__cur = null; __os.apply(__ctx, arguments); };"
+            "   __ctx.fillText = function (t, x, y) {"
+            "     __ctx.__texts.push([String(t), x, y]);"
+            "     __of.apply(__ctx, arguments); }; }"
+            " __ctx.__strokes = []; __ctx.__texts = [];"
+            " 0")
+
+    def _stroke_colors(self):
+        """The set of stroke styles used by the last draw()."""
+        strokes = json.loads(self.interp.evaljs(
+            "JSON.stringify(__ctx.__strokes)"))
+        return set(st["style"] for st in strokes)
+
+    def _legend_texts(self):
+        """The rendered legend's texts."""
+        return json.loads(self.interp.evaljs(
+            "(function () {"
+            " var box = $(\"legend\"); var texts = [];"
+            " var walk = function (el) {"
+            "   if (el.textContent) texts.push(el.textContent);"
+            "   (el.children || []).forEach(walk); };"
+            " walk(box); return JSON.stringify(texts); })()"))
+
+    def _object_color(self, i):
+        return json.loads(self.interp.evaljs(
+            "JSON.stringify(state.objects[%d].color)" % i))
+
+    def test_hidden_target_drops_curve_legend_and_hover(self):
+        """hidden drops the curve, legend entry, and hover line; clearing it restores them."""
+        self._set_state()
+        self._prep()
+        self.interp.evaljs("__ctx.__strokes = []; draw(); 0")
+        texts = self._legend_texts()
+        self.assertIn("Vega", texts)
+        self.assertIn("Procyon", texts)
+        colors = self._stroke_colors()
+        self.assertIn(self._object_color(0), colors)
+        self.assertIn(self._object_color(1), colors)
+        # Hide Procyon: its curve and legend entry vanish, Vega's survive.
+        self.interp.evaljs("state.objects[1].hidden = true; __ctx.__strokes = []; draw(); 0")
+        texts = self._legend_texts()
+        self.assertIn("Vega", texts)
+        self.assertNotIn("Procyon", texts)
+        colors = self._stroke_colors()
+        self.assertIn(self._object_color(0), colors)
+        self.assertNotIn(self._object_color(1), colors)
+        # The hover line follows: Vega stays, Procyon drops out.
+        self.interp.evaljs("updateTooltip({clientX: 100, clientY: 100}); 0")
+        tip = json.loads(self.interp.evaljs(
+            "JSON.stringify($(\"tooltip\").textContent)"))
+        self.assertIn("Vega", tip)
+        self.assertNotIn("Procyon", tip)
+        # Unhiding restores everything.
+        self.interp.evaljs("delete state.objects[1].hidden; __ctx.__strokes = []; draw(); 0")
+        texts = self._legend_texts()
+        self.assertIn("Procyon", texts)
+        self.assertIn(self._object_color(1), self._stroke_colors())
+
+    def test_normalize_state_hidden_flag(self):
+        """hidden: true survives normalization; any other value is dropped."""
+        base = ("JSON.stringify(normalizeState({ observatory: { name: 'X',"
+                " lat: 1, lon: 2,"
+                " elevation_m: 0, timezone: 'UTC' },"
+                ' objects: [{name: "Vega", ra: "18:36:56.3",'
+                ' dec: "38:47:01.5"%s }],'
+                " options: {}, time_range: { start:"
+                " '2026-11-25T00:00', days: 1 } }).objects[0])")
+        self.assertTrue(json.loads(
+            self.interp.evaljs(base % " , hidden: true"))["hidden"])
+        for junk in ("false", "'x'", "1"):
+            got = json.loads(self.interp.evaljs(
+                base % (" , hidden: " + junk)))
+            self.assertNotIn("hidden", got)
 
 
 class NowMarkerLiveTests(unittest.TestCase):
@@ -7307,19 +7456,19 @@ class SimbadLinkTests(unittest.TestCase):
             {"ra": "17:56:00", "dec": "+38:47:00"}])
         interp.evaljs("renderTargets(); 0")
         rows = self._rows(interp)
-        name0 = rows[0][1]
+        name0 = rows[0][2]
         self.assertEqual(name0["tag"], "A")
         self.assertEqual(name0["text"], "Vega")
         self.assertEqual(name0["href"], self._url("Vega"))
         self.assertEqual(name0["target"], "_blank")
         self.assertEqual(name0["rel"], "noopener")
-        name1 = rows[1][1]
+        name1 = rows[1][2]
         self.assertEqual(name1["text"], "Target")
         self.assertIsNone(name1["href"])
         interp.evaljs(
             "var __row = $('targets').children.filter(function (c) {"
             " return c.className === 'target-row'; })[1];"
-            " __row.children[1].dispatchEvent({type: 'click'}); 0")
+            " __row.children[2].dispatchEvent({type: 'click'}); 0")
         status = json.loads(
             interp.evaljs("JSON.stringify($('targets-status').textContent)"))
         self.assertIn("name", status)
@@ -7339,31 +7488,66 @@ class SimbadLinkTests(unittest.TestCase):
             ".filter(function (c) { return c.className === 'target-row'; })"
             "[i]; }; 0")
         interp.evaljs(
-            "__row(0).children[1]"
+            "__row(0).children[2]"
             ".dispatchEvent({type: 'dblclick'}); 0")
-        cell = self._rows(interp)[0][1]
+        cell = self._rows(interp)[0][2]
         self.assertEqual(cell["tag"], "INPUT")
         self.assertEqual(cell["value"], "Vega")
         interp.evaljs(
-            "var inp = __row(0).children[1];"
+            "var inp = __row(0).children[2];"
             " inp.value = 'Altair';"
             " inp.dispatchEvent({type: 'keydown', key: 'Enter'}); 0")
         self.assertEqual(
             json.loads(interp.evaljs(
                 "JSON.stringify(state.objects[0].name)")), "Altair")
-        cell = self._rows(interp)[0][1]
+        cell = self._rows(interp)[0][2]
         self.assertEqual(cell["tag"], "A")
         self.assertEqual(cell["href"], self._url("Altair"))
         interp.evaljs(
-            "__row(0).children[1]"
+            "__row(0).children[2]"
             ".dispatchEvent({type: 'dblclick'}); 0")
         interp.evaljs(
-            "var inp = __row(0).children[1];"
+            "var inp = __row(0).children[2];"
             " inp.value = 'Nope';"
             " inp.dispatchEvent({type: 'keydown', key: 'Escape'}); 0")
         self.assertEqual(
             json.loads(interp.evaljs(
                 "JSON.stringify(state.objects[0].name)")), "Altair")
+
+    def test_target_row_show_hide_checkbox(self):
+        """Cell 0 is a show/hide checkbox for the airmass chart:
+        unchecking sets hidden, re-checking clears it, and a saved
+        hidden renders unchecked."""
+        interp = self._interp()
+        self._state(interp, [{"name": "Vega", "ra": "18:36:56.3",
+                              "dec": "+38:47:01.5"}])
+        interp.evaljs("renderTargets(); 0")
+        row0 = ("$('targets').children.filter(function (c) {"
+                " return c.className === 'target-row'; })[0]")
+        # Stub quirk: innerHTML-parsed attributes land as properties.
+        self.assertEqual(
+            interp.evaljs(
+                "(function (r) { return r.children[0]['type']"
+                " + '|' + (r.children[0].className || r.children[0]['class']); })"
+                "(" + row0 + ")"),
+            "checkbox|showchk")
+        self.assertTrue(interp.evaljs(row0 + ".children[0].checked"))
+        interp.evaljs(
+            "var row = " + row0 + ";"
+            " row.children[0].checked = false;"
+            " row.children[0].dispatchEvent({type: 'change'}); 0")
+        self.assertTrue(interp.evaljs("state.objects[0].hidden === true"))
+        interp.evaljs(
+            "var row = " + row0 + ";"
+            " row.children[0].checked = true;"
+            " row.children[0].dispatchEvent({type: 'change'}); 0")
+        self.assertIsNone(interp.evaljs(
+            "'hidden' in state.objects[0] ? 'set' : null"))
+        self._state(interp, [{"name": "Vega", "ra": "18:36:56.3",
+                              "dec": "+38:47:01.5", "hidden": True}])
+        interp.evaljs("renderTargets(); 0")
+        self.assertFalse(interp.evaljs(row0 + ".children[0].checked"))
+        self.assertTrue(interp.evaljs("state.objects[0].hidden === true"))
 
     def test_star_chart_caption_simbad_link(self):
         """The star chart caption links the selected target to CDS
@@ -8328,7 +8512,7 @@ class TargetsStatusTests(unittest.TestCase):
             try {
               var row = $('targets').children.filter(function (c) {
                 return c.className === 'target-row'; })[0];
-              row.children[9].click();
+              row.children[10].click();
               __mid = $('targets-status').textContent;
               for (var q = 0; q < 60; q++) await Promise.resolve();
               __done = true;
@@ -8357,7 +8541,7 @@ class TargetsStatusTests(unittest.TestCase):
         self.interp.evaljs(
             "var row = $('targets').children.filter(function (c) {"
             " return c.className === 'target-row'; })[0];"
-            " row.children[1].click(); 0")
+            " row.children[2].click(); 0")
         self.assertEqual(
             self.interp.evaljs('$("targets-status").textContent'),
             "Give this target a name to link it to CDS Simbad")

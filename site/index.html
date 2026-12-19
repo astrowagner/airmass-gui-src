@@ -109,9 +109,9 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--button-hover); }
-.target-row { display: grid; grid-template-columns: 30px 1fr 1fr 1fr 44px auto auto auto auto 22px;
+.target-row { display: grid; grid-template-columns: 16px 30px 1fr 1fr 1fr 44px auto auto auto auto auto 22px;
               gap: 0.3rem; margin: 0.25rem 0; align-items: center; }
-#targets.extra .target-row { grid-template-columns: 30px 1fr 1fr 1fr 44px auto auto 1fr auto auto 22px; }
+#targets.extra .target-row { grid-template-columns: 16px 30px 1fr 1fr 1fr 44px auto auto 1fr auto auto auto 22px; }
 #targets:not(.extra) .target-row .info { display: none; }
 .target-row .info { font-size: 0.75rem; color: var(--fg-dim); cursor: pointer;
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -658,9 +658,9 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets a one-day range centered on tonight's midpoint (the night's closing midnight), running from the current local noon to the next local noon; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Airmass chart checkbox shows or hides the main chart with its overlay row, legend, and zoom controls (its range, zoom, and overlay choices stay saved with the workspace while it is hidden); the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
-<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; the rows sit in a Targets section, and once a reference exists a References &amp; calibrators section appears below it. The name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels; renaming a target moves the association to it on the references that calibrate it, and unname clears it); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it (clearing the association on the references that pointed at it). The add-row form's role choice makes a new row a Target (the default) or a Reference. Each target row has a ref button that moves it to the references (its curve turns dashed, its sky-view marker a hollow square, its name in the dropdowns, the chart legend, and the Target details marked (ref)), and each reference row a target button that moves it back (clearing its association); a reference that calibrates a target shows a &ldquo;for &lt;name&gt;&rdquo; chip. Each target row also has a Cal button: a picker opens under the row with a radius slider (2&ndash;20&prime;, default 10&prime;) over one CDS Simbad coordinate search (a fixed 20&prime; radius, cached while the target&rsquo;s coordinates stay unchanged, needs internet), ranking up to 12 stellar candidates by separation, V magnitude closeness to the target&rsquo;s, and spectral-type match (workspace objects and non-stellar types excluded), each name linked to CDS Simbad (new tab); Add appends the star as a reference for that target, carrying its V magnitude and spectral type where Simbad states them. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, each row's record refresh, and the calibrator search (including its errors).</li>
+<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; each row's first cell is a checkbox that shows or hides the target on the airmass chart only &mdash; its curve, usable-window band, transit tick, legend entry, and hover line drop out while it stays in the sky view, the observing windows, the calendar, the SED, the finding chart, and the Target details &mdash; and the choice saves with the workspace and the shared link; the rows sit in a Targets section, and once a reference exists a References &amp; calibrators section appears below it. The name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels; renaming a target moves the association to it on the references that calibrate it, and unname clears it); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it (clearing the association on the references that pointed at it). The add-row form's role choice makes a new row a Target (the default) or a Reference. Each target row has a ref button that moves it to the references (its curve turns dashed, its sky-view marker a hollow square, its name in the dropdowns, the chart legend, and the Target details marked (ref)), and each reference row a target button that moves it back (clearing its association); a reference that calibrates a target shows a &ldquo;for &lt;name&gt;&rdquo; chip. Each target row also has a Cal button: a picker opens under the row with a radius slider (2&ndash;20&prime;, default 10&prime;) over one CDS Simbad coordinate search (a fixed 20&prime; radius, cached while the target&rsquo;s coordinates stay unchanged, needs internet), ranking up to 12 stellar candidates by separation, V magnitude closeness to the target&rsquo;s, and spectral-type match (workspace objects and non-stellar types excluded), each name linked to CDS Simbad (new tab); Add appends the star as a reference for that target, carrying its V magnitude and spectral type where Simbad states them. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, each row's record refresh, and the calibrator search (including its errors).</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks (omitted when the range exceeds two weeks), and the weather bands.
-Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each target's details. The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
+Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each target's details (a target hidden with its row's checkbox has no curve, no legend entry, and no hover line). The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets, and the Usable bands checkbox toggles the chart's shaded bands; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
 <li><b>Notes</b>: free text saved with the workspace state (the browser's storage, the shared link, and the exported JSON) and printed in PDFs; the Text button downloads it as a notes.txt file.</li>
@@ -688,7 +688,7 @@ it hides when the pointer moves off the point or off the plot.</li>
 LST axis option), the top one UTC; hovering shows both times plus each target&rsquo;s altitude, azimuth, airmass, parallactic angle, and its rotation rate in degrees per minute at that instant, while the Hover text checkbox (default on) is set &mdash; a thin vertical crosshair line follows the cursor over the plot either way.</li>
 <li>Panel order: the up/down arrows at the right end of each window's title move that window one visible slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the column ends. The order is per-page only and is not saved with the state.</li>
 <li>Header: the title bar stays pinned at the top of the page while you scroll (position: sticky with the page's background behind it); its Top button smooth-scrolls the page back to the very top; in the PDF export the header prints in place.</li>
-<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-12-14T14:21:27; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
+<li>Initial workspace (site/default_workspace.json) generated by airmass-gui on 2026-12-18T23:37:17; a first visit and Reset center its range on tonight's local midnight, keeping its duration. Edits stay in this browser (localStorage) until you export or reset.</li>
 <li>Night of: the dropdown in the Time range panel offers the local nights from yesterday through fourteen days ahead, each labeled with the best altitude of up to two targets over that night (sampled every half hour) and the Moon's illumination at the night's closing midnight; choosing an entry sets the range to that local midnight for one day, and any range that does not start on an offered night shows as (custom range).</li>
 <li>Sharing: the URL encodes the full workspace (&#35;w= fragment) — Copy link in the Workspace panel copies it, and opening it loads that exact setup.</li>
 <li>Workspaces: save named copies in this browser (stored as {state, saved}; copies saved by older versions without a save time keep their name only as the label and still load), import an exported JSON file, download the chart as a PNG image, or export the whole page as a PDF: the PDF button switches the page to the light theme, opens the browser&rsquo;s print dialog, and restores the previous theme when the browser fires afterprint (the @media print rules stack the columns, hide the screen-only buttons, the theme picker, and the footer&rsquo;s Instructions and Extra details, and keep panels, rows, and canvases from splitting across pages &mdash; the print layout is flattened to plain blocks so the chart's break rule is honored, and a chart that does not fit in the remaining space moves whole to the top of the next page; Export JSON keeps the desktop-app file shape).</li>
@@ -721,7 +721,7 @@ while a panel or plot drag is in progress.</li>
 <li>Touch and keys: a single finger pans (on the right edge, bottom edge, or corner of the chart or any panel it resizes that window instead; on the sidebar strip it resizes the left column), two fingers pinch to zoom, and a tap shows the crosshair line and, with the Hover text checkbox (default on), the tooltip; the arrow keys pan, + / - zoom around the center, and 0 or r resets the window. With Civil / Nautical twilight checked, thin vertical lines mark the sun&rsquo;s -6&deg; and -12&deg; crossings.</li>
 </ul>
 </details>
-<p class="credit">Airmass chart v0.7.14 by K. Wagner (UArizona) &middot; <a href="http://kevinwagner.space">kevinwagner.space</a> &middot; <a href="https://github.com/astrowagner/airmass-gui-src">source</a> &middot; <a href="https://github.com/astrowagner/airmass-gui-src/blob/main/LICENSE">MIT licensed</a></p>
+<p class="credit">Airmass chart v0.7.15 by K. Wagner (UArizona) &middot; <a href="http://kevinwagner.space">kevinwagner.space</a> &middot; <a href="https://github.com/astrowagner/airmass-gui-src">source</a> &middot; <a href="https://github.com/astrowagner/airmass-gui-src/blob/main/LICENSE">MIT licensed</a></p>
 </footer>
 </div>
 <script>
@@ -3206,6 +3206,7 @@ function normalizeState(s) {
         o.color = PALETTE[oi % PALETTE.length];
       if (o.kind !== "reference") delete o.kind;
       if (typeof o.calOf !== "string" || o.calOf === "") delete o.calOf;
+      if (o.hidden !== true) delete o.hidden;
       var simNums = ["mag", "plx", "plxErr", "pmRa", "pmDec",
                        "pmRaErr", "pmDecErr", "rv"];
       for (var sf = 0; sf < simNums.length; sf++)
@@ -4047,15 +4048,18 @@ function renderTargetDetails() {
 /**
  * Build one Targets-panel edit row for a workspace object.
  *
- * Grid cells, in order: color picker, name link (a CDS Simbad link,
- * simbadNameUrl, new tab; an unnamed object shows a dim role label and
- * reports instead; double-click renames in place, startNameEdit), RA,
- * Dec, V magnitude, the Cal button on targets (references carry an
- * empty spacer), the "for <name>" association chip, the ephemeris info
- * cross, the role toggle (ref/target), the Simbad record refresh, and
- * Remove. Every edit writes straight to the object and then
- * afterTargetChange; panel feedback goes to the status line
- * (setTargetsStatus).
+ * Grid cells, in order: the show/hide checkbox (the airmass chart
+ * only: while hidden, the target's curve, usable-window band, transit
+ * tick, legend entry, and hover line drop out of the chart while every
+ * other panel keeps it; off sets obj.hidden true, on deletes it), the
+ * color picker, name link (a CDS Simbad link, simbadNameUrl, new tab;
+ * an unnamed object shows a dim role label and reports instead;
+ * double-click renames in place, startNameEdit), RA, Dec, V magnitude,
+ * the Cal button on targets (references carry an empty spacer), the
+ * "for <name>" association chip, the ephemeris info cross, the role
+ * toggle (ref/target), the Simbad record refresh, and Remove. Every
+ * edit writes straight to the object and then afterTargetChange; panel
+ * feedback goes to the status line (setTargetsStatus).
  *
  * @param {Object} obj - The object in state.objects.
  * @param {number} i - Its index in state.objects (Remove splices it).
@@ -4066,6 +4070,7 @@ function buildTargetRow(obj, i) {
   row.className = "target-row";
   var isRef = obj.kind === "reference";
   row.innerHTML =
+      '<input type="checkbox" class="showchk" title="Show or hide this target on the airmass chart (curve, usable band, transit tick, legend entry, and hover line); it stays in the sky view, windows, calendar, SED, finding chart, and Target details">' +
       '<input type="color" title="Color">' +
       '<a class="nm" target="_blank" rel="noopener" title="Open in CDS Simbad (new tab); double-click to rename"></a>' +
       '<input placeholder="RA (h m s / h:m:s / deg)" title="RA">' +
@@ -4082,13 +4087,14 @@ function buildTargetRow(obj, i) {
       '<button class="sb" title="Refresh this target\'s Simbad record (parallax, distance, proper motion, identifiers)" type="button">&#8635;</button>' +
       '<button class="rm" title="Remove" type="button">&#215;</button>';
     var kids = row.children;
-    kids[0].value = /^#[0-9a-fA-F]{6}$/.test(obj.color || "") ? obj.color : PALETTE[i % PALETTE.length];
+    kids[1].value = /^#[0-9a-fA-F]{6}$/.test(obj.color || "") ? obj.color : PALETTE[i % PALETTE.length];
+    kids[0].checked = obj.hidden !== true;
     var nm = obj.name ? String(obj.name).trim() : "";
-    kids[1].textContent = nm || (isRef ? "Reference" : "Target");
-    if (!nm) kids[1].className = "nm dim";
-    if (nm) kids[1].href = simbadNameUrl(nm);
+    kids[2].textContent = nm || (isRef ? "Reference" : "Target");
+    if (!nm) kids[2].className = "nm dim";
+    if (nm) kids[2].href = simbadNameUrl(nm);
     var nameOpenTimer = null;
-    kids[1].addEventListener("click", function () {
+    kids[2].addEventListener("click", function () {
       if (!nm) {
         setTargetsStatus("Give this target a name to link it to CDS Simbad");
         return;
@@ -4100,29 +4106,33 @@ function buildTargetRow(obj, i) {
         window.open(simbadNameUrl(nm), "_blank", "noopener");
       }, 300);
     });
-    kids[1].addEventListener("dblclick", function () {
+    kids[2].addEventListener("dblclick", function () {
       if (nameOpenTimer != null) {
         clearTimeout(nameOpenTimer);
         nameOpenTimer = null;
       }
-      startNameEdit(obj, kids[1]);
+      startNameEdit(obj, kids[2]);
     });
-    kids[2].value = obj.ra || "";
-    kids[3].value = obj.dec || "";
-    kids[4].value = obj.mag != null && isFinite(obj.mag) ? obj.mag : "";
-    kids[6].textContent = obj.calOf ? "for " + obj.calOf : "";
+    kids[3].value = obj.ra || "";
+    kids[4].value = obj.dec || "";
+    kids[5].value = obj.mag != null && isFinite(obj.mag) ? obj.mag : "";
+    kids[7].textContent = obj.calOf ? "for " + obj.calOf : "";
     if (obj.calOf)
-      kids[6].title = "This reference calibrates the target \u201c" + obj.calOf + "\u201d";
-    kids[7].textContent = targetInfoText(obj);
-    kids[0].addEventListener("input", function () { obj.color = this.value; afterTargetChange(); });
-    kids[2].addEventListener("input", function () {
+      kids[7].title = "This reference calibrates the target \u201c" + obj.calOf + "\u201d";
+    kids[8].textContent = targetInfoText(obj);
+    kids[0].addEventListener("change", function () {
+      if (this.checked) delete obj.hidden; else obj.hidden = true;
+      afterTargetChange();
+    });
+    kids[1].addEventListener("input", function () { obj.color = this.value; afterTargetChange(); });
+    kids[3].addEventListener("input", function () {
       obj.ra = this.value; delete obj.ephemeris;
       if (calPick && calPick.name === nm) {
         delete calQueryCache[nm]; calPick = null; renderTargets();
       }
       afterTargetChange();
     });
-    kids[3].addEventListener("input", function () {
+    kids[4].addEventListener("input", function () {
       obj.dec = this.value; delete obj.ephemeris;
       if (calPick && calPick.name === nm) {
         delete calQueryCache[nm]; calPick = null; renderTargets();
@@ -4130,13 +4140,13 @@ function buildTargetRow(obj, i) {
       afterTargetChange();
     });
     if (!isRef)
-      kids[5].addEventListener("click", function () { toggleCalPick(obj); });
-    kids[4].addEventListener("input", function () {
+      kids[6].addEventListener("click", function () { toggleCalPick(obj); });
+    kids[5].addEventListener("input", function () {
       var v = parseFloat(this.value);
       if (isFinite(v)) obj.mag = v; else delete obj.mag;
       afterTargetChange();
     });
-    kids[7].addEventListener("click", function () {
+    kids[8].addEventListener("click", function () {
       delete obj.mag; delete obj.spec; delete obj.plx; delete obj.ephemeris;
       delete obj.plxErr; delete obj.pmRa; delete obj.pmDec;
       delete obj.pmRaErr; delete obj.pmDecErr; delete obj.rv;
@@ -4144,13 +4154,13 @@ function buildTargetRow(obj, i) {
       renderTargets();
       afterTargetChange();
     });
-    kids[8].addEventListener("click", function () {
+    kids[9].addEventListener("click", function () {
       if (isRef) { delete obj.kind; delete obj.calOf; }
       else obj.kind = "reference";
       renderTargets();
       afterTargetChange();
     });
-    kids[9].addEventListener("click", function () {
+    kids[10].addEventListener("click", function () {
       var nm2 = obj.name ? String(obj.name).trim() : "";
       if (!nm2) {
         setTargetsStatus("Give this target a name to refresh its Simbad record");
@@ -4195,7 +4205,7 @@ function buildTargetRow(obj, i) {
           setTargetsStatus(error.message);
         });
     });
-    kids[10].addEventListener("click", function () {
+    kids[11].addEventListener("click", function () {
       var dn = obj.name ? String(obj.name).trim() : "";
       state.objects.forEach(function (o) {
         if (o !== obj && o.calOf === dn) delete o.calOf;
@@ -9463,6 +9473,7 @@ function draw(fast) {
   var errors = [], below = [], legend = [];
   var targets = [];
   state.objects.forEach(function (obj, oi) {
+    if (obj.hidden === true) return;  // chart-only: hidden targets don't draw
     var name = obj.name || "Target " + (oi + 1);
     var color = obj.color || PALETTE[0];
     try {
@@ -9942,6 +9953,7 @@ function updateTooltip(e) {
   var moon = state.options.moon ? moonTopocentric(jd, obs.lat, obs.lon, obs.elevation_m) : null;
   var lines = [localStamp(ms) + " local  (" + utcStamp(ms) + " UTC)"];
   state.objects.forEach(function (obj, oi) {
+    if (obj.hidden === true) return;  // hidden targets get no hover line
     var name = obj.name || "Target " + (oi + 1);
     if (obj.kind === "reference") name += " (ref)";
     var c;

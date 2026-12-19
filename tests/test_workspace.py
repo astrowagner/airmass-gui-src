@@ -71,6 +71,22 @@ class WorkspaceTest(unittest.TestCase):
         self.assertNotIn("kind", data["objects"][0])
         self.assertNotIn("calOf", data["objects"][0])
 
+    def test_roundtrip_hidden_flag(self):
+        """hidden is a free per-object flag that round-trips (chart-only show/hide)."""
+        ws = new_workspace()
+        ws["objects"] = [
+            {"name": "Vega", "ra": "18:36:56.30142", "dec": "+38:47:01.04281",
+             "color": "#1f77b4"},
+            {"name": "Procyon", "ra": "07:39:23.32", "dec": "+05:18:14.4",
+             "color": "#ff7f0e", "hidden": True},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "workspace.json"
+            save(path, ws)
+            data = load(path)
+        self.assertIs(data["objects"][1]["hidden"], True)
+        self.assertNotIn("hidden", data["objects"][0])
+
     def test_load_migrates_renamed_preset(self):
         """Old preset display names are rewritten to the current names on load."""
         ws = new_workspace()
