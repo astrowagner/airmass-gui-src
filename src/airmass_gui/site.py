@@ -1188,9 +1188,9 @@ footer li { margin-bottom: 0.2rem; }
 <li><b>Time range</b>: the Start and End fields bound the range in local time; both accept a bare date, which completes to local midnight, and unusable text is not committed (the last usable range is kept and the status line says what the fields want); editing the End changes the duration (an End at or before the Start is ignored), and the &minus;1 mo / &minus;1 wk / &minus;1 d / +1 d / +1 wk / +1 mo buttons shift the whole range while keeping its length (month steps follow the local calendar, clamping the day of month); the Today button sets a one-day range centered on tonight's midpoint (the night's closing midnight), running from the current local noon to the next local noon; the 1 / 2 / 3 buttons set the duration to one, two, or three days from the Start; the Night of dropdown jumps the range to any local night from yesterday through two weeks ahead (each entry gives the night's best target altitude and the Moon's illumination at its closing midnight).</li>
 <li><b>Display</b>: curve mode (airmass, altitude, azimuth, or parallactic angle) and the Max airmass value; the Airmass chart checkbox shows or hides the main chart with its overlay row, legend, and zoom controls (its range, zoom, and overlay choices stay saved with the workspace while it is hidden); the Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, and Notes checkboxes add their panels; clicking one of those names jumps to its panel, turning it on first if it is off, while clicking the checkbox itself toggles it. The LST axis, Moon, Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather checkboxes sit in a row above the main chart and toggle those overlays; the Usable bands checkbox sits in the Observing windows panel and toggles the shaded bands showing when each target is at or below the threshold.</li>
 <li><b>Panel order</b>: the small up/down arrows at the right end of each window's title move that window one slot up or down within its column (the sidebar windows among themselves, the main-column windows among themselves), skipping hidden windows; the arrows are disabled at the ends. The order is per-page only; it returns to the built-in layout on reload or Reset.</li>
-<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; each row's first cell is a checkbox that shows or hides the target on the airmass chart only &mdash; its curve, usable-window band, transit tick, legend entry, and hover line drop out while it stays in the sky view, the observing windows, the calendar, the SED, the finding chart, and the Target details &mdash; and the choice saves with the workspace and the shared link; the rows sit in a Targets section, and once a reference exists a References &amp; calibrators section appears below it. The name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels; renaming a target moves the association to it on the references that calibrate it, and unname clears it); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it (clearing the association on the references that pointed at it). The add-row form's role choice makes a new row a Target (the default) or a Reference. Each target row has a ref button that moves it to the references (its curve turns dashed, its sky-view marker a hollow square, its name in the dropdowns, the chart legend, and the Target details marked (ref)), and each reference row a target button that moves it back (clearing its association); a reference that calibrates a target shows a &ldquo;for &lt;name&gt;&rdquo; chip. Each target row also has a Cal button: a picker opens under the row with a radius slider (2&ndash;20&prime;, default 10&prime;) over one CDS Simbad coordinate search (a fixed 20&prime; radius, cached while the target&rsquo;s coordinates stay unchanged, needs internet), ranking up to 12 stellar candidates by separation, V magnitude closeness to the target&rsquo;s, and spectral-type match (workspace objects and non-stellar types excluded), each name linked to CDS Simbad (new tab); Add appends the star as a reference for that target, carrying its V magnitude and spectral type where Simbad states them. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, each row's record refresh, and the calibrator search (including its errors).</li>
+<li><b>Targets</b>: one row per target with its color, name, RA, Dec, and V magnitude; each row's first cell is a checkbox that shows or hides the target in every panel &mdash; while hidden it drops out of the airmass chart (its curve, usable-window band, transit tick, legend entry, and hover line), the sky view, the observing windows, the annual calendar, the SED, the finding chart, and the Target details, and the panels' target dropdowns fall back to the first visible target &mdash; and the choice saves with the workspace and the shared link; the rows sit in a Targets section, and once a reference exists a References &amp; calibrators section appears below it. The name is a link to the object's CDS Simbad page (opens in a new tab; double-click renames it in place, Enter saves, Esc cancels; renaming a target moves the association to it on the references that calibrate it, and unname clears it); the Simbad button looks a name up in CDS Simbad (needs internet), + adds a row, &#8635; refreshes the row's Simbad record (parallax, distance, proper motion, identifiers), and &#215; removes it (clearing the association on the references that pointed at it). The add-row form's role choice makes a new row a Target (the default) or a Reference. Each target row has a ref button that moves it to the references (its curve turns dashed, its sky-view marker a hollow square, its name in the dropdowns, the chart legend, and the Target details marked (ref)), and each reference row a target button that moves it back (clearing its association); a reference that calibrates a target shows a &ldquo;for &lt;name&gt;&rdquo; chip. Each target row also has a Cal button: a picker opens under the row with a radius slider (2&ndash;20&prime;, default 10&prime;) over one CDS Simbad coordinate search (a fixed 20&prime; radius, cached while the target&rsquo;s coordinates stay unchanged, needs internet), ranking up to 12 stellar candidates by separation, V magnitude closeness to the target&rsquo;s, and spectral-type match (workspace objects and non-stellar types excluded), each name linked to CDS Simbad (new tab); Add appends the star as a reference for that target, carrying its V magnitude and spectral type where Simbad states them. The panel's own status line below the form reports the Simbad name lookup, an Add parse error, each row's record refresh, and the calibrator search (including its errors).</li>
 <li><b>Main chart</b>: left axis airmass, right axis altitude (parallactic-angle mode keeps only its left axis); bottom axis local time (or LST with the LST axis option), top UTC; the checkbox row above the plot toggles the LST axis, the Moon curve, the civil and nautical twilight overlays, the dawn/dusk ticks (omitted when the range exceeds two weeks), and the weather bands.
-Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each target's details (a target hidden with its row's checkbox has no curve, no legend entry, and no hover line). The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
+Shading marks day, twilight, and night; the red circle at the top marks the current time and stays live with it, the chart redrawing about once a second while it is shown. Hover for each visible target's details (a target hidden with its row's checkbox drops out of every panel and is listed nowhere). The legend under the chart links each target's name to its CDS Simbad page (new tab). The wheel scrolls the page; Ctrl/&#8984;+wheel zooms about the cursor; dragging inside the plot pans; the + / &minus; buttons, the scrollbar, and the arrow keys adjust the view; the &#9678; button expands the time range until the current time sits exactly at its center, mirroring the longer of the before-now and after-now portions onto the shorter side; 0, R, or a double-click resets. A rain drop or a lightning bolt along the top marks forecast hours with rain or thunder, and a moon glyph with its illumination percent marks each local midnight.</li>
 <li><b>Observing windows</b>: the Target dropdown lists the first target by default, any other target, or All targets, and the Usable bands checkbox toggles the chart's shaded bands; the target name links to its CDS Simbad page (new tab); per night, the usable windows with durations, transit times and airmass, the field (parallactic-angle) rotation accrued above the airmass threshold, the Moon's phase at mid-night and its rise and set that night (or whether it stays up or down all night), and, with Weather on, the day's maximum hourly rain chance and average clear-sky fraction.</li>
 <li><b>Annual calendar</b>: the Target dropdown shows the first target by default, any other target, or All targets; the target name links to its CDS Simbad page (new tab); twelve months of coverage per target &mdash; usable hours, usable nights, hours per night, the span of usable days, and the month's best airmass.</li>
 <li><b>Notes</b>: free text saved with the workspace state (the browser's storage, the shared link, and the exported JSON) and printed in PDFs; the Text button downloads it as a notes.txt file.</li>
@@ -3667,6 +3667,25 @@ function clampPanelTarget(v, nobj, sentinels) {
 }
 
 /**
+ * The workspace indices of the visible (not hidden) targets.
+ *
+ * A target whose Targets row checkbox is off (obj.hidden true) drops
+ * out of every panel; the panels' target dropdowns list only the
+ * visible targets and fall back to the first of them, so a selection
+ * pointing at a hidden target never renders.
+ *
+ * @returns {number[]} The indices into state.objects whose objects
+ *     carry no hidden flag, in workspace order.
+ */
+function visibleTargetIdx() {
+  var out = [];
+  state.objects.forEach(function (obj, i) {
+    if (obj.hidden !== true) out.push(i);
+  });
+  return out;
+}
+
+/**
  * Fill the display options with their defaults and apply the preset table.
  *
  * Keeps older saved states and imported files working. Every load path
@@ -3931,6 +3950,7 @@ function nightOfOptions() {
                          tzParts(tz, Date.now()).day, 0, 0, 0);
   var targets = [];
   state.objects.forEach(function (obj, oi) {
+    if (obj.hidden === true) return;  // hidden targets are out of the panel
     try {
       parseRa(obj.ra);
       parseDec(obj.dec);
@@ -4555,6 +4575,7 @@ function renderTargetDetails() {
   if (!state.options.extraInfo) return;
   var html = "";
   state.objects.forEach(function (obj) {
+    if (obj.hidden === true) return;
     var name = (obj.name || "Target") +
       (obj.kind === "reference" ? " (ref)" : "");
     if (hasSimbadRecord(obj)) {
@@ -4567,6 +4588,8 @@ function renderTargetDetails() {
                       : "enter a name and press Simbad") + ")</div>";
     }
   });
+  if (!html && state.objects.length)
+    html = '<div class="dim">No targets to list \u2014 untick the box in their Targets row.</div>';
   box.innerHTML = html;
   if (!SED_MODEL_GRID &&
       state.objects.some(function (o) { return hasSimbadRecord(o); }))
@@ -4578,10 +4601,13 @@ function renderTargetDetails() {
 /**
  * Build one Targets-panel edit row for a workspace object.
  *
- * Grid cells, in order: the show/hide checkbox (the airmass chart
- * only: while hidden, the target's curve, usable-window band, transit
- * tick, legend entry, and hover line drop out of the chart while every
- * other panel keeps it; off sets obj.hidden true, on deletes it), the
+ * Grid cells, in order: the show/hide checkbox (every panel: while
+ * hidden, the target drops out of the airmass chart (its curve,
+ * usable-window band, transit tick, legend entry, and hover line), the
+ * sky view, the observing windows, the annual calendar, the SED, the
+ * finding chart, the Target details, and the panels' target dropdowns
+ * (which list only the visible targets and fall back to the first
+ * visible one); off sets obj.hidden true, on deletes it), the
  * color picker, name link (a CDS Simbad link, simbadNameUrl, new tab;
  * an unnamed object shows a dim role label and reports instead;
  * double-click renames in place, startNameEdit), RA, Dec, V magnitude,
@@ -4600,7 +4626,7 @@ function buildTargetRow(obj, i) {
   row.className = "target-row";
   var isRef = obj.kind === "reference";
   row.innerHTML =
-      '<input type="checkbox" class="showchk" title="Show or hide this target on the airmass chart (curve, usable band, transit tick, legend entry, and hover line); it stays in the sky view, windows, calendar, SED, finding chart, and Target details">' +
+      '<input type="checkbox" class="showchk" title="Show or hide this target in every panel (airmass chart, sky view, observing windows, annual calendar, SED, finding chart, Target details, and the panel target dropdowns)">' +
       '<input type="color" title="Color">' +
       '<a class="nm" target="_blank" rel="noopener" title="Open in CDS Simbad (new tab); double-click to rename"></a>' +
       '<input placeholder="RA (h m s / h:m:s / deg)" title="RA">' +
@@ -4652,6 +4678,7 @@ function buildTargetRow(obj, i) {
     kids[8].textContent = targetInfoText(obj);
     kids[0].addEventListener("change", function () {
       if (this.checked) delete obj.hidden; else obj.hidden = true;
+      renderTargets();
       afterTargetChange();
     });
     kids[1].addEventListener("input", function () { obj.color = this.value; afterTargetChange(); });
@@ -5399,7 +5426,8 @@ function summaryData() {
                             state.objects.map(function (obj) {
                               return [obj.ra, obj.dec,
                                       obj.ephemeris ? obj.ephemeris.length
-                                                    : null];
+                                                    : null,
+                                      obj.hidden === true];
                             })]);
   if (__sumCache.key === key) return __sumCache.data;
   var grid = ensureAstroGrid();
@@ -5417,6 +5445,7 @@ function summaryData() {
   }
   var targets = [], okArrays = [];
   state.objects.forEach(function (obj, oi) {
+    if (obj.hidden === true) return;  // hidden targets are out of the panel
     var name = obj.name || "Target " + (oi + 1);
     try {
       parseRa(obj.ra);
@@ -5543,12 +5572,14 @@ function targetNameLink(displayName, objName) {
  * (targetNameLink, new tab); an unnamed target's placeholder is
  * plain text.
  *
- * The panel lists only the target chosen in its Target dropdown
- * (state.options.windowsTarget; "all" for every target, a numeric
- * index as a string for one); the cumulative header carries the
- * any-target union only when every target is listed. It notes the
- * selection when the chosen target has no usable coordinates and
- * asks for a target when there is none at all.
+ * The panel lists only the visible target chosen in its Target
+ * dropdown (state.options.windowsTarget; "all" for every visible
+ * target, a numeric index as a string for one; hidden targets are
+ * out); the cumulative header carries the any-target union only when
+ * every target is listed. It notes the selection when the chosen
+ * target has no usable coordinates, asks for a target when there is
+ * none at all, and shows an all-hidden note when every target is
+ * hidden.
  *
  * Shows the cumulative totals header, then, per listed target and
  * local day, the window list with durations, the total field
@@ -5648,9 +5679,11 @@ function renderSummary() {
     html += "</div>";
   });
   if (!anyTarget)
-    html = data.targets.length === 0
+    html = state.objects.length === 0
       ? '<div class="sum-empty">Add a target to list its observing windows.</div>'
-      : '<div class="sum-empty">The selected target has no usable coordinates.</div>';
+      : state.objects.every(function (o) { return o.hidden === true; })
+        ? '<div class="sum-empty">All targets are hidden \u2014 untick the box in their Targets row.</div>'
+        : '<div class="sum-empty">The selected target has no usable coordinates.</div>';
   box.innerHTML = html;
   $("summary-panel").style.display = "";
 }
@@ -5822,10 +5855,11 @@ var __calCache = { key: null, data: null };
  * threshold, or target list changes.
  *
  * @returns {?Object} null when the time range is unparseable; otherwise
- *     {threshold (max airmass), targets ([{oi (the workspace
- *     object's index in state.objects, for the panel's target
- *     dropdown filter), name, obj (the workspace object, for the name
- *     link), months (12 entries per annualCalendarMonths)}])}.
+ *     {threshold (max airmass), targets (one per visible target,
+ *     hidden targets excluded: [{oi (the workspace object's index in
+ *     state.objects, for the panel's target dropdown filter), name,
+ *     obj (the workspace object, for the name link), months (12
+ *     entries per annualCalendarMonths)}])}.
  */
 function calendarData() {
   var startMs = startUtcMs();
@@ -5835,7 +5869,8 @@ function calendarData() {
   var key = JSON.stringify([
     obs.lat, obs.lon, tz, state.options.threshold, state.time_range.start,
     state.objects.map(function (obj) {
-      return [obj.ra, obj.dec, obj.ephemeris ? obj.ephemeris.length : null];
+      return [obj.ra, obj.dec, obj.ephemeris ? obj.ephemeris.length : null,
+              obj.hidden === true];
     }),
   ]);
   if (__calCache.key === key) return __calCache.data;
@@ -5843,6 +5878,7 @@ function calendarData() {
   var monthStart = wallToUtc(tz, p0.year, p0.month, 1, 0, 0, 0);
   var targets = [];
   state.objects.forEach(function (obj, oi) {
+    if (obj.hidden === true) return;  // hidden targets are out of the panel
     try {
       parseRa(obj.ra);
       parseDec(obj.dec);
@@ -5868,11 +5904,12 @@ function calendarData() {
  * A note explains the sampling grid and the usable definition. The
  * target name is a link to the object's CDS Simbad page
  * (targetNameLink, new tab); an unnamed target's placeholder is
- * plain text. The panel shows only the target chosen in its Target
- * dropdown (state.options.calendarTarget; "all" for every target, a
- * numeric index as a string for one), and notes so when the chosen
- * target has no usable coordinates. Per target: a season line (max
- * altitude, total usable hours,
+ * plain text. The panel shows only the visible target chosen in its
+ * Target dropdown (state.options.calendarTarget; "all" for every
+ * visible target, a numeric index as a string for one; hidden
+ * targets are out), and shows an all-hidden note when every target
+ * is hidden. Per target: a season line (max altitude, total usable
+ * hours,
  * first-to-last usable month, and the year's lowest-airmass sample
  * above the horizon as local date/time and airmass; or no usable
  * month; or never rises) above a 12-row table: usable hours, usable
@@ -5903,7 +5940,9 @@ function renderCalendar() {
   });
   var html = "";
   if (data.targets.length === 0) {
-    html = '<div class="cal-empty">Add a target to see its annual coverage.</div>';
+    html = state.objects.length === 0
+      ? '<div class="cal-empty">Add a target to see its annual coverage.</div>'
+      : '<div class="cal-empty">All targets are hidden \u2014 untick the box in their Targets row.</div>';
   } else if (shown.length === 0) {
     html = '<div class="cal-empty">The selected target has no usable coordinates.</div>';
   } else {
@@ -7326,6 +7365,7 @@ function drawSky() {
   ctx.font = "12px " + FONT;
   for (var ti = 0; ti < state.objects.length; ti++) {
     var obj = state.objects[ti];
+    if (obj.hidden === true) continue;  // hidden targets stay out of the sky view
     var co2;
     try { co2 = objCoords(obj, t); } catch (err) { continue; }
     var tp = skyPoint(co2.raDeg, co2.dec, jd, lat, lon, c, r);
@@ -8687,17 +8727,21 @@ var sedSeparateOpts = [];  // per-section Lines/Model-fit/height (separate view)
  * Fill the SED target dropdown with one option per target and the
  * two All targets choices.
  *
- * Each target is an option, then "separate" (All targets, each with
- * its own chart and table) and "together" (all on one chart). The
- * current selection is kept when it still points at a target or is
- * one of the All targets choices, otherwise the dropdown shows the
- * first target. The dropdown is sized to fit its longest option via
- * fitSelectToOptions.
+ * Each visible target is an option (hidden targets stay out), then
+ * "separate" (All targets, each with its own chart and table) and
+ * "together" (all on one chart). The current selection is kept when
+ * it still points at a visible target or is one of the All targets
+ * choices, otherwise the dropdown shows the first visible target (or
+ * "together" when none is visible). The dropdown is sized to fit its
+ * longest option via fitSelectToOptions.
  */
 function refreshSedTargets() {
   var sel = $("sed-target");
   sel.innerHTML = "";
+  var visible = [];
   state.objects.forEach(function (obj, i) {
+    if (obj.hidden === true) return;  // hidden targets stay out of the dropdown
+    visible.push(i);
     var opt = document.createElement("option");
     opt.value = String(i);
     opt.textContent = (obj.name || "Target " + (i + 1)) +
@@ -8714,8 +8758,8 @@ function refreshSedTargets() {
   var cur = state.options.sedTarget;
   var keep = parseInt(cur, 10);
   sel.value = (cur === "separate" || cur === "together" ||
-               (isFinite(keep) && keep >= 0 &&
-                keep < state.objects.length)) ? cur : "0";
+               (isFinite(keep) && visible.indexOf(keep) !== -1))
+    ? cur : (visible.length ? String(visible[0]) : "together");
   fitSelectToOptions(sel);
 }
 
@@ -8916,13 +8960,17 @@ function sedTargetSection(label, objName, separate) {
  * spectral type and parallax the model-spectrum fit uses,
  * sedStoreRecordMeta) stored on the target (saveState); a nameless
  * target, a record with no photometry, or a failed lookup leaves an
- * explanatory status line and clears the plot and table. The draw
+ * explanatory status line and clears the plot and table; a selection
+ * pointing at a hidden target falls back to the first visible one,
+ * and with every target hidden an all-hidden note clears the plot and
+ * table. The draw
  * waits for the model-spectrum grid to load (sedModelGrid); while it
  * loads, and when the grid is unavailable, the plot has no model
  * curve and the fit's note says so (sedModelNoteForObj). The All
- * targets choices route to updateSedTogether (every target on the
- * one main canvas with a legend) or updateSedSeparate (a canvas and
- * table per target, the main canvas hidden). In the flux units
+ * targets choices route to updateSedTogether (every visible target
+ * on the one main canvas with a legend) or updateSedSeparate (a
+ * canvas and table per visible target, the main canvas hidden). In
+ * the flux units
  * (state.options.sedUnits) the line at the panel's bottom
  * (sed-units-note) shows sedUnitsNote's note naming the bands without
  * a Vega zero point, the target in parentheses after it, and the
@@ -8945,11 +8993,22 @@ function updateSedPanel() {
     $("sed-status").textContent = "Add a target to plot its SED.";
     return;
   }
+  var vis = visibleTargetIdx();
+  if (!vis.length) {
+    sedSeparateSections = [];
+    sedSeparateOpts = [];
+    renderSedTable([]);
+    $("sed-chart").style.display = "";
+    $("sed-status").textContent =
+      "All targets are hidden \u2014 untick the box in their Targets row.";
+    return;
+  }
   var sel = clampPanelTarget(state.options.sedTarget, nobj,
                              ["separate", "together"]);
   if (sel === "separate") { updateSedSeparate(); return; }
   if (sel === "together") { updateSedTogether(); return; }
   var idx = parseInt(sel, 10);
+  if (vis.indexOf(idx) < 0) idx = vis[0];
   var obj = state.objects[idx];
   var label = obj.name || "Target " + (idx + 1);
   var color = obj.color || PALETTE[idx % PALETTE.length];
@@ -9045,6 +9104,7 @@ function updateSedTogether() {
   $("sed-chart").style.display = "";
   var series = [], ps = [], querying = 0;
   state.objects.forEach(function (obj, i) {
+    if (obj.hidden === true) return;  // hidden targets are out of the panel
     var label = obj.name || "Target " + (i + 1);
     var color = obj.color || PALETTE[i % PALETTE.length];
     var sec = sedTargetSection(label, obj.name, false);
@@ -9161,7 +9221,10 @@ function updateSedSeparate() {
   var secs = [];
   var opts = [];
   var ps = [];
+  var nvis = 0;
   state.objects.forEach(function (obj, i) {
+    if (obj.hidden === true) return;  // hidden targets are out of the panel
+    var idx = nvis++;
     opts.push({ lines: null, model: null, sizeH: null });
     var label = obj.name || "Target " + (i + 1);
     var color = obj.color || PALETTE[i % PALETTE.length];
@@ -9176,7 +9239,7 @@ function updateSedSeparate() {
     edge.title = "Drag to resize this plot";
     edge.addEventListener("mousedown", function (e) {
       if (e.button !== 0) return;
-      dragState = { kind: "sed-sep-edge", idx: i,
+      dragState = { kind: "sed-sep-edge", idx: idx,
                     y0: e.clientY, h0: canvas.clientHeight };
       e.preventDefault();
     });
@@ -9195,7 +9258,7 @@ function updateSedSeparate() {
         sedSeparateOpts[idx].model = this.checked;
         redrawSedCanvas();
       });
-    })(i);
+    })(idx);
     var ready;
     if (obj.fluxes && Object.keys(obj.fluxes).length) {
       ready = Promise.resolve({ fluxes: obj.fluxes, note: "" });
@@ -9270,8 +9333,9 @@ function updateSedSeparate() {
  * Lines/Model-fit/height (sedSectionOpts), re-syncing a section's
  * checkboxes to the panel's options while it still follows them; the
  * All targets
- * (together) choice redraws the main canvas with every target that
- * has stored fluxes. Where a target's stored record carries a
+ * (together) choice redraws the main canvas with every visible
+ * target that has stored fluxes (hidden targets are out). Where a
+ * target's stored record carries a
  * usable fit, its fitted model curve (sedModelForObj) plots with
  * the bands. No Simbad lookup is ever issued (an empty plot when
  * nothing is stored); when the model-spectrum grid is not yet
@@ -9309,18 +9373,26 @@ function redrawSedCanvas() {
     return;
   }
   if (sel === "together") {
-    drawSedMulti(state.objects.map(function (obj, i) {
-      return {
+    var series = [];
+    state.objects.forEach(function (obj, i) {
+      if (obj.hidden === true) return;  // hidden targets are out of the panel
+      series.push({
         bands: obj.fluxes ? sedBands(obj.fluxes) : [],
         color: obj.color || PALETTE[i % PALETTE.length],
         label: obj.name || "Target " + (i + 1),
         modelCurve: sedModelForObj(obj)
-      };
-    }));
+      });
+    });
+    drawSedMulti(series);
     return;
   }
   var idx = parseInt(sel, 10);
   var obj = state.objects[idx] || null;
+  if (obj && obj.hidden === true) {
+    var visIdx = visibleTargetIdx();
+    if (visIdx.length) { idx = visIdx[0]; obj = state.objects[idx]; }
+    else obj = null;
+  }
   var color = obj ? (obj.color || PALETTE[idx % PALETTE.length]) : PALETTE[0];
   var bands = obj && obj.fluxes ? sedBands(obj.fluxes) : [];
   drawSedCanvas(bands, color, null, obj ? sedModelForObj(obj) : null);
@@ -10003,7 +10075,7 @@ function draw(fast) {
   var errors = [], below = [], legend = [];
   var targets = [];
   state.objects.forEach(function (obj, oi) {
-    if (obj.hidden === true) return;  // chart-only: hidden targets don't draw
+    if (obj.hidden === true) return;  // hidden targets don't draw
     var name = obj.name || "Target " + (oi + 1);
     var color = obj.color || PALETTE[0];
     try {
@@ -12825,6 +12897,7 @@ function drawFindingChart(center, radiusArcmin, rows, label, centerIdx,
   ctx.fillText(label, cx - 9, cy - 9);
   state.objects.forEach(function (obj, idx) {
     if (idx === centerIdx) return;
+    if (obj.hidden === true) return;  // hidden targets stay out of the chart
     var c2;
     try { c2 = objCoords(obj, Date.now()); } catch (e) { return; }
     var pt = proj(c2.raDeg, c2.dec);
@@ -12967,12 +13040,13 @@ function fitSelectToOptions(sel) {
 /**
  * Rebuild a panel's target combobox.
  *
- * One option per workspace target (value = its index, label = the
- * name or "Target n"), followed by an All targets option (value
- * all), read by the finding chart, the observing-windows panel, and
- * the annual calendar as every target. The previous choice is kept
- * when it is still a valid index or all; otherwise the first target
- * is selected (with no target, no option matches the value). The
+ * One option per visible target (value = its index, label = the name
+ * or "Target n"; a hidden target has no option), followed by an All
+ * targets option (value all), read by the finding chart, the
+ * observing-windows panel, and the annual calendar as every target.
+ * The previous choice is kept when it is still a visible index or
+ * all; otherwise the first visible target is selected (with no
+ * visible target, the All targets option is the only match). The
  * dropdown is sized to fit its longest option via
  * fitSelectToOptions.
  *
@@ -12984,7 +13058,10 @@ function fitSelectToOptions(sel) {
  */
 function refreshTargetSelect(sel, current) {
   sel.innerHTML = "";
+  var visible = [];
   state.objects.forEach(function (obj, i) {
+    if (obj.hidden === true) return;  // hidden targets stay out of the dropdown
+    visible.push(i);
     var opt = document.createElement("option");
     opt.value = String(i);
     opt.textContent = (obj.name || "Target " + (i + 1)) +
@@ -13000,8 +13077,9 @@ function refreshTargetSelect(sel, current) {
     sel.value = "all";
   } else {
     var keep = parseInt(want, 10);
-    sel.value = (isFinite(keep) && keep >= 0 && keep < state.objects.length)
-               ? String(keep) : "0";
+    sel.value = (isFinite(keep) && visible.indexOf(keep) !== -1)
+               ? String(keep)
+               : (visible.length ? String(visible[0]) : "all");
   }
   fitSelectToOptions(sel);
 }
@@ -13012,7 +13090,8 @@ function refreshTargetSelect(sel, current) {
  * @returns {void} Sets <select id="finding-target"> options via
  *     refreshTargetSelect, keeping its current value (a target index
  *     or all) when it is still valid and defaulting to the first
- *     target.
+ *     visible target (or the All targets choice when none is
+ *     visible).
  */
 function refreshFindingTargets() {
   refreshTargetSelect($("finding-target"), $("finding-target").value);
@@ -13315,6 +13394,7 @@ function buildFindingRows() {
     return el;
   };
   state.objects.forEach(function (obj, idx) {
+    if (obj.hidden === true) return;  // one row per visible target
     var caption = mk("div", "finding-caption");
     caption.textContent = "Star chart ";
     var simlink = mk("a");
@@ -13549,11 +13629,13 @@ function updateFindingSlot(slot, idx) {
  * Refresh the finding chart for the current target choice and radius.
  *
  * No-op while the option is off. With one target chosen, the fixed
- * row (#finding-panes) is filled through updateFindingSlot; with the
- * All targets choice the fixed row is hidden and one row per
- * workspace target is built into #finding-rows (buildFindingRows) and
+ * row (#finding-panes) is filled through updateFindingSlot (a choice
+ * pointing at a hidden target falls back to the first visible one);
+ * with the All targets choice the fixed row is hidden and one row per
+ * visible target is built into #finding-rows (buildFindingRows) and
  * filled, each centered on its own target at the zoom slider's
- * radius.
+ * radius; with every target hidden the row list and panes stay
+ * hidden and the status line shows an all-hidden note.
  *
  * @returns {void} See updateFindingSlot for what a filled row
  *     carries; also toggles the display of #finding-panes and
@@ -13575,21 +13657,36 @@ function updateFindingChart() {
     drawFindingImageOverlay();
     return;
   }
+  var vis = visibleTargetIdx();
+  if (!vis.length) {
+    dropFindingRows();
+    $("finding-rows").style.display = "none";
+    $("finding-panes").style.display = "";
+    status.textContent =
+      "All targets are hidden \u2014 untick the box in their Targets row.";
+    FINDING_SLOT.hover = null;
+    findingHover = null;
+    setFindingSimLink("");
+    FINDING_SLOT.scale.style.display = "none";
+    drawFindingImageOverlay();
+    return;
+  }
   var sel = $("finding-target");
   if (sel.value === "all") {
     $("finding-panes").style.display = "none";
     status.textContent = "";
     setFindingSimLink("");
     $("finding-rows").style.display = "";
-    if (findingRowSlots.length !== state.objects.length)
+    if (findingRowSlots.length !== vis.length)
       buildFindingRows();
     findingHover = null;
     for (var i = 0; i < findingRowSlots.length; i++)
-      updateFindingSlot(findingRowSlots[i], i);
+      updateFindingSlot(findingRowSlots[i], vis[i]);
     return;
   }
   var idx = Math.min(parseInt(sel.value, 10) || 0,
                      state.objects.length - 1);
+  if (state.objects[idx].hidden === true) idx = vis[0];
   dropFindingRows();
   $("finding-rows").style.display = "none";
   $("finding-panes").style.display = "";
@@ -13873,11 +13970,17 @@ $("sed-csv-btn").addEventListener("click", function () {
     setStatus("No photometry to export.");
     return;
   }
+  var vis = visibleTargetIdx();
+  if (!vis.length) {
+    setStatus("No targets to export.");
+    return;
+  }
   var sel = clampPanelTarget(state.options.sedTarget, nobj,
                              ["separate", "together"]);
   var idxs = (sel === "separate" || sel === "together")
-    ? state.objects.map(function (obj, i) { return i; })
-    : [parseInt(sel, 10)];
+    ? vis.slice()
+    : (vis.indexOf(parseInt(sel, 10)) !== -1
+       ? [parseInt(sel, 10)] : [vis[0]]);
   Promise.all(idxs.map(function (idx) {
     return sedModelGrid().then(function () {
       var csv = sedCsv(state.objects[idx], idx,

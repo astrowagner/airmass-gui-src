@@ -2057,12 +2057,14 @@ class SkySyncLineTests(unittest.TestCase):
 
 class TargetHiddenChartTests(unittest.TestCase):
     """A row's show/hide checkbox keeps the target off the airmass
-    chart only.
+    chart.
 
     A per-object hidden flag (absent or false = shown) drops the
     target's curve, usable-band fill, transit tick, legend entry, and
-    hover tooltip line from the chart while every other panel keeps
-    it; normalizeState keeps the flag only when it is exactly true.
+    hover tooltip line from the chart (the target is out of every
+    panel; the sibling TargetHiddenPanelTests covers the other
+    panels); normalizeState keeps the flag only when it is exactly
+    true.
     The chart's window is 2026-11-25, a past date, so the red now
     marker never falls in it.
     """
@@ -2203,6 +2205,297 @@ class TargetHiddenChartTests(unittest.TestCase):
                 base % (" , hidden: " + junk)))
             self.assertNotIn("hidden", got)
 
+
+@unittest.skipUnless(dukpy is not None, "dukpy not installed")
+class TargetHiddenPanelTests(unittest.TestCase):
+    """A row's show/hide checkbox keeps the target out of every panel.
+
+    While a target is hidden (its Targets row's checkbox off) it
+    drops out of the sky view, the observing windows, the annual
+    calendar, the SED, the finding chart, and the Target details; the
+    panels' target dropdowns list only the visible targets and a
+    selection pointing at a hidden target falls back to the first
+    visible one; with every target hidden the panels show an
+    all-hidden note instead of data. The state is Vega + Procyon at
+    the LBT preset, 2026-11-25, with the panels the tests exercise
+    switched on; the targets sit about 11 h apart in RA, so the sky
+    test uses local noon, when Vega is up and Procyon below the
+    horizon.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from test_weather_live import STUBS, sed_grid_stub_body, constellations_stub_body
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.page = build_site(new_workspace(),
+                                  Path(tmp) / "index.html").read_text(
+                encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", cls.page, re.S)[0]
+        all_ids = sorted(set(re.findall(r'id="([^"]+)"', cls.page)))
+        tz_table = {"UTC": 0, "America/Phoenix": -7}
+        for o in json.loads(
+                re.search(r"var OBSERVATORIES =\s*(\[.*?\]);",
+                          script, re.S).group(1)):
+            tz_table.setdefault(o["timezone"], -7)
+        stubs = (STUBS
+                 .replace("__ALL_IDS__", json.dumps(all_ids))
+                 .replace("__TZ_TABLE__", json.dumps(tz_table))
+                 .replace("__SIMBAD_BODY__", json.dumps(""))
+                 .replace("__SED_GRID_BODY__", sed_grid_stub_body())
+                 .replace("__CONSTELLATIONS_BODY__",
+                          constellations_stub_body())
+                 .replace("__OPEN_METEO_BODY__",
+                          json.dumps(json.dumps({}))))
+        cls.interp = dukpy.JSInterpreter()
+        cls.interp.evaljs(stubs + ";" + chr(10) + "0")
+        cls.interp.evaljs(
+            "for (var __k in __els) {"
+            " Object.defineProperty(__els[__k], 'options', {"
+            "  get: function () { return this.children; } }); }"
+            ";" + chr(10) + "0")
+        cls.interp.evaljs(script + ";" + chr(10) + "0")
+
+    def _state(self):
+        """Load the two-target Vega + Procyon state with the panels on."""
+        self.interp.evaljs(
+            "state = normalizeState({ observatory: { name:"
+            " 'Mount Graham (LBT)', lat: 32.70131, lon: -109.88906,"
+            " elevation_m: 3221.0, timezone: 'America/Phoenix',"
+            " preset: 'Mount Graham (LBT)' },"
+            ' objects: [{name: "Vega", ra: "18:36:56.3",'
+            ' dec: "38:47:01.5"},'
+            ' {name: "Procyon", ra: "07:39:23.3", dec: "5:18:14.4"}],'
+            " options: { windows: true, calendar: true, sky: true,"
+            " finding: true, sed: true, extraInfo: true },"
+            " time_range: { start: '2026-11-25T00:00', days: 1.0 } });")
+
+    def _settle(self):
+        for _ in range(10):
+            self.interp.evaljs("0")
+
+    def _opts(self, sel_id):
+        return json.loads(self.interp.evaljs(
+            "JSON.stringify(Array.prototype.map.call("
+            "$('%s').options, function (o) { return o.value; }))"
+            % sel_id))
+
+    def _inner(self, el_id):
+        return json.loads(self.interp.evaljs(
+            "JSON.stringify($('%s').__innerHTML)" % el_id))
+
+    def _cleartexts(self):
+        self.interp.evaljs(
+            "if (!__ctx.__wrappedSky) {"
+            " __ctx.__wrappedSky = true; __ctx.__texts = [];"
+            " var __of = __ctx.fillText;"
+            " __ctx.fillText = function (t, x, y) {"
+            "   __ctx.__texts.push(String(t));"
+            "   __of.apply(__ctx, arguments); }; }"
+            " __ctx.__texts = []; 0")
+
+    def _texts(self):
+        return json.loads(self.interp.evaljs("JSON.stringify(__ctx.__texts)"))
+
+    def _alt(self, i):
+        return self.interp.evaljs(
+            "(function (i) { var ms = skyTimeMs();"
+            " var c = objCoords(state.objects[i], ms);"
+            " var tt = precessIcrsToTete(c.raDeg, c.dec,"
+            " jdFromUtcMs(ms)); return altitude(tt.raDeg / 15, tt.dec,"
+            " jdFromUtcMs(ms), state.observatory.lat,"
+            " state.observatory.lon); })(%d)" % i)
+
+    def test_dropdowns_exclude_hidden_and_fallback(self):
+        """A hidden target leaves every panel's target dropdown, and a
+        saved selection pointing at it falls back to the first visible
+        target while a saved all is kept."""
+        self._state()
+        self.interp.evaljs("renderTargets(); 0")
+        for sel in ("windows-target", "calendar-target",
+                    "finding-target", "sed-target"):
+            self.assertIn("1", self._opts(sel))
+        self.interp.evaljs(
+            "state.options.windowsTarget = '1';"
+            " state.objects[1].hidden = true;"
+            " renderTargets(); 0")
+        for sel in ("windows-target", "calendar-target",
+                    "finding-target"):
+            opts = self._opts(sel)
+            self.assertNotIn("1", opts)
+            self.assertIn("0", opts)
+            self.assertIn("all", opts)
+        sed_opts = self._opts("sed-target")
+        self.assertNotIn("1", sed_opts)
+        self.assertIn("separate", sed_opts)
+        self.assertIn("together", sed_opts)
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify(state.options.windowsTarget)")), "0")
+        self.interp.evaljs(
+            "state.options.calendarTarget = 'all'; renderTargets(); 0")
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify(state.options.calendarTarget)")), "all")
+        # Unhiding puts Procyon back in the dropdowns.
+        self.interp.evaljs(
+            "delete state.objects[1].hidden; renderTargets(); 0")
+        self.assertIn("1", self._opts("windows-target"))
+
+    def test_summary_calendar_skip_hidden(self):
+        """The observing-windows and annual-calendar panels list only
+        the visible targets, and the any-target union shrinks to them
+        (also proving the cache key includes the hidden flag)."""
+        self._state()
+        self.interp.evaljs(
+            "state.options.windowsTarget = 'all';"
+            " state.options.calendarTarget = 'all';"
+            " state.objects[1].hidden = true;"
+            " renderSummary(); renderCalendar(); 0")
+        self.assertIn("Vega", self._inner("summary"))
+        self.assertNotIn("Procyon", self._inner("summary"))
+        self.assertIn("Vega", self._inner("calendar"))
+        self.assertNotIn("Procyon", self._inner("calendar"))
+        anyH_hidden = self.interp.evaljs("summaryData().anyH")
+        self.interp.evaljs("delete state.objects[1].hidden; 0")
+        self.assertLess(anyH_hidden, self.interp.evaljs("summaryData().anyH"))
+
+    def test_sky_view_hides_target(self):
+        """The sky view draws only the visible targets."""
+        self._state()
+        # Local noon on the 25th: Vega is up, Procyon below the
+        # horizon (while visible, each still draws: Vega as a
+        # solid marker, Procyon as a ghost at the next horizon
+        # crossing).
+        self.interp.evaljs("setSkyTime(startUtcMs() + 12 * 3600000); 0")
+        self.assertGreater(self._alt(0), 0)
+        self.assertLess(self._alt(1), 0)
+        self.interp.evaljs("drawSky(); 0")
+        self._settle()
+        self.assertTrue(self.interp.evaljs("SKY_CONSTELLATIONS !== null"))
+        self._cleartexts()
+        self.interp.evaljs("drawSky(); 0")
+        self.assertIn("Vega", self._texts())
+        self.assertIn("Procyon", self._texts())
+        # Hide Vega: its marker and label vanish entirely.
+        self.interp.evaljs("state.objects[0].hidden = true; 0")
+        self._cleartexts()
+        self.interp.evaljs("drawSky(); 0")
+        self.assertNotIn("Vega", self._texts())
+        # Unhiding puts Vega back.
+        self.interp.evaljs("delete state.objects[0].hidden; 0")
+        self._cleartexts()
+        self.interp.evaljs("drawSky(); 0")
+        self.assertIn("Vega", self._texts())
+
+    def test_sed_panel_hides_target(self):
+        """The SED panel lists and plots only the visible targets, and
+        a stale selection pointing at a hidden target falls back to
+        the first visible one."""
+        self._state()
+        self.interp.evaljs(
+            "state.objects[0].fluxes = { J: { value: -0.177 },"
+            " W4: { value: 1.0 } };"
+            " state.objects[1].fluxes = { J: { value: -0.3 } };"
+            " state.objects[1].hidden = true;"
+            " state.options.sedUnits = 'flux'; 0")
+        self.interp.evaljs(
+            "state.options.sedTarget = 'separate'; updateSedPanel(); 0")
+        self._settle()
+        self.assertEqual(self.interp.evaljs("sedSeparateSections.length"), 1)
+        self.assertEqual(self.interp.evaljs("sedSeparateOpts.length"), 1)
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify(sedSeparateSections[0].label)")), "Vega")
+        self.interp.evaljs(
+            "state.options.sedTarget = 'together'; updateSedPanel(); 0")
+        self._settle()
+        labels = json.loads(self.interp.evaljs(
+            "JSON.stringify(($('sed-chart').__sedPts || [])"
+            ".map(function (p) { return p.label; }))"))
+        self.assertEqual(labels, ["Vega"])
+        # A stale single selection pointing at the hidden target
+        # falls back to the first visible one.
+        self.interp.evaljs(
+            "state.options.sedTarget = '1'; updateSedPanel(); 0")
+        self._settle()
+        note = json.loads(self.interp.evaljs(
+            "JSON.stringify($('sed-units-note').textContent)"))
+        self.assertIn("W4 (Vega)", note)
+        self.assertNotIn("Procyon", note)
+
+    def test_finding_all_hides_target(self):
+        """The All targets finding chart builds one row per visible
+        target, each pointed at its own object."""
+        self._state()
+        populate = (
+            "var size = findingCanvasSize();"
+            "var q = findingQueryRadius(7.5, size);"
+            "for (var t = 0; t < state.objects.length; t++) {"
+            " var c = objCoords(state.objects[t], Date.now());"
+            " findingCache[c.raDeg.toFixed(4) + ',' + c.dec.toFixed(4)"
+            "   + ',' + q.toFixed(1)] = {"
+            "   rows: [{ name: 'TGS' + t, raDeg: c.raDeg, dec: c.dec,"
+            "           v: 0.5 }], count: 1 }; }")
+        self.interp.evaljs(
+            "$('finding-target').value = 'all';"
+            "$('finding-zoom').value = '1000';"
+            "var oc = document.createElement;"
+            "document.createElement = function (tag) {"
+            " var el = oc(tag);"
+            " if (String(tag).toLowerCase() === 'canvas')"
+            "   el.getContext = function () { return __ctx; };"
+            " return el; };"
+            + populate +
+            "state.objects[1].hidden = true;"
+            "updateFindingChart(); 0")
+        self.assertEqual(self.interp.evaljs("findingRowSlots.length"), 1)
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify(findingRowSlots[0].hover.label)")), "Vega")
+        # Unhiding restores the second row, pointed at Procyon.
+        self.interp.evaljs(
+            "delete state.objects[1].hidden; " + populate +
+            "updateFindingChart(); 0")
+        self.assertEqual(self.interp.evaljs("findingRowSlots.length"), 2)
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify(findingRowSlots[1].hover.label)")), "Procyon")
+
+    def test_target_details_hide(self):
+        """The Target details window lists only the visible targets."""
+        self._state()
+        self.interp.evaljs(
+            "state.objects[1].hidden = true; renderTargetDetails(); 0")
+        html = self._inner("target-details")
+        self.assertIn("Vega", html)
+        self.assertNotIn("Procyon", html)
+
+    def test_all_hidden_notes(self):
+        """With every target hidden the panels show an all-hidden note
+        and the dropdowns keep only the All targets choices."""
+        self._state()
+        self.interp.evaljs(
+            "state.objects[0].hidden = true;"
+            " state.objects[1].hidden = true;"
+            " renderTargets(); 0")
+        for sel in ("windows-target", "calendar-target",
+                    "finding-target"):
+            self.assertEqual(self._opts(sel), ["all"])
+        self.assertEqual(self._opts("sed-target"),
+                         ["separate", "together"])
+        self.interp.evaljs("renderSummary(); renderCalendar(); 0")
+        self.assertIn("All targets are hidden", self._inner("summary"))
+        self.assertIn("All targets are hidden", self._inner("calendar"))
+        self.interp.evaljs(
+            "$('finding-target').value = 'all'; updateFindingChart(); 0")
+        self.assertIn("All targets are hidden", json.loads(
+            self.interp.evaljs(
+                "JSON.stringify($('finding-status').textContent)")))
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify($('finding-rows').style.display)")), "none")
+        self.assertEqual(json.loads(self.interp.evaljs(
+            "JSON.stringify($('finding-panes').style.display)")), "")
+        self.interp.evaljs("updateSedPanel(); 0")
+        self.assertIn("All targets are hidden", json.loads(
+            self.interp.evaljs(
+                "JSON.stringify($('sed-status').textContent)")))
+        self.interp.evaljs("renderTargetDetails(); 0")
+        self.assertIn("No targets to list", self._inner("target-details"))
 
 class NowMarkerLiveTests(unittest.TestCase):
     """The chart's now marker tracks the current time live.
@@ -7515,9 +7808,9 @@ class SimbadLinkTests(unittest.TestCase):
                 "JSON.stringify(state.objects[0].name)")), "Altair")
 
     def test_target_row_show_hide_checkbox(self):
-        """Cell 0 is a show/hide checkbox for the airmass chart:
-        unchecking sets hidden, re-checking clears it, and a saved
-        hidden renders unchecked."""
+        """Cell 0 is the row's show/hide checkbox: unchecking sets
+        hidden, re-checking clears it, and a saved hidden renders
+        unchecked."""
         interp = self._interp()
         self._state(interp, [{"name": "Vega", "ra": "18:36:56.3",
                               "dec": "+38:47:01.5"}])
