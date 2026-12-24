@@ -6256,6 +6256,17 @@ Meteoblue meteogram for the site's coordinates. The
     2026-12-02, saved unedited in
     tests/fixtures/open_meteo_daily_20261125.json and seeded
     directly into the report cache, so no network is needed.
+
+    For United States sites the panel also shows the official
+    NWS point forecast from api.weather.gov: a caption and a
+    second table with one row per day (the eighth day is
+    skipped, as NWS covers seven). The NWS tests use a
+    hand-built forecast body in this environment's live
+    api.weather.gov shape (flat integer Celsius temperatures,
+    "N km/h" wind strings, per-period precipitation-probability
+    objects, and local start times) seeded directly into the
+    NWS cache, and the refresh test routes a stub fetch through
+    the real two-step points-then-forecast sequence.
     """
 
     NOW = int(datetime(2026, 11, 25, 19, 0,
@@ -6292,6 +6303,24 @@ Meteoblue meteogram for the site's coordinates. The
            96: "Thunderstorm with hail", 99: "Thunderstorm with hail"}
     MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    NWS_DAYS = {
+        "2026-11-25": {"tmin": -8.0, "tmax": -2.0, "pop": 5,
+                       "wind": 12.0,
+                       "texts": ["Mostly clear", "Clear"]},
+        "2026-11-26": {"tmin": -1.0, "tmax": 4.0, "pop": 12,
+                       "wind": 15.0, "texts": ["Partly cloudy"]},
+        "2026-11-27": {"tmin": -3.0, "tmax": 1.0, "pop": 0,
+                       "wind": 0.0, "texts": ["Windy"]},
+        "2026-11-28": {"tmin": -5.0, "tmax": 2.0, "pop": 8,
+                       "wind": 20.0, "texts": ["Snow showers"]},
+        "2026-11-29": {"tmin": -4.0, "tmax": 0.0, "pop": 3,
+                       "wind": 10.0, "texts": ["Mostly cloudy"]},
+        "2026-11-30": {"tmin": -6.0, "tmax": -1.0, "pop": 1,
+                       "wind": 18.0, "texts": ["Overcast"]},
+        "2026-12-01": {"tmin": -7.0, "tmax": -3.0, "pop": 2,
+                       "wind": 14.0, "texts": ["Clear"]},
+    }
 
     @classmethod
     def setUpClass(cls):
@@ -6359,6 +6388,21 @@ Meteoblue meteogram for the site's coordinates. The
                         / (np.linalg.norm(to_sun.xyz.value)
                            * np.linalg.norm(to_earth.xyz.value)))
         return (1.0 + cos_phi) / 2.0
+
+    def _report_dump(self, interp):
+        """The wxreport box's text and table rows, by a walk."""
+        return json.loads(interp.evaljs("""(function () {
+          var out = { rows: [], text: "" };
+          var walk = function (el) {
+            if (el.textContent) out.text += el.textContent + " ";
+            if (el.tagName === "TR")
+              out.rows.push((el.children || []).map(function (c) {
+                return c.textContent; }));
+            (el.children || []).forEach(walk);
+          };
+          walk($("wxreport"));
+          return JSON.stringify(out);
+        })()"""))
 
     def test_daily_request_url(self):
         """The request targets the daily API for eight local days.
@@ -6598,6 +6642,358 @@ Meteoblue meteogram for the site's coordinates. The
         self.assertIn("Now:", text)
 
 
+
+    def test_nws_us_site(self):
+        """nwsUsSite accepts US sites and rejects the rest.
+
+        The boxes cover the contiguous United States, Alaska,
+        Hawaii, and Puerto Rico / the USVI with inclusive
+        edges; everything outside is rejected.
+        """
+        interp = self._interp()
+        for lat, lon, expected in [
+            (32.70131, -109.88906, True),    # Mount Graham, contiguous US
+            (24.4, -125.0, True),            # contiguous US box corner
+            (49.4, -66.9, True),             # contiguous US box corner
+            (51.0, -145.0, True),            # Alaska
+            (21.0, -157.86, True),           # Hawaii
+            (18.46, -66.11, True),           # Puerto Rico
+            (51.5, -0.12, False),            # Greenwich, UK
+            (37.57, 126.98, False),          # Seoul
+            (24.3, -100.0, False),           # just south of the US box
+            (50.0, -126.0, False),           # just west of the US box
+            (51.0, -128.9, False),           # just east of the Alaska box
+        ]:
+            with self.subTest(lat=lat, lon=lon):
+                self.assertEqual(
+                    interp.evaljs("nwsUsSite(%r, %r)" % (lat, lon)),
+                    expected)
+
+    def test_nws_points_url(self):
+        """The points query names the site's coordinates."""
+        interp = self._interp()
+        self._set_state(interp, True)
+        self.assertEqual(interp.evaljs("nwsPointsUrl(state.observatory)"),
+                         "https://api.weather.gov/points/32.70131,"
+                         "-109.88906")
+
+    def test_nws_parse_days(self):
+        """nwsParseDays reduces a live-shape reply to per-day values.
+
+        The body is hand-built in this environment's
+        api.weather.gov shape: flat integer Celsius temperatures,
+        "N km/h" wind strings, per-period
+        precipitation-probability objects, and local start times;
+        per day the parser keeps the min and max temperature, the
+        maximum rain chance and wind, and the deduplicated
+        forecast texts, and a period without a temperature leaves
+        that day's extremes null.
+        """
+        interp = self._interp()
+        interp.evaljs("var __nwsFc = " + json.dumps({
+            "properties": {
+                "units": "celsius",
+                "periods": [
+                    {"startTime": "2026-11-25T06:00:00-07:00",
+                     "temperature": -8, "temperatureUnit": "C",
+                     "windSpeed": "12 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 5},
+                     "shortForecast": "Mostly clear"},
+                    {"startTime": "2026-11-25T18:00:00-07:00",
+                     "temperature": -2, "temperatureUnit": "C",
+                     "windSpeed": "6 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 0},
+                     "shortForecast": "Clear"},
+                    {"startTime": "2026-11-25T21:00:00-07:00",
+                     "temperature": -3, "temperatureUnit": "C",
+                     "windSpeed": "4 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 0},
+                     "shortForecast": "Clear"},
+                    {"startTime": "2026-11-26T06:00:00-07:00",
+                     "temperature": {"value": -1},
+                     "temperatureUnit": {"units": "C"},
+                     "windSpeed": {"value": 15, "units": "km/h"},
+                     "probabilityOfPrecipitation": 10,
+                     "shortForecast": "Partly cloudy"},
+                    {"startTime": "2026-11-26T18:00:00-07:00",
+                     "temperature": 4, "temperatureUnit": "C",
+                     "windSpeed": "8 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 12},
+                     "shortForecast": "Partly cloudy"},
+                    {"startTime": "2026-11-27T06:00:00-07:00",
+                     "windSpeed": "3 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 0},
+                     "shortForecast": "Windy"}
+                ]
+            }
+        }) + "; 0")
+        days = json.loads(interp.evaljs(
+            "JSON.stringify(nwsParseDays(__nwsFc))"))
+        self.assertEqual(sorted(days),
+                         ["2026-11-25", "2026-11-26", "2026-11-27"])
+        self.assertEqual(days["2026-11-25"],
+                         {"tmin": -8, "tmax": -2, "pop": 5, "wind": 12,
+                          "texts": ["Mostly clear", "Clear"]})
+        self.assertEqual(days["2026-11-26"],
+                         {"tmin": -1, "tmax": 4, "pop": 12, "wind": 15,
+                          "texts": ["Partly cloudy"]})
+        self.assertEqual(days["2026-11-27"],
+                         {"tmin": None, "tmax": None, "pop": 0,
+                          "wind": 3, "texts": ["Windy"]})
+
+    def test_nws_parse_days_fahrenheit(self):
+        """Fahrenheit temperatures and mi/h winds are normalized to SI.
+
+        The same parser given a US-units shape (Fahrenheit
+        temperatures and "N mi/h" wind strings) returns Celsius
+        and km/h.
+        """
+        interp = self._interp()
+        interp.evaljs("var __nwsFc = " + json.dumps({
+            "properties": {
+                "units": "us",
+                "periods": [
+                    {"startTime": "2026-11-25T06:00:00-07:00",
+                     "temperature": 20, "temperatureUnit": "F",
+                     "windSpeed": "5 mi/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 0},
+                     "shortForecast": "Clear"},
+                    {"startTime": "2026-11-25T18:00:00-07:00",
+                     "temperature": 41, "temperatureUnit": "F",
+                     "windSpeed": "9 mi/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 20},
+                     "shortForecast": "Partly cloudy"}
+                ]
+            }
+        }) + "; 0")
+        days = json.loads(interp.evaljs(
+            "JSON.stringify(nwsParseDays(__nwsFc))"))
+        day = days["2026-11-25"]
+        self.assertAlmostEqual(day["tmin"], (20 - 32) * 5 / 9, delta=1e-9)
+        self.assertAlmostEqual(day["tmax"], 5.0, delta=1e-9)
+        self.assertEqual(day["pop"], 20)
+        self.assertAlmostEqual(day["wind"], 9 * 1.60934, delta=1e-9)
+        self.assertEqual(day["texts"], ["Clear", "Partly cloudy"])
+
+    def test_report_renders_nws_days(self):
+        """The NWS section renders the cached days below the table.
+
+        The report cache is seeded with the recorded open-meteo
+        reply and the NWS cache with seven days; the caption and
+        one row per day are checked cell by cell, the eighth day
+        (absent from the NWS cache) is skipped, and the
+        open-meteo rows are unchanged.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s };"
+            " __nwsReportCache = { key: 'seed', fetchedMs: %d,"
+            " days: %s }; 0"
+            % (self.NOW, json.dumps(self.body), self.NOW,
+               json.dumps(self.NWS_DAYS)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        rows = report["rows"]
+        self.assertEqual(len(rows), 17)
+        self.assertIn("NWS point forecast (weather.gov)", report["text"])
+        self.assertEqual(rows[0], ["Date", "Condition", "Tmin (\u00b0C)",
+                                   "Tmax (\u00b0C)", "Rain %", "Cloud %",
+                                   "Wind max (km/h)", "Moon %"])
+        self.assertEqual(rows[9], ["Date", "Forecast", "Tmin (\u00b0C)",
+                                   "Tmax (\u00b0C)", "Rain %",
+                                   "Wind max (km/h)"])
+        self.assertEqual(rows[10:17], [
+            ["Nov 25", "Mostly clear; Clear", "-8.0 \u00b0C",
+             "-2.0 \u00b0C", "5%", "12.0 km/h"],
+            ["Nov 26", "Partly cloudy", "-1.0 \u00b0C", "4.0 \u00b0C",
+             "12%", "15.0 km/h"],
+            ["Nov 27", "Windy", "-3.0 \u00b0C", "1.0 \u00b0C",
+             "0%", ""],
+            ["Nov 28", "Snow showers", "-5.0 \u00b0C", "2.0 \u00b0C",
+             "8%", "20.0 km/h"],
+            ["Nov 29", "Mostly cloudy", "-4.0 \u00b0C", "0.0 \u00b0C",
+             "3%", "10.0 km/h"],
+            ["Nov 30", "Overcast", "-6.0 \u00b0C", "-1.0 \u00b0C",
+             "1%", "18.0 km/h"],
+            ["Dec 01", "Clear", "-7.0 \u00b0C", "-3.0 \u00b0C",
+             "2%", "14.0 km/h"]])
+
+    def test_report_nws_imperial_units(self):
+        """The NWS table follows the panel's Units choice.
+
+        With the units set to imperial the NWS rows show degrees
+        Fahrenheit and mph, like the open-meteo rows.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "state.options.wxUnits = 'imperial';"
+            " syncAllControls(); 0")
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s };"
+            " __nwsReportCache = { key: 'seed', fetchedMs: %d,"
+            " days: %s }; 0"
+            % (self.NOW, json.dumps(self.body), self.NOW,
+               json.dumps(self.NWS_DAYS)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(report["rows"][9],
+                         ["Date", "Forecast", "Tmin (\u00b0F)",
+                          "Tmax (\u00b0F)", "Rain %", "Wind max (mph)"])
+        self.assertEqual(report["rows"][10],
+                         ["Nov 25", "Mostly clear; Clear", "17.6 \u00b0F",
+                          "28.4 \u00b0F", "5%", "7.5 mph"])
+        self.assertNotIn("\u00b0C", report["text"])
+        self.assertNotIn("km/h", report["text"])
+
+    def test_report_nws_error_note(self):
+        """A failed NWS fetch shows the error note instead of the table.
+
+        The error note takes precedence over stale cached days, so
+        a failed refresh hides the old table until the next
+        success.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s };"
+            " __nwsReportCache = { key: 'seed', fetchedMs: %d,"
+            " days: %s };"
+            " __nwsReportError = 'NWS forecast unavailable: timed out'; 0"
+            % (self.NOW, json.dumps(self.body), self.NOW,
+               json.dumps(self.NWS_DAYS)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(len(report["rows"]), 9)
+        self.assertIn("NWS forecast unavailable: timed out",
+                      report["text"])
+        self.assertNotIn("NWS point forecast (weather.gov)",
+                         report["text"])
+
+    def test_report_nws_loading_note(self):
+        """A request in flight with no days yet shows the loading note."""
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s };"
+            " __nwsReportFlight = {}; 0"
+            % (self.NOW, json.dumps(self.body)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(len(report["rows"]), 9)
+        self.assertIn("NWS forecast: loading", report["text"])
+        self.assertNotIn("NWS point forecast (weather.gov)",
+                         report["text"])
+
+    def test_nws_refresh_fetches_points_then_forecast(self):
+        """nwsReportRefresh runs the two-step points-then-forecast fetch.
+
+        A routing stub fetch answers the points query with a
+        forecast grid URL and the forecast query with a
+        hand-built body in the live api.weather.gov shape; two
+        refreshes in a row issue exactly one points request and
+        one forecast request (with the SI units), and the panel
+        renders the NWS table from the cache.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        points_url = "https://api.weather.gov/points/32.70131,-109.88906"
+        grid_url = "https://api.weather.gov/gridpoints/TWC/133,65/forecast"
+        interp.evaljs("var __nwsFc = " + json.dumps({
+            "properties": {
+                "units": "celsius",
+                "periods": [
+                    {"startTime": "2026-11-25T06:00:00-07:00",
+                     "temperature": -8, "temperatureUnit": "C",
+                     "windSpeed": "12 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 5},
+                     "shortForecast": "Mostly clear"},
+                    {"startTime": "2026-11-25T18:00:00-07:00",
+                     "temperature": -2, "temperatureUnit": "C",
+                     "windSpeed": "6 km/h",
+                     "probabilityOfPrecipitation":
+                         {"unitCode": "WMO51", "value": 0},
+                     "shortForecast": "Clear"}
+                ]
+            }
+        }) + "; 0")
+        interp.evaljs(
+            "var __nwsFetches = [];"
+            " fetch = function (url, opts) {"
+            "   var u = String(url); __nwsFetches.push(u);"
+            "   var text = u.indexOf('https://api.weather.gov/points/') === 0"
+            "       ? JSON.stringify({ properties:"
+            "           { forecast: '%s' } })"
+            "       : JSON.stringify(__nwsFc);"
+            "   return Promise.resolve({"
+            "     ok: true, status: 200,"
+            "     text: function () { return Promise.resolve(text); }"
+            "   }); };"
+            " 0" % grid_url)
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s }; 0"
+            % (self.NOW, json.dumps(self.body)))
+        interp.evaljs("nwsReportRefresh(); 0")
+        interp.evaljs("Promise.resolve(); 0")
+        fetches = json.loads(interp.evaljs("JSON.stringify(__nwsFetches)"))
+        self.assertEqual(fetches, [points_url, grid_url + "?units=si"])
+        self.assertEqual(interp.evaljs("__nwsReportCache.key"),
+                         "nws|32.70131|-109.88906")
+        self.assertIsNone(interp.evaljs("nwsReportRefresh()"))
+        self.assertEqual(json.loads(
+            interp.evaljs("JSON.stringify(__nwsFetches)")),
+            [points_url, grid_url + "?units=si"])
+        report = self._report_dump(interp)
+        self.assertIn("NWS point forecast (weather.gov)", report["text"])
+        self.assertEqual(len(report["rows"]), 11)
+        self.assertEqual(report["rows"][9],
+                         ["Date", "Forecast", "Tmin (\u00b0C)",
+                          "Tmax (\u00b0C)", "Rain %", "Wind max (km/h)"])
+        self.assertEqual(report["rows"][10],
+                         ["Nov 25", "Mostly clear; Clear", "-8.0 \u00b0C",
+                          "-2.0 \u00b0C", "5%", "12.0 km/h"])
+
+    def test_nws_refresh_non_us_site_no_fetch(self):
+        """Sites outside NWS coverage request nothing and show no section.
+
+        A custom observatory at Greenwich (outside every NWS box,
+        UTC so the stub time-zone table resolves it) gets a null
+        from nwsReportRefresh with zero fetches, and the rendered
+        report keeps only the open-meteo table.
+        """
+        interp = self._interp()
+        interp.evaljs(
+            "state = normalizeState({ observatory: {"
+            " name: 'Test Hill', lat: 51.5, lon: -0.12,"
+            " elevation_m: 47.0, timezone: 'UTC',"
+            " preset: 'Test Hill' },"
+            " objects: [], options: { wxReport: true },"
+            " time_range: { start: '2026-11-25T00:00', days: 1 } }); 0")
+        interp.evaljs(
+            "var __nwsFetches = [];"
+            " fetch = function (url, opts) {"
+            "   __nwsFetches.push(String(url));"
+            "   return Promise.reject(new Error('unexpected fetch')); };"
+            " 0")
+        self.assertIsNone(interp.evaljs("nwsReportRefresh()"))
+        self.assertEqual(json.loads(
+            interp.evaljs("JSON.stringify(__nwsFetches)")), [])
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s }; 0"
+            % (self.NOW, json.dumps(self.body)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(len(report["rows"]), 9)
+        self.assertNotIn("NWS point forecast", report["text"])
 
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class JsCoreNumericTests(unittest.TestCase):

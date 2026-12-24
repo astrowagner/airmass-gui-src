@@ -4,7 +4,9 @@ The generated page is a single HTML file with no build step: the chart
 is drawn on a <canvas>, all astronomy math runs in embedded JavaScript,
 and every control on the page is live. The page uses the network only
 for the optional live services: open-meteo weather (the hourly chart
-overlay and the daily weather report), CDS Simbad name/coordinate
+overlay and the daily weather report), the NWS point forecast
+(api.weather.gov, shown in the weather report for United States
+sites), CDS Simbad name/coordinate
 lookups, finding-chart object queries, the photometry behind the SED
 panel, the SED model-spectrum grid file (sed_model_grid.json) and the
 sky view's constellation file (constellations.json), both beside the
@@ -821,6 +823,7 @@ input[type="checkbox"] { flex: none; }
 #wxreport .wx-table th { color: var(--fg-dim); font-weight: normal; }
 #wxreport .wx-current, #wxreport .wx-links { margin: 0.25rem 0; font-size: 0.82rem; }
 #wxreport .wx-error, #wxreport .wx-wait { color: var(--fg-dim); font-size: 0.82rem; }
+#wxreport .wx-nws-note { color: var(--fg-dim); font-size: 0.82rem; margin: 0.4rem 0 0.15rem; }
 #calendar .cal-empty { color: var(--fg-dim); font-size: 0.8rem; }
 #calendar .cal-note { color: var(--fg-dim); font-size: 0.75rem; margin-bottom: 0.35rem; }
 canvas { display: block; width: 100%; }
@@ -1229,7 +1232,7 @@ LST axis option), the top one UTC; hovering shows both times plus each target&rs
 <li>Annual calendar: for the target chosen in its Target dropdown (the first by default, any target, or All targets for every one), twelve months of coverage &mdash; usable hours, usable nights (distinct days with at least one usable hour), usable hours per night, the span of usable days, and the local time and airmass of the month&rsquo;s lowest-airmass sample above the horizon. An hour is usable while the target is below the threshold and the sky is dark (sun at or below &minus;12&deg;); sampling is one hour, so windows shorter than about an hour may be missed.</li>
 <li>Notes: free text saved with the workspace state (the browser's storage, the shared URL, and the exported JSON) and printed in PDFs &mdash; on screen the text field is shown, and in print a plain-text copy takes its place (browsers clip textarea content to the visible box); the Text button downloads it as a notes.txt file, and an empty field reports that there is nothing to export. It starts blank for a fresh workspace. The Notes checkbox in the Display panel shows or hides the panel (and its print copy) without touching the text, which stays saved and reappears when the panel is re-enabled.</li>
 <li>Weather (hidden by default; enable it with the Weather checkbox in the Display panel): the cloud band fills the plot with the hourly cloud cover; a rain drop along the top marks hours with precipitation or at least a 40% rain chance and a lightning bolt marks thunderstorm hours (WMO weather codes 95/96/99); each per-night list adds the day's maximum hourly rain chance and the average clear-sky fraction. The forecast runs from about 16 days back to about 15 days ahead (needs internet).</li>
-<li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight (temperatures and wind in the units of the panel's Units choice, metric by default) \u2014 with links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and cached for one hour; the links open in new tabs).</li>
+<li>Weather report (hidden by default; enable it with the Weather report checkbox in the Display panel): the current conditions at the observatory, then one row per day for eight days \u2014 condition and its display symbol, min and max temperature, maximum rain chance, mean cloud cover, maximum wind, and the Moon's illumination at the day's closing midnight (temperatures and wind in the units of the panel's Units choice, metric by default) \u2014 below it, for United States sites, the official NWS point forecast (condition text, min and max temperature, maximum rain chance, and maximum wind per day; NWS covers seven days), and links to the underlying weather services, including the Meteoblue meteogram for the site's coordinates (needs internet; fetched from open-meteo and api.weather.gov, each cached for one hour; the links open in new tabs).</li>
 <li>Moon symbols: a glyph at each local midnight shows the Moon&rsquo;s phase, with its illumination in percent beside it; always shown, independent of the Moon curve.</li>
 <li>Targets: with Extra info checked, a Target details window under the rows shows each target's full Simbad record (magnitudes in all bands, spectral type, parallax with its uncertainty and the inverted distance, proper motion, radial velocity, and identifiers), its heading linking the target's name to the object's CDS Simbad page (new tab); a row's status text shows the stored ephemeris point count, and clicking its cross clears the record and ephemeris.</li>
 <li>Finding chart (hidden by default; enable it with the Finding chart checkbox in the Display panel): a star chart centered on the selected target &mdash; the Target dropdown offers each target, or an All targets choice that shows one finding chart and sky image per workspace target, stacked in rows &mdash; drawn from a Simbad coordinate query (needs internet; nearby objects sized by V magnitude, N / E arrows, north up, east left, and a cross on each other workspace target, names to the left of the crosses), plus an inline sky image: a DSS2 color cutout generated by the CDS HiPS2FITS service (up to 15&prime; across at about 1.8&Prime; per pixel; needs internet), a scale bar below it, and a note that the image is unavailable if the service does not reply with one; the chart and the image are centered on the target&rsquo;s J2000 position so they agree, and the cutout&rsquo;s field of view is twice the chart&rsquo;s radius, so the two cover the same field; the chart and the image are the same fixed size, and each window grows taller, not wider, as its info tables fill in; hovering the star chart or the sky image shows the equatorial coordinates under the cursor and, for the nearest Simbad object drawn in the pane being hovered (the star query reaches past both panes&rsquo; fields to the canvas diagonal), its name and angular offset from the cursor (the nearest object is marked with an encircled crosshair on whichever of the star chart and the sky image shows it, in the theme&rsquo;s highlight color: red in dark and light, white in the single-color night themes, and bright yellow in the colormap themes), with its basic fields below the star chart (RA/Dec, magnitudes in all available bands, spectral type, object type, offset from the target, and bibliography/note counts) and its record fields below the sky image (parallax with uncertainty, distance, proper motion, radial velocity, and identifiers), a dash in a row the object lacks; the record fields come from a second Simbad lookup by name, shown as a "querying" row while in flight (cached per name, throttled to one query per 1.5 s, retried after about 10 minutes on failure);; the star chart&rsquo;s caption links the selected target to its CDS Simbad name-search page (opens in a new tab), clicking the encircled crosshair on the star chart or the sky image opens the hovered object&rsquo;s page (new tab), and target names in the Targets panel open the same pages; the star query pads the radius out to the square canvas&rsquo;s diagonal, so the whole canvas is covered; the zoom slider (logarithmic) runs the search radius from 0.5&prime; to 7.5&prime;, the sky image&rsquo;s maximum field (15&prime; across), with the current radius shown beside it, the chart re-scaling live as the slider moves and the sky image re-fetching to match (each row in the All targets rows follows its own target).</li>
@@ -5703,10 +5706,20 @@ function renderSummary() {
  * panel's Units choice: metric (the default) shows degrees Celsius
  * and km/h; imperial shows degrees Fahrenheit (Celsius times 9/5
  * plus 32) and miles per hour (km/h times 0.621371). With no
- * cached reply the panel shows a loading note; after a failed
- * fetch it shows the error instead of data. Every value from the
- * reply reaches the page only through DOM calls (textContent and
- * properties), never through markup strings.
+ * For United States sites (nwsUsSite) the panel also shows the
+ * official NWS point forecast from api.weather.gov: a caption and
+ * a second table with one row per day (forecast text, min and max
+ * temperature, maximum rain chance, maximum wind; NWS covers
+ * seven days), an error note when the fetch fails, and a loading
+ * note while it is in flight. The NWS days are cached per site
+ * for one hour (nwsReportRefresh) and normalized to Celsius and
+ * km/h at parse time, so the panel's Units choice converts them
+ * like the open-meteo values. Non-US sites show no NWS section.
+ *
+ * With no cached reply the panel shows a loading note; after a
+ * failed fetch it shows the error instead of data. Every value
+ * from the reply reaches the page only through DOM calls
+ * (textContent and properties), never through markup strings.
  */
 function renderWxReport() {
   var panel = $("wxreport-panel");
@@ -5817,6 +5830,62 @@ function renderWxReport() {
   table.appendChild(head);
   table.appendChild(tb);
   box.appendChild(table);
+  if (nwsUsSite(obs.lat, obs.lon)) {
+    var ndays = __nwsReportCache.days;
+    if (__nwsReportError) {
+      var nerr = document.createElement("p");
+      nerr.className = "wx-error";
+      nerr.textContent = __nwsReportError;
+      box.appendChild(nerr);
+    } else if (ndays) {
+      var ncap = document.createElement("p");
+      ncap.className = "wx-nws-note";
+      ncap.textContent = "NWS point forecast (weather.gov) \u2014 " +
+        "the official NWS forecast for this location; NWS covers " +
+        "seven days.";
+      box.appendChild(ncap);
+      var ntable = document.createElement("table");
+      ntable.className = "wx-table";
+      var nhead = document.createElement("thead");
+      var nhtr = document.createElement("tr");
+      ["Date", "Forecast", "Tmin (" + TUNIT + ")", "Tmax (" + TUNIT +
+       ")", "Rain %", "Wind max (" + WUNIT + ")"].forEach(function (t) {
+        var nth = document.createElement("th");
+        nth.textContent = t;
+        nhtr.appendChild(nth);
+      });
+      nhead.appendChild(nhtr);
+      var ntb = document.createElement("tbody");
+      for (var i = 0; i < d.time.length; i++) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d.time[i]));
+        if (!m) continue;
+        var nd = ndays[m[1] + "-" + m[2] + "-" + m[3]];
+        if (!nd || (nd.tmax == null && nd.tmin == null)) continue;
+        var ntr = document.createElement("tr");
+        [
+          MONTHS[+m[2] - 1] + " " + m[3],
+          nd.texts.join("; "),
+          nd.tmin == null ? "" : tconv(nd.tmin).toFixed(1) + " " + TUNIT,
+          nd.tmax == null ? "" : tconv(nd.tmax).toFixed(1) + " " + TUNIT,
+          nd.pop + "%",
+          nd.wind > 0 ? wconv(nd.wind).toFixed(1) + " " + WUNIT : ""
+        ].forEach(function (t) {
+          var ntd = document.createElement("td");
+          ntd.textContent = t;
+          ntr.appendChild(ntd);
+        });
+        ntb.appendChild(ntr);
+      }
+      ntable.appendChild(nhead);
+      ntable.appendChild(ntb);
+      box.appendChild(ntable);
+    } else if (__nwsReportFlight) {
+      var nwait = document.createElement("p");
+      nwait.className = "wx-wait";
+      nwait.textContent = "NWS forecast: loading";
+      box.appendChild(nwait);
+    }
+  }
   var links = document.createElement("p");
   links.className = "wx-links";
   var label = document.createElement("span");
@@ -10435,7 +10504,10 @@ function draw(fast) {
     renderCalendar();
     renderLegend(legend);
     renderWxReport();
-    if (state.options.wxReport) wxReportRefresh();
+    if (state.options.wxReport) {
+      wxReportRefresh();
+      nwsReportRefresh();
+    }
     if (state.options.sky) drawSky();
   }
   refreshPanelOrderButtons();
@@ -12435,6 +12507,159 @@ function fetchWxDaily(url) {
     .finally(function () { clearTimeout(timer); endLoad("weather report"); });
 }
 
+/**
+ * Whether the NWS point forecast covers the observatory.
+ *
+ * The NWS (api.weather.gov) point forecast covers the United
+ * States and its territories: the contiguous box, Alaska, the
+ * Hawaiian islands, and the Puerto Rico / U.S. Virgin Islands
+ * box. Sites outside every box get no NWS section (the
+ * open-meteo table is unaffected).
+ *
+ * @param {number} lat - Latitude in degrees.
+ * @param {number} lon - Longitude in degrees.
+ * @returns {boolean} True when the NWS point forecast can be
+ *     requested for the site.
+ */
+function nwsUsSite(lat, lon) {
+  var inBox = function (latLo, latHi, lonLo, lonHi) {
+    return lat >= latLo && lat <= latHi && lon >= lonLo && lon <= lonHi;
+  };
+  return inBox(24.4, 49.4, -125.0, -66.9) ||    // contiguous US
+         inBox(51.0, 71.5, -180.0, -129.0) ||   // Alaska
+         inBox(18.9, 22.4, -160.5, -154.5) ||   // Hawaii
+         inBox(17.8, 18.6, -67.5, -64.4);       // Puerto Rico / USVI
+}
+
+/**
+ * Build the NWS point-lookup request for an observatory.
+ *
+ * The NWS API answers in two steps: this points query names
+ * the site's forecast grid, and the forecast URL it carries is
+ * then fetched with the SI units (nwsParseDays normalizes the
+ * values to Celsius and km/h).
+ *
+ * @param {Object} obs - Observatory with lat and lon.
+ * @returns {string} The points query URL.
+ */
+function nwsPointsUrl(obs) {
+  return "https://api.weather.gov/points/" + obs.lat + "," + obs.lon;
+}
+
+/**
+ * Reduce an NWS forecast reply to per-day values.
+ *
+ * Each period's local calendar day comes from its start time;
+ * per day the parser keeps the min and max temperature in
+ * degrees Celsius, the maximum precipitation-probability
+ * percent, the maximum wind speed in km/h, and the
+ * deduplicated short-forecast texts in period order. A missing
+ * value is simply absent (tmin/tmax stay null). Fahrenheit
+ * temperatures are converted, and wind speeds parsed from
+ * their unit suffix (or units field).
+ *
+ * @param {Object} fc - Parsed NWS forecast body.
+ * @returns {Object} Map of 'YYYY-MM-DD' to
+ *     {tmin: ?number, tmax: ?number, pop: number, wind: number,
+ *     texts: string[]}.
+ */
+function nwsParseDays(fc) {
+  var days = {};
+  var periods = fc && fc.properties && fc.properties.periods;
+  if (!Array.isArray(periods)) return days;
+  for (var i = 0; i < periods.length; i++) {
+    var p = periods[i] || {};
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(p.startTime || ""));
+    if (!m) continue;
+    var key = m[1] + "-" + m[2] + "-" + m[3];
+    var e = days[key] || (days[key] =
+        { tmin: null, tmax: null, pop: 0, wind: 0, texts: [] });
+    var t = p.temperature;
+    if (t != null && typeof t === "object") t = t.value;
+    if (t != null && isFinite(+t)) {
+      t = +t;
+      var tu = p.temperatureUnit;
+      if (tu != null && typeof tu === "object") tu = tu.units;
+      if (String(tu).toUpperCase().indexOf("F") === 0)
+        t = (t - 32) * 5 / 9;
+      e.tmin = e.tmin == null ? t : Math.min(e.tmin, t);
+      e.tmax = e.tmax == null ? t : Math.max(e.tmax, t);
+    }
+    var pop = p.probabilityOfPrecipitation;
+    if (pop != null && typeof pop === "object") pop = pop.value;
+    if (pop != null && isFinite(+pop)) e.pop = Math.max(e.pop, +pop);
+    var w = p.windSpeed;
+    var miles = false;
+    if (w != null && typeof w === "object") {
+      miles = String(w.units || "").indexOf("mile") !== -1;
+      w = w.value;
+    }
+    if (typeof w === "string") {
+      miles = /mi[\s/]*h/i.test(w);
+      var wm = /^([0-9]+(?:\.[0-9]+)?)/.exec(w.trim());
+      w = wm ? +wm[1] : null;
+    } else if (w != null && !isFinite(+w)) {
+      w = null;
+    }
+    if (w != null) e.wind = Math.max(e.wind, miles ? w * 1.60934 : w);
+    var text = p.shortForecast != null ? String(p.shortForecast) : "";
+    if (text && e.texts[e.texts.length - 1] !== text)
+      e.texts.push(text);
+  }
+  return days;
+}
+
+/**
+ * Fetch and parse the NWS point forecast for an observatory,
+ * with a 30 s timeout spanning both requests.
+ *
+ * @param {Object} obs - Observatory with lat and lon.
+ * @returns {Promise<Object>} The nwsParseDays day map.
+ * @throws {Error} On timeout, network failure, a non-2xx
+ *     status, or a reply without a forecast grid or periods.
+ *
+ * Outputs: the header's loading badge (shown as "weather
+ *     report" while the reply is in flight, hidden once it
+ *     settles).
+ */
+function fetchNwsReport(obs) {
+  beginLoad("weather report");
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 30000);
+  var fail = function (error) {
+    throw new Error(error && error.name === "AbortError"
+        ? "timed out" : error.message);
+  };
+  return fetch(nwsPointsUrl(obs), { signal: controller.signal })
+    .catch(fail)
+    .then(function (response) {
+      var status = response.status;
+      return response.text().then(function (text) {
+        var body = null;
+        try { body = JSON.parse(text); } catch (err) { body = null; }
+        if (!response.ok) throw new Error("HTTP " + status);
+        var url = body && body.properties && body.properties.forecast;
+        if (!url) throw new Error("no forecast grid in reply");
+        return fetch(url + "?units=si", { signal: controller.signal });
+      });
+    })
+    .catch(fail)
+    .then(function (response) {
+      var status = response.status;
+      return response.text().then(function (text) {
+        var body = null;
+        try { body = JSON.parse(text); } catch (err) { body = null; }
+        if (!response.ok) throw new Error("HTTP " + status);
+        if (!body || !body.properties ||
+            !Array.isArray(body.properties.periods))
+          throw new Error("unexpected response shape");
+        return nwsParseDays(body);
+      });
+    })
+    .catch(fail)
+    .finally(function () { clearTimeout(timer); endLoad("weather report"); });
+}
+
 var __wxCache = { key: null, fetchedMs: 0, hours: null };
 var __wxFlight = null;
 
@@ -12541,6 +12766,45 @@ function wxReportRefresh() {
     })
     .then(function () { __wxReportFlight = null; });
   return __wxReportFlight;
+}
+
+var __nwsReportCache = { key: null, fetchedMs: 0, days: null };
+var __nwsReportFlight = null;
+var __nwsReportError = null;
+
+/**
+ * Fetch (or reuse) the NWS point forecast for the current
+ * observatory.
+ *
+ * Sites outside NWS coverage (nwsUsSite) request nothing. The
+ * reply is cached per site and reused for one hour. On success
+ * the panel re-renders with the new days; on failure the panel
+ * shows the error note (the cache keeps its last good days).
+ *
+ * @returns {?Promise<void>} The in-flight request, or null when
+ *     the cache is current or the site is outside NWS coverage.
+ */
+function nwsReportRefresh() {
+  var obs = state.observatory;
+  if (!nwsUsSite(obs.lat, obs.lon)) return null;
+  var key = "nws|" + obs.lat + "|" + obs.lon;
+  var now = Date.now();
+  if (__nwsReportCache.key === key &&
+      now - __nwsReportCache.fetchedMs < 3600000)
+    return null;
+  if (__nwsReportFlight) return __nwsReportFlight;
+  __nwsReportFlight = fetchNwsReport(obs)
+    .then(function (days) {
+      __nwsReportCache = { key: key, fetchedMs: now, days: days };
+      __nwsReportError = null;
+      renderWxReport();
+    })
+    .catch(function (error) {
+      __nwsReportError = "NWS forecast unavailable: " + error.message;
+      renderWxReport();
+    })
+    .then(function () { __nwsReportFlight = null; });
+  return __nwsReportFlight;
 }
 
 /**
