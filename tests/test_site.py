@@ -1718,6 +1718,82 @@ class LstAxisTests(unittest.TestCase):
         self.assertEqual(letters(15.0), [],
                          "dusk ticks drawn on a 15-day range")
 
+    def test_dusk_arrows_sit_on_shading_edges(self):
+        """Each dawn/dusk arrow is centered on its shading band's edge,
+        with the letter 7 px to the arrow's left."""
+        self._set_state()
+        self.interp.evaljs(
+            " if (!__ctx.__duskArrowWrap) {"
+            "   __ctx.__duskArrowWrap = true; __ctx.__duskArrows = [];"
+            "   var __ob = __ctx.beginPath, __om = __ctx.moveTo,"
+            "       __ol = __ctx.lineTo, __os = __ctx.stroke;"
+            "   __ctx.beginPath = function () {"
+            "     __ctx.__cur = { pts: [] }; __ob.apply(__ctx, arguments); };"
+            "   __ctx.moveTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __om.apply(__ctx, arguments); };"
+            "   __ctx.lineTo = function (x, y) {"
+            "     if (__ctx.__cur) __ctx.__cur.pts.push([x, y]);"
+            "     __ol.apply(__ctx, arguments); };"
+            "   __ctx.stroke = function () {"
+            "     if (__ctx.__cur) __ctx.__duskArrows.push(__ctx.__cur);"
+            "     __ctx.__cur = null; __os.apply(__ctx, arguments); }; }"
+            " if (!__ctx.__duskLetterWrap) {"
+            "   __ctx.__duskLetterWrap = true; __ctx.__duskLetters = [];"
+            "   var __of = __ctx.fillText;"
+            "   __ctx.fillText = function (s, x, y) {"
+            "     __ctx.__duskLetters.push([String(s), x, y]);"
+            "     __of.apply(__ctx, arguments); }; }"
+            " __ctx.__duskArrows = []; __ctx.__duskLetters = [];"
+            " 0")
+        self.interp.evaljs("state.options.dusk = true; draw(); 0")
+        plot = json.loads(self.interp.evaljs(
+            "JSON.stringify({ x: lastPlot.x, y: lastPlot.y,"
+            " w: lastPlot.w, h: lastPlot.h })"))
+        evs = json.loads(self.interp.evaljs(
+            "JSON.stringify(gridSunEventsView(startUtcMs(), endUtcMs()))"))
+        v0 = self.interp.evaljs("startUtcMs()")
+        v1 = self.interp.evaljs("endUtcMs()")
+
+        def x_of(ms):
+            return plot["x"] + (ms - v0) / (v1 - v0) * plot["w"]
+
+        kept = []
+        last_lx = float("-inf")
+        for ev in evs:
+            dx = x_of(ev["ms"])
+            if dx - last_lx < 16:
+                continue
+            last_lx = dx
+            kept.append(dx)
+        self.assertTrue(kept, "no dusk events expected in view")
+        y0 = plot["y"] + plot["h"]
+        shafts = []
+        for st in json.loads(
+                self.interp.evaljs("JSON.stringify(__ctx.__duskArrows)")):
+            pts = st["pts"]
+            if len(pts) != 2:
+                continue
+            (x1, y1), (x2, y2) = pts
+            if x1 != x2 or abs(abs(y1 - y2) - 12) > 0.01:
+                continue
+            if min(y1, y2) < y0 + 21 or max(y1, y2) > y0 + 35:
+                continue
+            shafts.append(x1)
+        self.assertEqual(
+            len(shafts), len(kept),
+            "arrow count %d != kept events %d"
+            % (len(shafts), len(kept)))
+        for ax, dx in zip(shafts, kept):
+            self.assertAlmostEqual(ax, dx, delta=0.01)
+        letters = [
+            (s, x) for s, x, y in json.loads(self.interp.evaljs(
+                "JSON.stringify(__ctx.__duskLetters)"))
+            if s in ("S", "C", "N", "A") and abs(y - (y0 + 31)) < 1]
+        self.assertEqual(len(letters), len(kept))
+        for (s, x), dx in zip(letters, kept):
+            self.assertAlmostEqual(x, dx - 7, delta=0.01)
+
     def test_lst_axis_labels_drawn(self):
         """On, the bottom labels are LST hours; off, local time."""
         self._set_state()

@@ -10508,9 +10508,10 @@ function draw(fast) {
   ctx.font = "11px " + FONT;
   ctx.fillStyle = THEME.fg;
 
-  // Dawn/dusk ticks: S/C/N/A letters with rising/setting arrows below
-  // the axis; omitted when the range exceeds two weeks, when the
-  // events crowd the axis beyond readability
+  // Dawn/dusk ticks: rising/setting arrows under the axis, each
+  // centered on its twilight shading band's edge, the S/C/N/A
+  // letter to the arrow's left; omitted when the range exceeds
+  // two weeks, when the events crowd the axis beyond readability
   if (state.options.dusk && v1 - v0 <= 2 * 7 * 86400000) {
     var duskSpecs = [
       { alt: 0, letter: "S", color: THEME.fg },
@@ -10532,8 +10533,8 @@ function draw(fast) {
       lastLx = dx;
       ctx.fillStyle = spec.color;
       ctx.textAlign = "center";
-      ctx.fillText(spec.letter, dx, plot.y + plot.h + 31);
-      var axx = dx + 7, ayy = plot.y + plot.h + 22, ah = 12;
+      ctx.fillText(spec.letter, dx - 7, plot.y + plot.h + 31);
+      var axx = dx, ayy = plot.y + plot.h + 22, ah = 12;
       ctx.strokeStyle = spec.color;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
