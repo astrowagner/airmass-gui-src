@@ -61,8 +61,8 @@ keeping its duration; a setup loaded from a `#w=` link or the browser's
 storage keeps its own start.
 All astronomy and rendering run locally in the browser; the page touches
 the network only for the optional live services: open-meteo weather (the
-hourly overlay when the Weather checkbox is on, and the daily Weather
-report panel when the Weather report checkbox is on), CDS Simbad name
+hourly overlay when the Weather checkbox is on, and the Weather report
+panel's daily and hourly tables when the Weather report checkbox is on), CDS Simbad name
 lookups, finding-chart object queries, and the SED panel's Simbad
 record (the photometry it plots, and the parallax its model-spectrum
 fit uses for the radius), the SED model-spectrum grid file
@@ -96,7 +96,7 @@ Civil twilight, Nautical twilight, Dawn/dusk ticks, and Weather
 checkboxes sit in a row above the main chart and toggle those
 overlays (the LST axis relabels the chart's bottom time axis in local
 sidereal time; the top axis keeps showing UTC), and the Usable bands
-checkbox in the Observing windows panel toggles the shaded bands. Clicking a Display item's name (Airmass chart, Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, Notes) jumps to its panel, turning it on first if it is off; clicking the item's checkbox toggles it. The Airmass chart checkbox in the Display panel shows or hides the main chart with its overlay row, legend, and zoom controls; the chart's range, zoom, and overlay choices are saved with the workspace and are kept while the chart is hidden. The Weather report panel's Units dropdown switches temperatures between degrees Celsius and Fahrenheit and wind between km/h and miles per hour (metric by default). The Notes panel is
+checkbox in the Observing windows panel toggles the shaded bands. Clicking a Display item's name (Airmass chart, Windows, Weather report, Annual calendar, Finding chart, SED, Sky view, Notes) jumps to its panel, turning it on first if it is off; clicking the item's checkbox toggles it. The Airmass chart checkbox in the Display panel shows or hides the main chart with its overlay row, legend, and zoom controls; the chart's range, zoom, and overlay choices are saved with the workspace and are kept while the chart is hidden. The Weather report panel's Units dropdown switches temperatures between degrees Celsius and Fahrenheit and wind between km/h and miles per hour (metric by default), and its Timeframe dropdown switches the table between the eight-day daily outlook (the default) and the next 48 hours, one row per hour (the NWS table, for United States sites, is shown with the daily outlook only). The Notes panel is
 free text saved with the workspace state (the browser's storage, the
 shared link, and the exported JSON), printed in PDFs, and downloadable
 as notes.txt from its Text button. The Notes checkbox in the Display panel shows or hides it

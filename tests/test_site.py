@@ -6233,16 +6233,22 @@ class MoonRiseSetTests(unittest.TestCase):
 @unittest.skipUnless(dukpy is not None, "dukpy not installed")
 class WxReportTests(unittest.TestCase):
     """The Weather report panel shows the current conditions and
-    eight-day outlook for the observatory.
+    the daily or hourly outlook for the observatory.
 
     The checkbox in the Display panel is off by default. When on,
     the page asks open-meteo's forecast API for the current
-    conditions and a daily forecast covering the observatory's
-    local today through seven days out, and renders a
-    current-conditions line, one row per day (condition, min and
+    conditions, a daily forecast, and hourly values covering the
+    observatory's local today through seven days out, and renders
+    a current-conditions line, a caption naming the source
+    (Open-Meteo, open-meteo.com), and, for the panel's Timeframe
+    choice, one row per day for eight days (condition, min and
     max temperature, maximum rain chance, mean cloud cover, maximum
     wind, and the Moon's illumination at the day's closing local
-    midnight), and links to the underlying weather services, including the
+    midnight) or, for the hourly timeframe, one row per hour for
+    the next 48 hours (the first row the next local hour, the time
+    labeled with its day except on today's rows; condition,
+    temperature, rain chance, cloud cover, wind), and links to the
+    underlying weather services, including the
 Meteoblue meteogram for the site's coordinates. The
     reply is cached per observatory and reused for one hour.
 
@@ -6267,6 +6273,11 @@ Meteoblue meteogram for the site's coordinates. The
     objects, and local start times) seeded directly into the
     NWS cache, and the refresh test routes a stub fetch through
     the real two-step points-then-forecast sequence.
+
+    The hourly render tests seed a copy of the recorded reply
+    with a hand-built hourly block in the live shape (the
+    recorded request carried no hourly variables, so the
+    fixture itself is unedited).
     """
 
     NOW = int(datetime(2026, 11, 25, 19, 0,
@@ -6280,6 +6291,8 @@ Meteoblue meteogram for the site's coordinates. The
         "&daily=temperature_2m_max,temperature_2m_min,"
         "precipitation_probability_max,cloudcover_mean,"
         "wind_speed_10m_max,weather_code"
+        "&hourly=temperature_2m,weather_code,precipitation_"
+        "probability,cloud_cover,wind_speed_10m"
         "&timezone=America%2FPhoenix"
         "&start_date=2026-11-25&end_date=2026-12-02")
     WMO_ICON = {0: "\u2600", 1: "\U0001F324", 2: "\u26c5",
@@ -6405,11 +6418,13 @@ Meteoblue meteogram for the site's coordinates. The
         })()"""))
 
     def test_daily_request_url(self):
-        """The request targets the daily API for eight local days.
+        """The request names the current, daily, and hourly variables.
 
         With the clock pinned at 2026-11-25T19:00Z (local noon of
         Nov 25 at the LBT), the range is 2026-11-25 through
-        2026-12-02 and the time zone is percent-encoded, as in
+        2026-12-02 for the daily and hourly blocks (the hourly
+        window the report renders, the next 48 hours, lies inside
+        it) and the time zone is percent-encoded, as in
         weatherRequest.
         """
         interp = self._interp()
@@ -6488,6 +6503,8 @@ Meteoblue meteogram for the site's coordinates. The
         self.assertIn("rain %d%%" % cur["precipitation_probability"],
                       report["text"])
         self.assertIn(self.WMO[cur["weather_code"]], report["text"])
+        self.assertIn("Open-Meteo (open-meteo.com)", report["text"])
+        self.assertIn("the next eight local days.", report["text"])
         d = self.body["daily"]
         for i, day in enumerate(d["time"]):
             y, mo, dd = day.split("-")
@@ -6597,6 +6614,169 @@ Meteoblue meteogram for the site's coordinates. The
         self.assertIn("\u00b0F", report)
         self.assertIn("mph", report)
         self.assertNotIn("\u00b0C", report)
+
+    def _hourly_body(self):
+        """A copy of the recorded reply with a synthetic hourly block.
+
+        The recorded reply carries no hourly block (it was saved
+        from a current-and-daily-only request), so the hourly tests
+        use a copy with a hand-built hourly block in the live
+        shape: local ISO times over the same eight-day span the
+        request asks for (2026-11-25T00:00 through
+        2026-12-02T23:00), with per-hour temperature, WMO code,
+        rain chance (null on the hours 5 mod 7), cloud cover, and
+        wind.
+        """
+        body = json.loads(json.dumps(self.body))
+        times, temps, codes, pops, clouds, winds = [], [], [], [], [], []
+        for i in range(192):
+            t = datetime(2026, 11, 25, tzinfo=timezone.utc) + timedelta(hours=i)
+            times.append(t.strftime("%Y-%m-%dT%H:00"))
+            temps.append(round(-5.0 + 0.1 * i, 1))
+            codes.append(i % 4)
+            pops.append(None if i % 7 == 5 else (2 * i) % 101)
+            clouds.append((3 * i) % 101)
+            winds.append(round(5.0 + 1.5 * (i % 10), 1))
+        body["hourly"] = {
+            "time": times,
+            "temperature_2m": temps,
+            "weather_code": codes,
+            "precipitation_probability": pops,
+            "cloud_cover": clouds,
+            "wind_speed_10m": winds,
+        }
+        return body
+
+    def test_report_renders_hourly(self):
+        """The hourly timeframe renders the next 48 hours, DOM-built.
+
+        The reply cache is seeded with the recorded reply plus a
+        synthetic hourly block; with the Timeframe choice on
+        hourly the panel shows the source caption with its
+        48-hour tail and one row per hour from the next local hour
+        (13:00 on Nov 25, the clock being local noon) through
+        13:00 on Nov 27: the time labeled with its day off today,
+        a null rain chance leaving its cell empty, and every value
+        checked against the synthetic block.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs("state.options.wxTimeframe = 'hourly';"
+                      "syncAllControls(); 0")
+        interp.evaljs("__wxReportCache = { key: 'seed', fetchedMs: %d,"
+                      " body: %s }; 0" % (self.NOW,
+                                          json.dumps(self._hourly_body())))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        rows = report["rows"]
+        self.assertEqual(len(rows), 50)
+        self.assertEqual(rows[0], ["Time", "Condition", "Temp (\u00b0C)",
+                                   "Rain %", "Cloud %", "Wind (km/h)"])
+        self.assertIn("Open-Meteo (open-meteo.com)", report["text"])
+        self.assertIn("the next 48 hours.", report["text"])
+        self.assertIn("Now:", report["text"])
+        self.assertNotIn("Moon %", report["text"])
+        self.assertEqual(rows[1], ["13:00",
+                                   self.WMO_ICON[1] + " Mainly clear",
+                                   "-3.7 \u00b0C", "26%", "39%",
+                                   "9.5 km/h"])
+        self.assertEqual(rows[7], ["19:00",
+                                   "\u2601 Overcast", "-3.1 \u00b0C",
+                                   "", "57%", "18.5 km/h"])
+        self.assertEqual(rows[12], ["Nov 26 00:00",
+                                    "\u2600 Clear sky", "-2.6 \u00b0C",
+                                    "48%", "72%", "11.0 km/h"])
+        self.assertEqual(rows[49], ["Nov 27 13:00",
+                                    self.WMO_ICON[1] + " Mainly clear",
+                                    "1.1 \u00b0C", "", "82%",
+                                    "6.5 km/h"])
+
+    def test_report_hourly_imperial_units(self):
+        """The hourly table follows the panel's Units choice.
+
+        The same seeded reply with the units set to imperial shows
+        every temperature in degrees Fahrenheit and every wind
+        speed in mph, in the table headers and the hour rows.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs(
+            "state.options.wxUnits = 'imperial';"
+            "state.options.wxTimeframe = 'hourly';"
+            "syncAllControls(); 0")
+        interp.evaljs("__wxReportCache = { key: 'seed', fetchedMs: %d,"
+                      " body: %s }; 0" % (self.NOW,
+                                          json.dumps(self._hourly_body())))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        rows = report["rows"]
+        self.assertEqual(rows[0], ["Time", "Condition", "Temp (\u00b0F)",
+                                   "Rain %", "Cloud %", "Wind (mph)"])
+        self.assertEqual(rows[1][2], "25.3 \u00b0F")
+        self.assertEqual(rows[1][5], "5.9 mph")
+        self.assertNotIn("\u00b0C", report["text"])
+
+    def test_timeframe_choice_renders_and_saves(self):
+        """Choosing the timeframe re-renders the matching table and
+        saves the choice.
+
+        The default is daily (normalizeState seeds the option); the
+        daily table shows until the panel's dropdown is moved to
+        hourly, which re-renders the 48-hour table and stores the
+        choice with the state, so it survives a reload.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        self.assertEqual(interp.evaljs("state.options.wxTimeframe"),
+                         "daily")
+        interp.evaljs("syncAllControls(); 0")
+        self.assertEqual(interp.evaljs('$("wx-timeframe").value'), "daily")
+        interp.evaljs("__wxReportCache = { key: 'seed', fetchedMs: %d,"
+                      " body: %s }; 0" % (self.NOW,
+                                          json.dumps(self._hourly_body())))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(report["rows"][0], ["Date", "Condition",
+                                             "Tmin (\u00b0C)",
+                                             "Tmax (\u00b0C)", "Rain %",
+                                             "Cloud %", "Wind max (km/h)",
+                                             "Moon %"])
+        self.assertIn("the next eight local days.", report["text"])
+        interp.evaljs('$("wx-timeframe").value = "hourly";'
+                      '$("wx-timeframe").dispatchEvent({ type: "change" }); 0')
+        self.assertEqual(interp.evaljs("state.options.wxTimeframe"),
+                         "hourly")
+        report = self._report_dump(interp)
+        self.assertEqual(report["rows"][0], ["Time", "Condition",
+                                             "Temp (\u00b0C)", "Rain %",
+                                             "Cloud %", "Wind (km/h)"])
+        self.assertEqual(len(report["rows"]), 50)
+        self.assertIn("the next 48 hours.", report["text"])
+        self.assertNotIn("Moon %", report["text"])
+
+    def test_report_nws_absent_in_hourly(self):
+        """The NWS section, a per-day product, is daily-only.
+
+        With the Timeframe choice on hourly the cached NWS days are
+        ignored entirely: no caption, table, or loading note, and
+        the day-of rows (with their Moon column) stay out of the
+        panel too.
+        """
+        interp = self._interp()
+        self._set_state(interp, True)
+        interp.evaljs("state.options.wxTimeframe = 'hourly'; 0")
+        interp.evaljs(
+            "__wxReportCache = { key: 'seed', fetchedMs: %d, body: %s };"
+            " __nwsReportCache = { key: 'seed', fetchedMs: %d,"
+            " days: %s }; 0"
+            % (self.NOW, json.dumps(self._hourly_body()), self.NOW,
+               json.dumps(self.NWS_DAYS)))
+        interp.evaljs("renderWxReport(); 0")
+        report = self._report_dump(interp)
+        self.assertEqual(len(report["rows"]), 50)
+        self.assertNotIn("NWS point forecast (weather.gov)", report["text"])
+        self.assertNotIn("NWS forecast: loading", report["text"])
+        self.assertNotIn("Moon %", report["text"])
 
     def test_refresh_fetches_once_then_reuses(self):
         """wxReportRefresh fetches once and serves later calls from cache.
